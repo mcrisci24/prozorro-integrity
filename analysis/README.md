@@ -94,6 +94,7 @@ sanction_effect                    [SF]  ->  do sanctioned firms keep winning? (
 critical_industries                [SF]  ->  signals by war-critical industry (C19 B)
 triage_thresholds                  [SF]  ->  calibrated look-into-it rules (C19 C)
 review_score                       [SF]  ->  company review-priority score, forward-tested (C19 D)
+successor_firms                    [SF]  ->  do sanctioned firms come back under a new code? (C19 E)
 ```
 
 The two HTML files are built by injecting the JSON into the matching `*_template.html`

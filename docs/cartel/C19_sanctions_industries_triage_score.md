@@ -26,8 +26,8 @@ every bidder gave a price, by the bidder's AMCU status on the day of the bid:
   fell from 14,539 to 818 (-94%).
 - **Sanction status adds nothing to predicting winners** (wartime AUC 0.832 with and without
   it). Price and competition decide most awards.
-- **Caveat.** "Leaving" may partly be firms re-registering under new codes. That is not tested
-  here. The successor-firm checks in C5 are the starting point.
+- **Some do come back under a new code (tested 11 November, section E).** Successors win back
+  about a fifth of the lost business. Most of the drop is real.
 
 ## B. War-critical industries
 
@@ -102,6 +102,48 @@ before 2023, of which 1,627 (3.49%) were later sanctioned.
 - **Published score.** All years, adding favoured supplier as a fourth tie, which is not part
   of the forward test. 66,026 firms with 5+ bids: 8,606 with 1+ ties, 623 with 2+, 24 with 3+.
   Saved in `data/gold/review_score.csv`.
+
+## E. Do sanctioned firms come back under a new company code?
+
+`successor_firms.py` (query `01c857c3-0203-fcae`). A successor is a firm new to Prozorro
+(first bid from 90 days before to a year after the anchor date) and linked by at least one of:
+
+- a shared founder or director (names on 10 or fewer companies);
+- the same phone or email (used by 2 to 5 bidders);
+- the same distinctive name core.
+
+**Sanctioned firms (797).**
+
+- 113 (14.2%) have a successor: 69 by a shared founder or director, 57 by phone or email,
+  11 by name. 48 successors were newly registered.
+- Own wins fell from 14,529 to 818. Successors won 2,602 lots in the year after, 795 of them
+  at buyers the sanctioned firm used to win from.
+- Counting successors, wins recover to **23.5%** of the year before, against 5.6% for the
+  firms' own wins.
+- Small overcount: 8 of the 118 successor firms are linked to two sanctioned firms each.
+
+**The comparison.** Founders open new companies for ordinary reasons. So the question is
+whether sanctioned firms do it more often than other firms that also stopped bidding. This
+covers every firm whose last bid fell between January 2021 and April 2025, with 5+ bids in
+its last year.
+
+| group | firms | with a successor | by founder/director | by phone/email |
+|---|---|---|---|---|
+| sanctioned around the exit | 419 | **19.3%** | 9.8% | 11.5% |
+| never sanctioned | 19,250 | 8.2% | 2.3% | 6.1% |
+
+- **2.4x, p = 2e-12.** Within size bands (by wins in the last year) it is 19.3% vs 9.0%. The gap
+  is largest for the biggest firms (23.5% vs 9.9%). The smallest band shows the reverse, but
+  on only 27 firms.
+- **Reading.** Sanctioned firms reappear under a linked new code about twice as often as
+  firms that stop for other reasons. The most telling link is the same founder or director,
+  4x more common. This is consistent with evading the Article 17 exclusion, but a successor
+  is not proof of evasion: a new firm by the same people can be legitimate.
+- **Floor, not total.** A nominee owner, new contacts and a new name are invisible to these
+  links, so the true share of sanctioned firms that come back is higher.
+- **For recommendation 2.** The Article 17 check should cover the bidder's founders,
+  directors and contact details, not only its code. A firm founded or run by the same person
+  as a sanctioned firm inside its window should trigger the same review.
 
 ## What changes
 

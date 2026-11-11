@@ -1455,8 +1455,14 @@ def build() -> None:
                   "of these firms.", False)])
     bullet(doc, [("Most sanctioned firms leave Prozorro. ", True),
                  ("Of 797 firms first sanctioned from 2021 to April 2025, 29% still bid the year after and "
-                  "17% still won; their wins fell by 94%. Some may have re-registered under new codes; "
-                  "not yet tested.", False)])
+                  "17% still won; their wins fell by 94%.", False)])
+    bullet(doc, [("Some come back under a new company code. ", True),
+                 ("A successor is a firm new to Prozorro and linked by the same founder or director, phone "
+                  "or email, or name. 14.2% of sanctioned firms have one, and successors win back about a "
+                  "fifth of the lost business (wins recover to 23.5% instead of 5.6%). Among firms that "
+                  "stopped bidding, sanctioned ones have a successor 19.3% of the time against 8.2% for "
+                  "others (2.4x, p = 2e-12; 19.3% vs 9.0% within size bands). The Article 17 check should "
+                  "therefore cover founders, directors and contacts, not only the company code.", False)])
 
     h2(doc, "War-critical industries")
     table(doc,

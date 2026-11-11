@@ -544,3 +544,4 @@ v2 ties-only flag 2.6x / 3.9x, chosen after v1 failed (optimistic; recheck on 20
 Scripts: sanction_effect, critical_industries, triage_thresholds, review_score. Write-up docs/cartel/C19_*.md.
 Next: re-registration test for sanctioned firms; add C19 to the Word documents when Mark wants.
 - 2026-11-11: C19 woven in: results section 18, brief row 12, one-pager line (still 1 page), index C19; dashboard: overview war-industries chart, AMCU 'do sanctions work', quiet-markets tiers + tier column, registers review badge, new tab 8 Review priority. Verified in browser, no errors.
+- 2026-11-11: successor test (C19 E, successor_firms.py, qid 01c857c3): 14.2% of 797 sanctioned firms have a linked new firm; wins recover 5.6% -> 23.5%; sanctioned exiters 19.3% vs 8.2% never-sanctioned (2.4x, p=2e-12; 19.3% vs 9.0% within size). Results doc updated.
