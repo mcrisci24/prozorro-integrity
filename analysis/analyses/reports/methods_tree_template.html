@@ -1,0 +1,252 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Methods tree</title>
+<style>
+  :root{
+    --ink:#1a1a1a; --grey:#5c5c5c; --line:#dcdcdc; --panel:#fafafa;
+    --question:#4a4a4a; --source:#6b6b6b; --method:#2a6fb0;
+    --finding:#1e8449; --negative:#8a5a00; --withdrawn:#c0392b;
+    --blocked:#7b3f9d; --open:#0b7285;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font:13px/1.45 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+       color:var(--ink);background:#fff}
+  header{padding:14px 18px 10px}
+  h1{font-size:17px;margin:0 0 6px}
+  .intro{color:var(--grey);max-width:1150px;margin:0}
+  .intro b{color:var(--ink)}
+  .legend{display:flex;flex-wrap:wrap;gap:14px;padding:9px 18px;font-size:12px;
+          border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+          background:var(--panel)}
+  .k{display:flex;align-items:center;gap:5px;cursor:pointer;user-select:none;
+     padding:2px 6px;border-radius:4px}
+  .k:hover{background:#eee}
+  .k.off{opacity:.33}
+  .sw{width:11px;height:11px;border-radius:3px;display:inline-block}
+  main{display:flex;height:calc(100vh - 150px);min-height:520px}
+  #wrap{flex:1;overflow:auto;position:relative}
+  svg{display:block}
+  .node rect{rx:5;stroke-width:1.5;cursor:pointer}
+  .node text{font-size:11px;pointer-events:none;fill:#fff}
+  .node.dim{opacity:.16}
+  .node.sel rect{stroke:#111;stroke-width:3}
+  .edge{fill:none;stroke:#bbb;stroke-width:1.4}
+  text.band{font-size:12.5px;font-weight:700;fill:#555}
+  .bandline{stroke:#e4e4e4;stroke-width:1}
+  .edge.hot{stroke:#333;stroke-width:2.4}
+  .edge.dim{opacity:.1}
+  aside{width:360px;min-width:300px;overflow:auto;background:var(--panel);
+        border-left:1px solid var(--line);padding:14px 16px}
+  aside h2{font-size:14px;margin:0 0 2px}
+  .tag{display:inline-block;padding:1px 7px;border-radius:9px;font-size:10.5px;
+       font-weight:600;color:#fff;margin-bottom:9px}
+  aside .lbl{font-size:11px;text-transform:uppercase;letter-spacing:.04em;
+             color:#999;margin:12px 0 2px}
+  aside p{margin:0 0 8px}
+  .hint{color:var(--grey);font-style:italic}
+  footer{padding:9px 18px;font-size:11.5px;color:var(--grey);
+         border-top:1px solid var(--line)}
+</style>
+
+<header>
+  <h1>How every finding was reached, and from which file</h1>
+  <p class="intro">
+    Six data sources, two registers that measure entirely different things, and fifty-odd
+    steps of which eleven came back negative and five were withdrawn. <b>Click any box</b>
+    for what was done and why; its ancestors and descendants stay lit and everything else
+    dims. <b>Click a legend swatch</b> to hide that kind. The colours carry the load: a
+    finding and a withdrawn claim look identical in a bullet list, which is how a project
+    misleads itself. Grouped into five tracks, since the lines of work are separate and
+    interleaving them is unreadable.
+  </p>
+</header>
+
+<div class="legend" id="legend"></div>
+
+<main>
+  <div id="wrap"><svg id="svg"></svg></div>
+  <aside id="side">
+    <p class="hint">Select a box to see the detail. Start at the left with a data source,
+    or at the right with a result and walk backwards.</p>
+  </aside>
+</main>
+<footer id="foot"></footer>
+
+<script id="nodes" type="application/json">__NODES__</script>
+<div id="__tmpl_guard" style="display:none;padding:28px 22px;font:15px/1.5 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#1a1a1a">
+  <h2 style="margin:0 0 10px;color:#c0392b">This is a template, not the page you want</h2>
+  <p>You have opened the source template. Its data placeholders have not been filled in,
+     so there is nothing to draw.</p>
+  <p><b>Open this instead:</b> <code id="__tmpl_target"></code></p>
+  <p style="color:#5c5c5c">Rebuild it with:<br>
+     <code>py -3.12 analysis/run.py build_methods_tree</code></p>
+</div>
+<script>
+// A template opened directly still contains its placeholder tokens. Detect that and
+// show the notice instead of a blank page, which is what happened the first time.
+(function(){
+  var raw = document.getElementById('nodes');
+  if (!raw || raw.textContent.trim().indexOf('__') !== 0) return;
+  document.getElementById('__tmpl_target').textContent = 'data/amcu/methods_tree.html';
+  document.getElementById('__tmpl_guard').style.display = 'block';
+  ['header','.legend','main','footer','.controls','.stats','.wrap']
+    .forEach(function(s){ document.querySelectorAll(s).forEach(function(e){ e.remove(); }); });
+  throw new Error('template opened directly; see the notice on the page');
+})();
+</script>
+
+<script id="edges" type="application/json">__EDGES__</script>
+<script id="bands" type="application/json">__BANDS__</script>
+<script>
+const NODES = JSON.parse(document.getElementById('nodes').textContent);
+const EDGES = JSON.parse(document.getElementById('edges').textContent);
+const BANDS = JSON.parse(document.getElementById('bands').textContent);
+const byId = new Map(NODES.map(n => [n.id, n]));
+
+const KIND = {
+  question:  ['the question', 'var(--question)'],
+  source:    ['data source', 'var(--source)'],
+  method:    ['what was done', 'var(--method)'],
+  finding:   ['positive finding', 'var(--finding)'],
+  negative:  ['negative result', 'var(--negative)'],
+  withdrawn: ['withdrawn claim', 'var(--withdrawn)'],
+  blocked:   ['blocked', 'var(--blocked)'],
+  open:      ['open / next', 'var(--open)'],
+};
+
+const COLW = 236, COLGAP = 56, ROWH = 86, BOXW = 220, PAD = 26;
+let sel = null;
+const hidden = new Set();
+
+// adjacency for ancestor / descendant lighting
+const up = new Map(), down = new Map();
+for (const [a, b] of EDGES) {
+  (down.get(a) || down.set(a, []).get(a)).push(b);
+  (up.get(b) || up.set(b, []).get(b)).push(a);
+}
+function reach(id, map) {
+  const seen = new Set(), st = [id];
+  while (st.length) { const x = st.pop();
+    for (const y of (map.get(x) || [])) if (!seen.has(y)) { seen.add(y); st.push(y); } }
+  return seen;
+}
+
+function visible(n) { return !hidden.has(n.kind); }
+
+const BANDGAP = 46;   // vertical room for a band heading
+function layout() {
+  const vis = NODES.filter(visible);
+  if (!vis.length) return { W: 400, H: 200, heads: [] };
+  const maxCol = Math.max(...vis.map(n => n.col));
+  // Bands stack in declared order, each pushed down by the ones above it plus a
+  // heading. Rows inside a band keep their authored order, so the shape stays stable
+  // when a kind is filtered out of the legend.
+  const heads = [];
+  let off = 0;
+  for (const [key, title] of BANDS) {
+    const inBand = vis.filter(n => n.band === key);
+    if (!inBand.length) continue;
+    const lo = Math.min(...inBand.map(n => n.row));
+    const hi = Math.max(...inBand.map(n => n.row));
+    heads.push({ key, title, y: PAD + off * ROWH + 4 });
+    for (const n of NODES) if (n.band === key) n._r = n.row - lo + off + 0.42;
+    off += (hi - lo) + 1 + BANDGAP / ROWH;
+  }
+  const W = PAD * 2 + (maxCol + 1) * COLW + maxCol * COLGAP;
+  const H = PAD * 2 + off * ROWH;
+  for (const n of NODES) {
+    n.x = PAD + n.col * (COLW + COLGAP);
+    n.y = PAD + (n._r ?? n.row) * ROWH;
+    n.h = 46 + (n.label.split('\n').length - 1) * 13;
+  }
+  return { W, H, heads };
+}
+
+function render() {
+  const { W, H, heads } = layout();
+  const svg = document.getElementById('svg');
+  svg.setAttribute('width', W); svg.setAttribute('height', H);
+  const anc = sel ? reach(sel, up) : null;
+  const des = sel ? reach(sel, down) : null;
+  const lit = sel ? new Set([sel, ...anc, ...des]) : null;
+
+  let s = '';
+  for (const h of heads) {
+    s += '<text class="band" x="' + PAD + '" y="' + h.y + '">'
+       + esc(h.title) + '</text>'
+       + '<line class="bandline" x1="' + PAD + '" y1="' + (h.y + 9)
+       + '" x2="' + (W - PAD) + '" y2="' + (h.y + 9) + '"/>';
+  }
+  for (const [a, b] of EDGES) {
+    const A = byId.get(a), B = byId.get(b);
+    if (!A || !B || !visible(A) || !visible(B)) continue;
+    const x1 = A.x + BOXW, y1 = A.y + A.h / 2, x2 = B.x, y2 = B.y + B.h / 2;
+    const mx = (x1 + x2) / 2;
+    const hot = lit && lit.has(a) && lit.has(b);
+    const cls = !lit ? 'edge' : (hot ? 'edge hot' : 'edge dim');
+    s += `<path class="${cls}" d="M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}"/>`;
+  }
+  for (const n of NODES) {
+    if (!visible(n)) continue;
+    const col = KIND[n.kind][1];
+    const cls = 'node' + (lit && !lit.has(n.id) ? ' dim' : '') + (sel === n.id ? ' sel' : '');
+    s += `<g class="${cls}" data-id="${n.id}">`
+       + `<rect x="${n.x}" y="${n.y}" width="${BOXW}" height="${n.h}" fill="${col}" stroke="${col}"/>`;
+    n.label.split('\n').forEach((ln, i) => {
+      s += `<text x="${n.x + 11}" y="${n.y + 19 + i * 13}">${esc(ln)}</text>`;
+    });
+    s += '</g>';
+  }
+  svg.innerHTML = s;
+  svg.querySelectorAll('.node').forEach(g => g.onclick = () => {
+    sel = (sel === g.dataset.id) ? null : g.dataset.id;
+    render(); panel();
+  });
+}
+
+function esc(t){ return String(t).replace(/[&<>]/g, m =>
+  ({'&':'&amp;','<':'&lt;','>':'&gt;'}[m])); }
+
+function panel() {
+  const el = document.getElementById('side');
+  if (!sel) {
+    el.innerHTML = '<p class="hint">Select a box to see the detail. Start at the left '
+      + 'with a data source, or at the right with a result and walk backwards.</p>';
+    return;
+  }
+  const n = byId.get(sel);
+  const [kname, kcol] = KIND[n.kind];
+  const parents = (up.get(sel) || []).map(i => byId.get(i).label.replace(/\n/g, ' '));
+  const kids = (down.get(sel) || []).map(i => byId.get(i).label.replace(/\n/g, ' '));
+  el.innerHTML =
+    `<span class="tag" style="background:${kcol}">${kname}</span>
+     <h2>${esc(n.label.replace(/\n/g, ' '))}</h2>
+     <div class="lbl">why this step</div><p>${esc(n.why)}</p>
+     <div class="lbl">what it means</div><p>${esc(n.detail)}</p>
+     ${parents.length ? '<div class="lbl">builds on</div><p>' +
+       parents.map(esc).join('<br>') + '</p>' : ''}
+     ${kids.length ? '<div class="lbl">leads to</div><p>' +
+       kids.map(esc).join('<br>') + '</p>' : ''}`;
+}
+
+const lg = document.getElementById('legend');
+lg.innerHTML = Object.entries(KIND).map(([k, [name, col]]) =>
+  `<span class="k" data-k="${k}"><i class="sw" style="background:${col}"></i>${name}</span>`
+).join('');
+lg.querySelectorAll('.k').forEach(e => e.onclick = () => {
+  const k = e.dataset.k;
+  hidden.has(k) ? hidden.delete(k) : hidden.add(k);
+  e.classList.toggle('off', hidden.has(k));
+  if (sel && hidden.has(byId.get(sel).kind)) sel = null;
+  render(); panel();
+});
+
+document.getElementById('foot').textContent =
+  'Every box traces to a script under analysis/ and a section of C1 to C8. A DASU '
+  + 'finding is an auditor saying a buyer broke a procurement rule, not a conviction. '
+  + 'An AMCU decision is an adjudicated finding of concerted action between firms, '
+  + 'appealable to court. The two are not interchangeable and the diagram keeps them '
+  + 'on separate paths deliberately.';
+
+render();
+</script>

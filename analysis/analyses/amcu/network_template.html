@@ -1,0 +1,594 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Ownership network</title>
+<style>
+  :root{
+    --ink:#1a1a1a; --grey:#5c5c5c; --line:#d8d8d8; --bg:#fff; --panel:#fafafa;
+    --co:#2f2f2f; --person:#1f77b4; --corp:#7b5ea7;
+    --san:#c0392b; --succ:#d98c00; --pub:#1e8449; --dim:#e8e8e8;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font:13px/1.45 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+       color:var(--ink);background:var(--bg)}
+  header{padding:14px 18px 10px}
+  h1{font-size:17px;margin:0 0 6px}
+  .intro{color:var(--grey);max-width:1100px;margin:0 0 4px}
+  .intro b{color:var(--ink)}
+  .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;
+            padding:10px 18px;border-top:1px solid var(--line);
+            border-bottom:1px solid var(--line);background:var(--panel)}
+  .tabs{display:flex;border:1px solid #ccc;border-radius:5px;overflow:hidden}
+  .tabs button{border:0;background:#fff;padding:6px 13px;cursor:pointer;font:inherit;
+               border-right:1px solid #ddd}
+  .tabs button:last-child{border-right:0}
+  .tabs button.on{background:#1f6f4a;color:#fff;font-weight:600}
+  label.ctl{display:flex;align-items:center;gap:6px;color:var(--grey)}
+  input[type=range]{width:120px}
+  input[type=search]{padding:5px 8px;border:1px solid #ccc;border-radius:4px;
+                     font:inherit;width:220px}
+  button.plain{padding:6px 11px;border:1px solid #ccc;background:#fff;border-radius:4px;
+               cursor:pointer;font:inherit}
+  button.plain:hover{background:#f0f0f0}
+  .stats{padding:9px 18px;background:#fdf8ec;border-bottom:1px solid var(--line);
+         font-size:12.5px}
+  .stats b{font-weight:700}
+  .legend{display:flex;flex-wrap:wrap;gap:16px;padding:8px 18px;font-size:12px;
+          color:var(--grey);border-bottom:1px solid var(--line)}
+  .key{display:flex;align-items:center;gap:5px}
+  .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+  .bar{width:22px;height:3px;display:inline-block;border-radius:2px}
+  main{display:flex;gap:0;height:calc(100vh - 215px);min-height:460px}
+  #plot{flex:1;position:relative;overflow:auto;border-right:1px solid var(--line)}
+  #cv{position:absolute;left:0;top:0}
+  .lab{position:absolute;white-space:nowrap;font-size:11px;cursor:pointer;
+       transform:translateY(-50%);padding:1px 3px;border-radius:3px}
+  .lab:hover{background:#fffbdd}
+  .lab.sel{background:#ffe9a8;font-weight:700}
+  .lab.dimmed{opacity:.22}
+  .lab .meta{font-family:ui-monospace,Consolas,monospace;color:#888}
+  .lab .guilt{color:#c0392b;font-weight:700}
+  .lab .frn{color:#0b7285;font-weight:700}
+  .lab .nd{width:8px;height:8px;border-radius:50%;display:inline-block;vertical-align:middle}
+  aside{width:360px;min-width:300px;overflow:auto;background:var(--panel);padding:12px 14px}
+  aside h2{font-size:14px;margin:0 0 3px}
+  aside .sub{color:var(--grey);font-size:12px;margin:0 0 10px}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th{text-align:left;font-weight:600;border-bottom:1px solid #ddd;padding:4px 3px;
+     position:sticky;top:0;background:var(--panel);cursor:pointer;user-select:none}
+  td{padding:3px;border-bottom:1px solid #eee;vertical-align:top}
+  tr.row:hover{background:#fff6d6;cursor:pointer}
+  .tag{display:inline-block;padding:0 5px;border-radius:9px;font-size:10.5px;
+       font-weight:600;color:#fff;margin-right:3px}
+  .t-san{background:var(--san)} .t-succ{background:var(--succ)}
+  .t-pub{background:var(--pub)} .t-dead{background:#888}
+  #tip{position:fixed;pointer-events:none;background:#fff;border:1px solid #bbb;
+       border-radius:5px;padding:7px 9px;font-size:12px;max-width:330px;
+       box-shadow:0 3px 10px rgba(0,0,0,.14);display:none;z-index:50;line-height:1.4}
+  #tip .h{font-weight:700;margin-bottom:3px}
+  #tip .r{color:var(--grey)}
+  .warn{color:#8a5a00}
+  footer{padding:8px 18px;font-size:11.5px;color:var(--grey);
+         border-top:1px solid var(--line)}
+</style>
+
+<header>
+  <h1>Who owns the companies that bid against each other</h1>
+  <p class="intro">
+    Companies on the left, the people and parent companies on their ownership records on the
+    right. <b>A line means that person is an owner of that company.</b> The graph starts from
+    the 367 firms in the 188 recurring co-bidding pairs that share a rare owner, then adds
+    every other company those same people own, which is what makes successor companies
+    visible. <b>Hover</b> anything to see what it is; <b>click</b> to pin it and list its
+    partners. Red means the Anti-Monopoly Committee found the company committed bid rigging. Who bid against whom is a separate question with its own layout: see <b>cobidding_pairs.html</b>.
+  </p>
+</header>
+
+<div class="controls">
+  <div class="tabs" id="tabs">
+    <button data-v="all" class="on">All</button>
+    <button data-v="san">AMCU sanctioned</button>
+    <button data-v="succ">Successor candidates</button>
+    <button data-v="pub">Public bodies</button>
+    <button data-v="foreign">Foreign-owned</button>
+    <button data-v="staged">Staged competition</button>
+    <button data-v="multi">Owners of 2+ firms</button>
+  </div>
+  <label class="ctl">min co-bid pairs
+    <input type="range" id="minco" min="0" max="10" value="0">
+    <b id="mincoV">0</b>
+  </label>
+  <label class="ctl">size
+    <select id="size">
+      <option value="0">all sizes</option><option value="4">large only</option>
+      <option value="3">medium and up</option><option value="2">small and up</option>
+    </select>
+  </label>
+  <label class="ctl"><input type="checkbox" id="group"> group by size</label>
+  <button class="plain" id="short">Shortlist</button>
+  <label class="ctl">Find
+    <input type="search" id="find" placeholder="company or person">
+  </label>
+  <button class="plain" id="clear">Clear selection</button>
+</div>
+
+<div class="stats" id="stats"></div>
+
+<div class="legend">
+  <span class="key"><i class="dot" style="background:var(--co)"></i> company</span>
+  <span class="key"><i class="dot" style="background:var(--san)"></i> AMCU sanctioned</span>
+  <span class="key"><i class="dot" style="background:var(--succ)"></i> registered after an owner was sanctioned</span>
+  <span class="key"><i class="dot" style="background:var(--pub)"></i> public body</span>
+  <span class="key"><i class="dot" style="background:var(--person)"></i> person</span>
+  <span class="key"><i class="dot" style="background:var(--corp)"></i> parent company</span>
+  <span class="key"><i class="bar" style="background:#999"></i> ownership</span>
+  <span class="key">tier &#9601;micro &#9603;small &#9605;medium &#9607;large</span>
+  <span class="key"><b style="color:#c0392b">&#9878;N</b> AMCU decisions against the firm</span>
+  <span class="key"><b style="color:#0b7285">&#9672;</b> foreign corporate owner on the register</span>
+  <span style="color:#999">Node size: links in this view.</span>
+</div>
+
+<main>
+  <div id="plot"><canvas id="cv"></canvas></div>
+  <aside>
+    <h2 id="pTitle">Companies by number of owners</h2>
+    <p class="sub" id="pSub">Click a row to pin it in the plot.</p>
+    <table id="tbl"><thead></thead><tbody></tbody></table>
+  </aside>
+</main>
+
+<div id="tip"></div>
+<footer id="foot"></footer>
+
+<script id="payload" type="application/json">__DATA__</script>
+<div id="__tmpl_guard" style="display:none;padding:28px 22px;font:15px/1.5 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#1a1a1a">
+  <h2 style="margin:0 0 10px;color:#c0392b">This is a template, not the page you want</h2>
+  <p>You have opened the source template. Its data placeholders have not been filled in,
+     so there is nothing to draw.</p>
+  <p><b>Open this instead:</b> <code id="__tmpl_target"></code></p>
+  <p style="color:#5c5c5c">Rebuild it with:<br>
+     <code>py -3.12 analysis/run.py build_network_data</code></p>
+</div>
+<script>
+// A template opened directly still contains its placeholder tokens. Detect that and
+// show the notice instead of a blank page, which is what happened the first time.
+(function(){
+  var raw = document.getElementById('payload');
+  if (!raw || raw.textContent.trim().indexOf('__') !== 0) return;
+  document.getElementById('__tmpl_target').textContent = 'data/amcu/ownership_network.html';
+  document.getElementById('__tmpl_guard').style.display = 'block';
+  ['header','.legend','main','footer','.controls','.stats','.wrap']
+    .forEach(function(s){ document.querySelectorAll(s).forEach(function(e){ e.remove(); }); });
+  throw new Error('template opened directly; see the notice on the page');
+})();
+</script>
+
+<script>
+const DATA = JSON.parse(document.getElementById('payload').textContent);
+const CO = DATA.companies, PE = DATA.people, ED = DATA.edges, COB = DATA.cobid;
+const coById = new Map(CO.map(c => [c.id, c]));
+const peById = new Map(PE.map(p => [p.id, p]));
+
+// adjacency
+const cOwners = new Map(), pFirms = new Map();
+for (const e of ED) {
+  if (!cOwners.has(e.c)) cOwners.set(e.c, []);
+  if (!pFirms.has(e.p)) pFirms.set(e.p, []);
+  cOwners.get(e.c).push(e.p);
+  pFirms.get(e.p).push(e.c);
+}
+
+const stagedFirms = new Set();
+for (const k of COB) if (k.staged) { stagedFirms.add(k.a); stagedFirms.add(k.b); }
+let view = 'all', minco = 0, query = '', sel = null;
+let sizeMin = 0, groupBySize = false, panel = 'default';
+let sortKey = 'owners', sortDir = -1;
+
+const plot = document.getElementById('plot');
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+const tip = document.getElementById('tip');
+
+function passCompany(c) {
+  if (c.cobid_pairs < minco) return false;
+  if (sizeMin && (c.size_n || 0) < sizeMin) return false;
+  if (view === 'san') return c.sanctioned;
+  if (view === 'succ') return !!c.successor_after;
+  if (view === 'pub') return c.public;
+  if (view === 'foreign') return !!c.foreign;
+  if (view === 'staged') return stagedFirms.has(c.id);
+  if (view === 'multi') return (cOwners.get(c.id) || []).some(p => (pFirms.get(p) || []).length > 1);
+  return true;
+}
+
+function current() {
+  const cs = CO.filter(passCompany);
+  const cset = new Set(cs.map(c => c.id));
+  const es = ED.filter(e => cset.has(e.c));
+  const pset = new Set(es.map(e => e.p));
+  // drop people left with a single link in this view, they add rows and no information
+  const deg = new Map();
+  for (const e of es) deg.set(e.p, (deg.get(e.p) || 0) + 1);
+  const keepP = new Set([...pset].filter(p => deg.get(p) > 1 || cs.length < 60));
+  const es2 = es.filter(e => keepP.has(e.p));
+  const cset2 = new Set(es2.map(e => e.c));
+  return {
+    cs: cs.filter(c => cset2.has(c.id)),
+    ps: PE.filter(p => keepP.has(p.id)),
+    es: es2
+  };
+}
+
+function colourCompany(c) {
+  if (c.sanctioned) return getCss('--san');
+  if (c.successor_after) return getCss('--succ');
+  if (c.public) return getCss('--pub');
+  return getCss('--co');
+}
+const cssCache = {};
+function getCss(v) {
+  if (!cssCache[v]) cssCache[v] = getComputedStyle(document.documentElement)
+    .getPropertyValue(v).trim();
+  return cssCache[v];
+}
+
+let layout = { cs: [], ps: [], es: [], yC: new Map(), yP: new Map(), xC: 0, xP: 0 };
+
+function render() {
+  const { cs, ps, es } = current();
+  // order: most-linked first inside each column so the dense part is together
+  const cdeg = new Map(), pdeg = new Map();
+  for (const e of es) {
+    cdeg.set(e.c, (cdeg.get(e.c) || 0) + 1);
+    pdeg.set(e.p, (pdeg.get(e.p) || 0) + 1);
+  }
+  cs.sort((a, b) => (groupBySize ? (b.size_n || 0) - (a.size_n || 0) : 0) ||
+                     (cdeg.get(b.id) || 0) - (cdeg.get(a.id) || 0) ||
+                     a.label.localeCompare(b.label));
+  ps.sort((a, b) => (pdeg.get(b.id) || 0) - (pdeg.get(a.id) || 0) ||
+                     a.label.localeCompare(b.label));
+
+  const rows = Math.max(cs.length, ps.length);
+  const step = Math.max(13, Math.min(20, 760 / Math.max(rows, 1)));
+  const H = Math.max(420, rows * step + 60);
+  const W = Math.max(760, plot.clientWidth - 2);
+  cv.width = W * devicePixelRatio; cv.height = H * devicePixelRatio;
+  cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+
+  const xC = Math.min(330, W * 0.36), xP = W - Math.min(330, W * 0.36);
+  const yC = new Map(), yP = new Map();
+  cs.forEach((c, i) => yC.set(c.id, 30 + i * step));
+  ps.forEach((p, i) => yP.set(p.id, 30 + i * step));
+  layout = { cs, ps, es, yC, yP, xC, xP, cdeg, pdeg, step };
+
+  // ----- lines
+  const selSet = selectedSet();
+  ctx.lineWidth = 1;
+  for (const e of es) {
+    const y1 = yC.get(e.c), y2 = yP.get(e.p);
+    if (y1 == null || y2 == null) continue;
+    const hot = !sel || selSet.has(e.c) || selSet.has(e.p);
+    ctx.strokeStyle = hot ? 'rgba(90,90,90,.42)' : 'rgba(200,200,200,.14)';
+    ctx.beginPath();
+    ctx.moveTo(xC + 8, y1);
+    ctx.bezierCurveTo((xC + xP) / 2, y1, (xC + xP) / 2, y2, xP - 8, y2);
+    ctx.stroke();
+  }
+
+  // ----- labels
+  [...plot.querySelectorAll('.lab')].forEach(n => n.remove());
+  const frag = document.createDocumentFragment();
+  const q = query.toLowerCase();
+  function mk(kind, item, x, y, deg) {
+    const d = document.createElement('div');
+    d.className = 'lab';
+    const isSel = sel && (sel.id === item.id);
+    const inSel = !sel || selSet.has(item.id);
+    if (isSel) d.classList.add('sel');
+    if (!inSel) d.classList.add('dimmed');
+    if (q && !item.full.toLowerCase().includes(q) && !item.label.toLowerCase().includes(q))
+      d.classList.add('dimmed');
+    const sz = Math.min(15, 6 + Math.sqrt(deg) * 2.2);
+    const col = kind === 'c' ? colourCompany(item)
+                             : (item.is_corp ? getCss('--corp') : getCss('--person'));
+    const dot = `<i class="nd" style="width:${sz}px;height:${sz}px;background:${col}"></i>`;
+    if (kind === 'c') {
+      d.style.left = '6px'; d.style.width = (x - 10) + 'px';
+      d.style.textAlign = 'right';
+      d.innerHTML = `<span class="meta">${sizeGlyph(item)}${foreignBadge(item)}`
+                  + `${guiltBadge(item)}</span>`
+                  + `<span>${esc(item.label)}</span> ${dot}`;
+    } else {
+      d.style.left = (x + 4) + 'px';
+      d.innerHTML = `${dot} <span>${esc(item.label)}</span>`;
+    }
+    d.style.top = y + 'px';
+    d.onmouseenter = ev => showTip(ev, kind, item, deg);
+    d.onmousemove = ev => posTip(ev);
+    d.onmouseleave = () => tip.style.display = 'none';
+    d.onclick = () => { sel = (sel && sel.id === item.id) ? null : { kind, id: item.id };
+                        render(); };
+    frag.appendChild(d);
+  }
+  cs.forEach(c => mk('c', c, xC, yC.get(c.id), cdeg.get(c.id) || 1));
+  ps.forEach(p => mk('p', p, xP, yP.get(p.id), pdeg.get(p.id) || 1));
+  plot.appendChild(frag);
+  plot.style.minHeight = H + 'px';
+
+  updateStats(cs, ps, es);
+  updateTable(cs, ps, cdeg, pdeg);
+}
+
+const GLYPH = { micro: '\u2581', small: '\u2583', medium: '\u2585', large: '\u2587' };
+function foreignBadge(c) {
+  if (!c.foreign) return '';
+  const t = 'foreign corporate owner' +
+            (c.foreign_jurisdiction ? ' (' + c.foreign_jurisdiction + ')' : '') +
+            (c.foreign_owner ? ': ' + c.foreign_owner : '');
+  return '<span class="frn" title="' + t.replace(/"/g, "'") + '">\u25c8</span> ';
+}
+function sizeGlyph(c) {
+  const t = (c.size || 'unknown') + ': ' + c.n_bids + ' lots entered, ' +
+            (c.won_value || 0).toLocaleString() + ' UAH won';
+  return '<span title="' + t + '">' + (GLYPH[c.size] || '\u00b7') + '</span> ';
+}
+function guiltBadge(c) {
+  if (!c.sanctioned) return '';
+  const t = c.n_decisions + ' AMCU decision(s), ' + c.court;
+  return '<span class="guilt" title="' + t + '">\u2696' +
+         (c.n_decisions > 1 ? c.n_decisions : '') + '</span> ';
+}
+
+// Transparent additive flag count. Not a probability and not a model output: every flag
+// is a fact about the row, and the total only orders the list so the densest rows surface.
+function flags(c) {
+  const f = [];
+  if (c.sanctioned) f.push('AMCU');
+  if (c.n_decisions > 1) f.push('repeat x' + c.n_decisions);
+  if (stagedFirms.has(c.id)) f.push('one-sided win split');
+  if (c.successor_after) f.push('registered post-sanction');
+  if (c.public) f.push('public body');
+  if (c.foreign) f.push('foreign owner' +
+      (c.foreign_jurisdiction ? ' ' + c.foreign_jurisdiction : ''));
+  if (c.cobid_pairs >= 3) f.push('3+ co-bid pairs');
+  if (c.dead) f.push('dissolved');
+  return f;
+}
+
+function shortlistRows(cs) {
+  return cs.map(c => ({ c: c, f: flags(c) }))
+           .filter(x => x.f.length >= 2)
+           .sort((a, b) => b.f.length - a.f.length ||
+                           (b.c.size_n || 0) - (a.c.size_n || 0) ||
+                           b.c.cobid_pairs - a.c.cobid_pairs);
+}
+
+function renderShortlist(cs) {
+  const rows = shortlistRows(cs);
+  document.getElementById('pTitle').textContent =
+    'Shortlist: ' + rows.length + ' companies with 2 or more flags';
+  document.getElementById('pSub').innerHTML =
+    'Each flag is a fact about the row. The count orders the list; it is not a score and '
+    + 'not a probability. <a href="#" id="dl">Download CSV</a>';
+  document.querySelector('#tbl thead').innerHTML =
+    '<tr><th>company</th><th>size</th><th>AMCU</th><th>win</th><th>pairs</th><th>flags</th></tr>';
+  document.querySelector('#tbl tbody').innerHTML = rows.map(function (x) {
+    const c = x.c;
+    return '<tr class="row" data-k="c" data-id="' + esc(c.id) + '">'
+      + '<td>' + esc(c.label) + '</td>'
+      + '<td>' + (GLYPH[c.size] || '') + ' ' + (c.size || '') + '</td>'
+      + '<td>' + (c.sanctioned ? '\u2696' + c.n_decisions : '') + '</td>'
+      + '<td>' + (c.win_rate == null ? '' : (c.win_rate * 100).toFixed(0) + '%') + '</td>'
+      + '<td>' + c.cobid_pairs + '</td>'
+      + '<td style="font-size:10.5px">' + x.f.map(esc).join(', ') + '</td></tr>';
+  }).join('');
+  const dl = document.getElementById('dl');
+  if (dl) dl.onclick = function (ev) {
+    ev.preventDefault();
+    const head = ['edrpou', 'name', 'size', 'lots_entered', 'won_value_uah', 'win_rate',
+                  'amcu_decisions', 'court_outcome', 'cobid_pairs', 'flags'];
+    const body = rows.map(function (x) {
+      const c = x.c;
+      return [c.id, '"' + String(c.full || '').replace(/"/g, "'") + '"', c.size, c.n_bids,
+              c.won_value, (c.win_rate == null ? '' : c.win_rate), c.n_decisions,
+              (c.court == null ? '' : c.court), c.cobid_pairs,
+              '"' + x.f.join('; ') + '"'].join(',');
+    });
+    const csv = '\ufeff' + [head.join(',')].concat(body).join('\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = 'shortlist.csv';
+    a.click();
+  };
+  bindRows();
+}
+
+function bindRows() {
+  document.querySelectorAll('#tbl tbody tr.row').forEach(function (tr) {
+    tr.onclick = function () {
+      sel = { kind: tr.dataset.k, id: tr.dataset.id };
+      render();
+      const y = (sel.kind === 'c' ? layout.yC : layout.yP).get(sel.id);
+      if (y != null) plot.scrollTop = Math.max(0, y - plot.clientHeight / 2);
+    };
+  });
+}
+
+function selectedSet() {
+  const s = new Set();
+  if (!sel) return s;
+  s.add(sel.id);
+  if (sel.kind === 'c') (cOwners.get(sel.id) || []).forEach(p => s.add(p));
+  else (pFirms.get(sel.id) || []).forEach(c => s.add(c));
+  return s;
+}
+
+function esc(s) { return String(s).replace(/[&<>]/g, m =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[m])); }
+
+function showTip(ev, kind, item, deg) {
+  let h = '';
+  if (kind === 'c') {
+    const tags = [];
+    if (item.sanctioned) tags.push('<span class="tag t-san">AMCU</span>');
+    if (item.successor_after) tags.push('<span class="tag t-succ">successor?</span>');
+    if (item.public) tags.push('<span class="tag t-pub">public body</span>');
+    if (item.dead) tags.push('<span class="tag t-dead">dissolved</span>');
+    h = `<div class="h">${esc(item.full || item.label)}</div>
+      <div>${tags.join('')}</div>
+      <div class="r">EDRPOU ${item.id}${item.reg ? ' &middot; registered ' + item.reg : ''}</div>
+      <div class="r">${deg} owner${deg === 1 ? '' : 's'} on record &middot;
+        ${item.cobid_pairs} recurring co-bid pair${item.cobid_pairs === 1 ? '' : 's'}</div>`;
+    if (item.sanctioned)
+      h += `<div class="r">AMCU: ${item.n_decisions} decision${item.n_decisions === 1 ? '' : 's'},
+            first ${item.first_dec} &middot; court: ${item.court}</div>`;
+    if (item.foreign)
+      h += `<div class="r">foreign corporate owner${
+        item.foreign_jurisdiction ? ' (' + esc(item.foreign_jurisdiction) + ')' : ''}${
+        item.foreign_owner ? ': ' + esc(item.foreign_owner) : ''}</div>`;
+    if (item.win_rate !== null && item.win_rate !== undefined)
+      h += `<div class="r">wins ${(item.win_rate * 100).toFixed(0)}% of
+            ${item.n_bids} lots entered &middot; typically ${item.mean_bidders} bidders</div>`;
+    if (stagedFirms.has(item.id))
+      h += `<div class="warn">In a co-bidding pair where one side wins often and the other
+            almost never. See the caveat at the foot.</div>`;
+    if (item.bid_after_decision)
+      h += `<div class="warn">Entered a new co-bidding pair after its decision.</div>`;
+    if (item.successor_after)
+      h += `<div class="warn">Registered ${item.reg}, after an owner was sanctioned
+            elsewhere on ${item.successor_after}.</div>`;
+  } else {
+    h = `<div class="h">${esc(item.full)}</div>
+      <div class="r">${item.is_corp ? 'parent company' : 'person'} &middot;
+        owns ${item.n_firms} firm${item.n_firms === 1 ? '' : 's'} in this graph</div>
+      <div class="r">this name appears on ${item.national} firms nationally</div>`;
+    if (item.n_sanctioned_firms)
+      h += `<div class="warn">${item.n_sanctioned_firms} of them sanctioned by AMCU.</div>`;
+  }
+  tip.innerHTML = h; tip.style.display = 'block'; posTip(ev);
+}
+function posTip(ev) {
+  const pad = 14;
+  let x = ev.clientX + pad, y = ev.clientY + pad;
+  const r = tip.getBoundingClientRect();
+  if (x + r.width > innerWidth - 8) x = ev.clientX - r.width - pad;
+  if (y + r.height > innerHeight - 8) y = ev.clientY - r.height - pad;
+  tip.style.left = x + 'px'; tip.style.top = y + 'px';
+}
+
+function updateStats(cs, ps, es) {
+  const san = cs.filter(c => c.sanctioned).length;
+  const succ = cs.filter(c => c.successor_after).length;
+  const pub = cs.filter(c => c.public).length;
+  const after = cs.filter(c => c.bid_after_decision).length;
+  document.getElementById('stats').innerHTML =
+    `Showing <b>${cs.length.toLocaleString()}</b> companies and
+     <b>${ps.length.toLocaleString()}</b> owners joined by
+     <b>${es.length.toLocaleString()}</b> ownership links.
+     <b>${san}</b> sanctioned by AMCU, <b>${succ}</b> registered after an owner was
+     sanctioned elsewhere, <b>${pub}</b> public bodies, <b>${after}</b> entered a new
+     co-bidding pair after their own decision,
+     <b>${cs.filter(c => stagedFirms.has(c.id)).length}</b> in a co-bidding pair with a
+     one-sided win split, <b>${cs.filter(c => c.foreign).length}</b> with a foreign
+     corporate owner.
+     ${sel ? '&nbsp;&nbsp;Pinned: <b>' + esc((coById.get(sel.id) || peById.get(sel.id)).label) + '</b>' : ''}`;
+}
+
+function updateTable(cs, ps, cdeg, pdeg) {
+  if (panel === 'short' && !sel) { renderShortlist(cs); return; }
+  const thead = document.querySelector('#tbl thead');
+  const tb = document.querySelector('#tbl tbody');
+  if (sel) {
+    const isC = sel.kind === 'c';
+    const node = isC ? coById.get(sel.id) : peById.get(sel.id);
+    document.getElementById('pTitle').textContent = node.label;
+    const partners = isC ? (cOwners.get(sel.id) || []).map(p => peById.get(p))
+                         : (pFirms.get(sel.id) || []).map(c => coById.get(c));
+    document.getElementById('pSub').innerHTML = isC
+      ? `${partners.length} owner(s) on record. Click another node to move the pin.`
+      : `Owns ${partners.length} compan${partners.length === 1 ? 'y' : 'ies'} in this graph.`;
+    thead.innerHTML = isC
+      ? '<tr><th>owner</th><th>firms</th><th>nat.</th></tr>'
+      : '<tr><th>company</th><th>flags</th><th>co-bids</th></tr>';
+    tb.innerHTML = partners.filter(Boolean).map(x => isC
+      ? `<tr class="row" data-k="p" data-id="${esc(x.id)}"><td>${esc(x.label)}</td>
+         <td>${x.n_firms}</td><td>${x.national}</td></tr>`
+      : `<tr class="row" data-k="c" data-id="${esc(x.id)}"><td>${esc(x.label)}</td><td>${
+          (x.sanctioned ? '<span class="tag t-san">AMCU</span>' : '') +
+          (x.successor_after ? '<span class="tag t-succ">succ</span>' : '') +
+          (x.public ? '<span class="tag t-pub">pub</span>' : '')
+        }</td><td>${x.cobid_pairs}</td></tr>`).join('');
+  } else {
+    document.getElementById('pTitle').textContent = 'Owners linking the most companies';
+    document.getElementById('pSub').textContent =
+      'Click a row to pin it. These are the hubs: one person on several ownership records.';
+    thead.innerHTML = '<tr><th data-s="label">owner</th><th data-s="n_firms">firms</th>' +
+                      '<th data-s="n_sanctioned_firms">AMCU</th>' +
+                      '<th data-s="national">nat.</th></tr>';
+    const rows = ps.slice().sort((a, b) => {
+      const v = (x) => x[sortKey === 'owners' ? 'n_firms' : sortKey];
+      const av = v(a), bv = v(b);
+      return (typeof av === 'string' ? av.localeCompare(bv) : av - bv) * sortDir;
+    }).slice(0, 220);
+    tb.innerHTML = rows.map(p =>
+      `<tr class="row" data-k="p" data-id="${esc(p.id)}"><td>${esc(p.label)}</td>
+       <td>${p.n_firms}</td><td>${p.n_sanctioned_firms || ''}</td>
+       <td>${p.national}</td></tr>`).join('');
+    thead.querySelectorAll('th').forEach(th => th.onclick = () => {
+      const k = th.dataset.s;
+      if (sortKey === k) sortDir *= -1; else { sortKey = k; sortDir = -1; }
+      render();
+    });
+  }
+  bindRows();
+}
+
+// ------------------------------------------------------------------ controls
+document.getElementById('tabs').onclick = ev => {
+  const b = ev.target.closest('button'); if (!b) return;
+  [...ev.currentTarget.children].forEach(x => x.classList.toggle('on', x === b));
+  view = b.dataset.v; sel = null; render();
+};
+document.getElementById('minco').oninput = ev => {
+  minco = +ev.target.value;
+  document.getElementById('mincoV').textContent = minco;
+  render();
+};
+let t = null;
+document.getElementById('find').oninput = ev => {
+  clearTimeout(t);
+  t = setTimeout(() => { query = ev.target.value.trim(); render(); }, 180);
+};
+document.getElementById('clear').onclick = () => {
+  sel = null; query = ''; document.getElementById('find').value = ''; render();
+};
+document.getElementById('size').onchange = function (ev) {
+  sizeMin = +ev.target.value; render();
+};
+document.getElementById('group').onchange = function (ev) {
+  groupBySize = ev.target.checked; render();
+};
+document.getElementById('short').onclick = function () {
+  panel = (panel === 'short') ? 'default' : 'short';
+  const b = document.getElementById('short');
+  b.style.background = (panel === 'short') ? '#1f6f4a' : '#fff';
+  b.style.color = (panel === 'short') ? '#fff' : '';
+  sel = null; render();
+};
+addEventListener('resize', () => { clearTimeout(t); t = setTimeout(render, 150); });
+
+document.getElementById('foot').innerHTML =
+  `Built from the state ownership register (${DATA.meta.cap} firms per name cap), the AMCU
+   bid-rigging register and Prozorro co-bidding. A line is a register entry, not an
+   allegation. "Successor?" means only that the company was registered after one of its
+   owners was sanctioned at a different firm, which is common and lawful; it is a prompt to
+   look, not a finding. An AMCU decision is an adjudicated competition-law finding, not a
+   criminal conviction. "One-sided win split" marks a pair where one firm wins at least a
+   quarter of the lots it enters and the other under a twentieth, both over at least five
+   bids. A small firm that always loses to a large one looks identical, so this is a
+   shortlist to examine, not a finding of staged bidding. The decisive version needs the
+   per-lot outcome query.`;
+
+render();
+</script>

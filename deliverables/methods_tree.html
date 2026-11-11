@@ -1,0 +1,252 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Methods tree</title>
+<style>
+  :root{
+    --ink:#1a1a1a; --grey:#5c5c5c; --line:#dcdcdc; --panel:#fafafa;
+    --question:#4a4a4a; --source:#6b6b6b; --method:#2a6fb0;
+    --finding:#1e8449; --negative:#8a5a00; --withdrawn:#c0392b;
+    --blocked:#7b3f9d; --open:#0b7285;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font:13px/1.45 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+       color:var(--ink);background:#fff}
+  header{padding:14px 18px 10px}
+  h1{font-size:17px;margin:0 0 6px}
+  .intro{color:var(--grey);max-width:1150px;margin:0}
+  .intro b{color:var(--ink)}
+  .legend{display:flex;flex-wrap:wrap;gap:14px;padding:9px 18px;font-size:12px;
+          border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+          background:var(--panel)}
+  .k{display:flex;align-items:center;gap:5px;cursor:pointer;user-select:none;
+     padding:2px 6px;border-radius:4px}
+  .k:hover{background:#eee}
+  .k.off{opacity:.33}
+  .sw{width:11px;height:11px;border-radius:3px;display:inline-block}
+  main{display:flex;height:calc(100vh - 150px);min-height:520px}
+  #wrap{flex:1;overflow:auto;position:relative}
+  svg{display:block}
+  .node rect{rx:5;stroke-width:1.5;cursor:pointer}
+  .node text{font-size:11px;pointer-events:none;fill:#fff}
+  .node.dim{opacity:.16}
+  .node.sel rect{stroke:#111;stroke-width:3}
+  .edge{fill:none;stroke:#bbb;stroke-width:1.4}
+  text.band{font-size:12.5px;font-weight:700;fill:#555}
+  .bandline{stroke:#e4e4e4;stroke-width:1}
+  .edge.hot{stroke:#333;stroke-width:2.4}
+  .edge.dim{opacity:.1}
+  aside{width:360px;min-width:300px;overflow:auto;background:var(--panel);
+        border-left:1px solid var(--line);padding:14px 16px}
+  aside h2{font-size:14px;margin:0 0 2px}
+  .tag{display:inline-block;padding:1px 7px;border-radius:9px;font-size:10.5px;
+       font-weight:600;color:#fff;margin-bottom:9px}
+  aside .lbl{font-size:11px;text-transform:uppercase;letter-spacing:.04em;
+             color:#999;margin:12px 0 2px}
+  aside p{margin:0 0 8px}
+  .hint{color:var(--grey);font-style:italic}
+  footer{padding:9px 18px;font-size:11.5px;color:var(--grey);
+         border-top:1px solid var(--line)}
+</style>
+
+<header>
+  <h1>How every finding was reached, and from which file</h1>
+  <p class="intro">
+    Six data sources, two registers that measure entirely different things, and fifty-odd
+    steps of which eleven came back negative and five were withdrawn. <b>Click any box</b>
+    for what was done and why; its ancestors and descendants stay lit and everything else
+    dims. <b>Click a legend swatch</b> to hide that kind. The colours carry the load: a
+    finding and a withdrawn claim look identical in a bullet list, which is how a project
+    misleads itself. Grouped into five tracks, since the lines of work are separate and
+    interleaving them is unreadable.
+  </p>
+</header>
+
+<div class="legend" id="legend"></div>
+
+<main>
+  <div id="wrap"><svg id="svg"></svg></div>
+  <aside id="side">
+    <p class="hint">Select a box to see the detail. Start at the left with a data source,
+    or at the right with a result and walk backwards.</p>
+  </aside>
+</main>
+<footer id="foot"></footer>
+
+<script id="nodes" type="application/json">[{"id": "q", "band": "sources", "col": 0, "row": 0.6, "kind": "question", "label": "Can we detect procurement\ncorruption in Ukraine?", "why": "The question the project exists to answer.", "detail": "Most of the work turned out to be establishing which question each source can actually answer, which is not the same question for any two of them."}, {"id": "bronze", "band": "sources", "col": 1, "row": 0.0, "kind": "source", "label": "BRONZE_RAW_TENDERS\n28,779,842 rows, 97.5 GB", "why": "The raw Prozorro record: every bid and award, as JSON.", "detail": "Matt's Snowflake warehouse. The only source with bid-level detail, which is why the pair work had to use it despite the cost."}, {"id": "gold", "band": "sources", "col": 1, "row": 0.8, "kind": "source", "label": "GOLD_FEATURE_ENRICHED\n28,753,062 rows, 103 cols", "why": "Matt's parsed and feature-engineered layer. Found late.", "detail": "1:1 with BRONZE, every column scalar, no VARIANT. This IS the silver layer under another name."}, {"id": "dasu_src", "band": "sources", "col": 1, "row": 1.6, "kind": "source", "label": "DASU monitorings\n76,000 conclusions", "why": "State Audit Service findings on individual tenders. The only source with violation types.", "detail": "BRONZE.INCOMPLETE_RAW_DOZORRO_MONITORINGS. The table name says INCOMPLETE and says DOZORRO rather than DASU; both are worth resolving with Matt."}, {"id": "amcu_src", "band": "sources", "col": 1, "row": 2.4, "kind": "source", "label": "AMCU bid-rigging register\n4,859 firms, 1,774 decisions", "why": "The only source that adjudicates conduct BETWEEN firms.", "detail": "Downloaded from data.gov.ua; 84 of 264 snapshots lost to throttling, so this is a large subset. Ten columns, no violation type, no free text."}, {"id": "edr_src", "band": "sources", "col": 1, "row": 3.2, "kind": "source", "label": "EDR state register\n6.26M owner records", "why": "Who owns which company: the link that turns two bidders into one interest.", "detail": "1.99M entities and 6,262,548 ownership rows. Common names attach to hundreds of firms, so everything built on this is capped by national name frequency first."}, {"id": "dict_src", "band": "sources", "col": 1, "row": 4.0, "kind": "source", "label": "Official code dictionary\n21 codes", "why": "Needed to find out what the violation codes actually mean.", "detail": "ProzorroUKR/standards. Official English and Ukrainian title per code, unchanged since June 2024."}, {"id": "varchar", "band": "infra", "col": 2, "row": 0.0, "kind": "finding", "label": "48.3% of BRONZE is VARCHAR,\nand paths return NULL", "why": "Found while reconciling a count that would not reconcile.", "detail": "13,890,558 of 28,779,842 rows store the payload as a JSON string. A path expression against a VARCHAR returns NULL with no error, so an unguarded query reads 56.8% of the table and reports it as the whole. This invalidated one of my own earlier findings before I caught it."}, {"id": "inventory", "band": "infra", "col": 2, "row": 0.8, "kind": "method", "label": "Inventory the warehouse", "why": "Nobody had established what is actually in it.", "detail": "92 objects, 6 schemas, 66.2M rows, 110.6 GB. SILVER exists but is empty, and we hold no write privilege on any schema."}, {"id": "goldfind", "band": "infra", "col": 3, "row": 0.8, "kind": "finding", "label": "GOLD already holds\nmuch of what I computed", "why": "Checked whether SILVER needed building.", "detail": "GOLD carries FLAG_BIDDER_SANCTIONED_BY_AMCU, WINNING_SUPPLIER_EDRPOU, co-bidder pair counts, bid spread ratio, rotation pattern and a composite collusion score. The bridge query scanned 97.5 GB for half an hour to rebuild something already held in 4.1 GB. C8."}, {"id": "docmeta", "band": "infra", "col": 4, "row": 0.8, "kind": "open", "label": "Document metadata overlap\nnot yet used", "why": "Spotted in GOLD during the inventory.", "detail": "SIGNAL_SUPPLIER_DOCUMENT_METADATA_OVERLAP exists across all 28.7M tenders. Shared metadata between two supposedly independent bids is among the strongest joint-preparation signals in the literature and we have not touched it."}, {"id": "register", "band": "infra", "col": 2, "row": 1.6, "kind": "method", "label": "Rebuild the AMCU register\nfrom 264 snapshots", "why": "The published register is a pile of Excel files with inconsistent headers.", "detail": "Parsed, header-normalised, deduplicated on body, decision number, date and EDRPOU. Coverage now 267 of 267 decisions in the paper's window."}, {"id": "dateparse", "band": "infra", "col": 3, "row": 1.6, "kind": "withdrawn", "label": "Date-parse bug:\n745 new rows were an artefact", "why": "A refresh appeared to add 745 in-window rows.", "detail": "pandas inferred the wrong day/month order and silently dropped 75.6% of rows. The committed register was unaffected and the true change is zero. C1 section 17."}, {"id": "semantics", "band": "dasu", "col": 2, "row": 2.4, "kind": "method", "label": "Read all 21 official titles", "why": "The professor asked whether these are criminal or administrative.", "detail": "09_code_semantics.py. Compares each key against its own official title in both languages, rather than reading the key name."}, {"id": "notcorrupt", "band": "dasu", "col": 3, "row": 2.4, "kind": "finding", "label": "None of the 21 codes\nnames a criminal act", "why": "Settles the central framing question.", "detail": "0 of 21 Ukrainian titles contain korupts, 0 of 21 English titles contain corrupt, 12 of 21 KEYS begin with corruption. The word is a developer's variable name. Split: 59.3% gatekeeping, 27.6% paperwork, 13.2% access."}, {"id": "mistrans", "band": "dasu", "col": 4, "row": 2.4, "kind": "finding", "label": "The official English for\ncorruptionAwarded is inverted", "why": "Caught while reading the three codes the professor asked for.", "detail": "The English reads as though the violation is rejecting bids. The Ukrainian says NE vidkhylennya, the FAILURE to reject. This is the second most common code in the corpus and anyone working from English alone has it backwards."}, {"id": "break", "band": "dasu", "col": 2, "row": 3.2, "kind": "method", "label": "Measure the Oct 2024\ncoding collapse", "why": "Coding stopped, leaving text with no label.", "detail": "Coded share runs 84.5% in 2024Q1, 81.1% in Q3, 3.4% in Q4, zero from 2025Q4. The narrative grew, from about 6,100 characters per finding to 9,000."}, {"id": "recovery", "band": "dasu", "col": 3, "row": 3.2, "kind": "method", "label": "Train on the labelled past,\napply to the gap", "why": "Labels exist before the break, so this is recovery rather than invention.", "detail": "11,301 labelled conclusions before, 10,736 unlabelled after. Temporal holdout, train before 2023-10-01 and test after, because the real application is extrapolation forward."}, {"id": "f1", "band": "dasu", "col": 4, "row": 3.2, "kind": "finding", "label": "0.836 micro F1,\n87.1% relabelled", "why": "The gap can be labelled, and the accuracy is measured not claimed.", "detail": "Macro F1 0.648 over 17 codes, at least one correct code on 92.5% of documents. Multi-label throughout at 1.44 codes per document against 1.56 before the break."}, {"id": "llm", "band": "dasu", "col": 4, "row": 4.0, "kind": "negative", "label": "An LLM does not beat\nthe cheap model", "why": "Worth knowing before paying for 10,736 API calls.", "detail": "60 blind holdout documents: LLM 0.857 micro F1 against the baseline's 0.878 on the same documents. The LLM is more precise and less complete. No usable difference, so no case for the spend."}, {"id": "blind", "band": "dasu", "col": 4, "row": 4.8, "kind": "finding", "label": "Ran it with no API key\nat all", "why": "Both hosted routes were shut: no credit, and AI Studio blocks .edu accounts.", "detail": "08_llm_offline.py turns the LLM call into a file exchange, with the gold labels and baseline predictions written into a manifest BEFORE the answers exist so the comparison cannot be adjusted afterwards."}, {"id": "contam", "band": "dasu", "col": 5, "row": 4.8, "kind": "withdrawn", "label": "First validation run\ndiscarded for contamination", "why": "A sanity check printed the sample's gold distribution before labelling.", "detail": "Also found the prompt was quoting the test sample's own mean label count. Both are leaks of the answer key. The run was thrown away and redone blind on a fresh seed."}, {"id": "shift", "band": "dasu", "col": 5, "row": 3.2, "kind": "finding", "label": "What auditors find\nhas shifted", "why": "The break was not only administrative.", "detail": "After adjusted classify-and-count, four codes move more than five points, away from documentation defects towards disclosure failures. Rank correlation +0.636, p = 0.035. Raw counts would have overstated every decline."}, {"id": "cluster", "band": "dasu", "col": 2, "row": 4.0, "kind": "method", "label": "Cluster the unlabelled text,\nblind to the codes", "why": "The professor asked for it done both ways. This is the blind half.", "detail": "11_topics_kmeans.py. An assertion before the fit proves the only input is free text. Codes load afterwards and are used only to report alignment."}, {"id": "k10", "band": "dasu", "col": 3, "row": 4.0, "kind": "finding", "label": "k=10 validated,\nstructure is soft", "why": "14 topics had been chosen by nobody for no reason.", "detail": "NMF against k-means, k from 4 to 24, split-half adjusted Rand index. k=4 scored highest at 0.911 but put 67% of documents in one cluster, so stability alone rewards degeneracy. Among admissible partitions k-means at k=10 wins at 0.794. Across the grid stability runs 0.535 to 0.794, so no sharp number of categories exists."}, {"id": "cats", "band": "dasu", "col": 3, "row": 4.8, "kind": "finding", "label": "14 categories named\nand tied to statute", "why": "A term list is not a category.", "detail": "Six have no code in the 2018 dictionary, covering 43.0% of the corpus on the judgement test and 10.7% on the reproducible one. Both numbers are reported because they answer different questions."}, {"id": "entities", "band": "dasu", "col": 2, "row": 5.6, "kind": "method", "label": "Pull names and companies\nout of the findings", "why": "Mark's correction: names are the signal, not contamination.", "detail": "22.3% of findings name a person, 68.4% name a company. 5,944 finding-to-company edges, 1,039 people in two or more monitorings. The company route is three times denser and is the backbone."}, {"id": "joinfail", "band": "dasu", "col": 5, "row": 5.6, "kind": "negative", "label": "DASU and AMCU\nare not related", "why": "The last route by which DASU might have become corruption evidence.", "detail": "Pre-registered test: sanctioned firms should concentrate in gatekeeping violations if procedural breaches were a mechanism. Gatekeeping 23.70% against paperwork 25.36%, ratio 0.93x, p = 0.281. Both registers simply attend to the same large contested tenders."}, {"id": "dasuok", "band": "dasu", "col": 6, "row": 5.6, "kind": "finding", "label": "The DASU work\nstill stands", "why": "Does the naming finding invalidate a year of Matt's work?", "detail": "No. Across ten papers, violation and irregularity outnumber corrupt about two to one, and Vanishing Vocabulary writes corruption-CODED, describing the key rather than the conduct. The risk is conversational, not published."}, {"id": "pairs", "band": "collusion", "col": 2, "row": 6.4, "kind": "method", "label": "Build co-bidding pairs\nand join to ownership", "why": "Repeated co-bidding is innocent; repeated co-bidding plus a shared owner is not.", "detail": "150,994 pairs met on three or more of the same lots. Two controls, the important one re-pairing the ring firms themselves so the result cannot be an artefact of those firms being busier."}, {"id": "x24", "band": "collusion", "col": 3, "row": 6.4, "kind": "finding", "label": "24x shared ownership\namong recurring co-bidders", "why": "The strongest single result in the project.", "detail": "0.546% of recurring pairs share an owner against 0.022% of a random re-pairing of the same firms, Fisher p = 1.5e-91. Survives the national name cap, which halves the numerator and takes the control to zero."}, {"id": "namecap", "band": "collusion", "col": 3, "row": 7.2, "kind": "withdrawn", "label": "3.06x ownership enrichment\nwas wrong both ways", "why": "A subset party cap let common names through.", "detail": "Under a national cap, decile 1 falls from 1.91x to 1.15x and the top decile rises from 3.06x to 5.49x. The error was mine and it ran in both directions."}, {"id": "hand", "band": "collusion", "col": 4, "row": 6.4, "kind": "method", "label": "Read the 188 strict pairs\nby hand", "why": "A rate is not evidence until someone looks at the rows.", "detail": "188 pairs survive the strictest name cap. 78% have names openly sharing a token, so they are disclosed groups. The 42 with unrelated names are the interesting set, and ten put a public body opposite a private firm."}, {"id": "x84", "band": "collusion", "col": 5, "row": 6.4, "kind": "finding", "label": "8.4x AMCU enrichment\nin the strict 188", "why": "Independent confirmation from a register the screen never saw.", "detail": "Both firms sanctioned in 10.1% against 1.2% of all recurring pairs, p = 2.8e-12. Either firm sanctioned is NOT enriched, 20.2% against 16.6% at p = 0.20, which is the right null: it is specifically both, which is what an adjudicated pair looks like."}, {"id": "notrings", "band": "collusion", "col": 5, "row": 7.2, "kind": "negative", "label": "They are pairs,\nnot rings", "why": "The professor asked about rings of companies.", "detail": "Over the pair graph, 172 of 179 connected groups are a single pair of firms. The largest cluster in the whole set is four firms. At this threshold the structure is dyadic."}, {"id": "cover", "band": "collusion", "col": 2, "row": 8.0, "kind": "method", "label": "Measure the cover-bidding\nsignature per lot", "why": "Is the competition real, or is one firm there to make the auction valid?", "detail": "Per-lot win split, share of lots with exactly two bidders, and bid amount ratio, for all 150,994 pairs. Compared against a base rate rather than asserted."}, {"id": "twobid", "band": "collusion", "col": 3, "row": 8.0, "kind": "finding", "label": "Only two bidders on 60%\nof their shared lots", "why": "The proxy-competition answer, and it needs no matching.", "detail": "Median 60% for pairs sharing an owner against 15.4% for everyone else, p = 7.5e-18. One firm takes every win in 56.4% of cases against a 35.9% base rate. Prices sit closer, 1.022 against 1.066."}, {"id": "sizeconf", "band": "collusion", "col": 4, "row": 8.0, "kind": "negative", "label": "The one-sidedness is\npartly a size effect", "why": "49 of 188 pairs span two or more size tiers.", "detail": "Matched on size, the one-sided effect clears significance only where the gap is widest, 85.7% against 56.8%. Same-tier and one-tier strata point the same way at 1.33x and 1.27x but are underpowered. The raw 1.57x should never be quoted alone."}, {"id": "enforce", "band": "collusion", "col": 2, "row": 8.8, "kind": "method", "label": "Label all 4,859\nsanctioned firms", "why": "The professor asked for guilty, innocent, banned, reincorporated.", "detail": "93.1% never appealed, 5.8% upheld, 0.7% annulled. 878 firms have more than one decision, the most being 11. Article 17 makes eligibility derivable, so every firm carries an exclusion-window end date."}, {"id": "noreinc", "band": "collusion", "col": 3, "row": 8.8, "kind": "negative", "label": "Sanctioned owners do not\nreincorporate more", "why": "556 new companies looked damning until controlled.", "detail": "Within the same person, before against after their own decision, owners register FEWER companies afterwards: 0.88x over two years, p = 0.044. Also had to fix right-censoring, the same trap that made the naive registration-timing test look significant."}, {"id": "baserate", "band": "collusion", "col": 3, "row": 9.6, "kind": "negative", "label": "3.8% of firms,\nnot 99%", "why": "Is Ukrainian business simply like this?", "detail": "3.8% of 58,675 firms have an AMCU finding, 9.3% of bids, 11.7% of money. Sanctioned firms are 6.1x the median by value won. These are rates of being caught, so each is a floor."}, {"id": "foreign", "band": "collusion", "col": 3, "row": 10.4, "kind": "negative", "label": "Foreign bidders are\n0.099% of lot-bids", "why": "Could we compare against non-Ukrainian firms?", "detail": "383 foreign firms across 57 registries, 2,275 lot-bids. No comparison group exists. Also found the bidder country field is unusable: five junk values account for 62,385 lot-bids."}, {"id": "forown", "band": "collusion", "col": 4, "row": 10.4, "kind": "finding", "label": "20,122 firms have a\nforeign corporate owner", "why": "The useful version of the international question.", "detail": "A tightened detector: the legal form must sit at the end of the name, ambiguous forms are dropped, and a Ukrainian form at the start settles it. Mostly unspecified jurisdiction, then US 2,005, DE/AT 1,082, NL 623."}, {"id": "types", "band": "collusion", "col": 4, "row": 9.6, "kind": "blocked", "label": "Cannot label AMCU types:\nno training data", "why": "The professor's request, applied to the register that measures collusion.", "detail": "AMCU has no type column and no text: the notes field is filled on 12 of 20,318 rows. No labelled past to recover and nothing to classify, so a supervised model has zero examples. A data problem, not a modelling one."}, {"id": "fetch", "band": "collusion", "col": 5, "row": 9.6, "kind": "blocked", "label": "Decision texts behind\nAkamai bot protection", "why": "The reasoned decisions are the only regulator-asserted types.", "detail": "324 decisions found and all 324 PDF links resolved through the site's own API. Both the API and the static PDFs return 403 to Python and the deciding cookie is HttpOnly. The console snippets that worked are documented."}, {"id": "email", "band": "collusion", "col": 6, "row": 9.6, "kind": "open", "label": "Request drafted\nto AMCU", "why": "A statutory right, not a favour.", "detail": "Law 2939-VI gives a five working day deadline. English and Ukrainian drafted. The valuable item is not the documents but asking whether AMCU already holds a field recording the type of concerted action."}, {"id": "visuals", "band": "collusion", "col": 5, "row": 8.0, "kind": "open", "label": "Two interactive visuals\nand a shortlist", "why": "A rate nobody can inspect is not usable by an investigator.", "detail": "ownership_network.html is 1,618 companies against 740 owners. cobidding_pairs.html is one row per pair with the win split as a bar. Both carry size tier, conviction count, public-body and foreign-owner flags, with CSV export."}, {"id": "exact", "band": "audit", "col": 2, "row": 11.2, "kind": "method", "label": "Replicate the screened\npopulation from raw JSON", "why": "The pipeline's population had never been reproduced independently.", "detail": "60,998 firms against the manifest's 60,993, a 0.008% difference. The screen is correct."}, {"id": "f287", "band": "audit", "col": 3, "row": 11.2, "kind": "withdrawn", "label": "The 287 unexplained firms\ndo not exist", "why": "My own claim, withdrawn.", "detail": "Zero of 1,315 absent sanctioned firms pass the exact screen. My query had counted distinct tenders at any date with no method filter, against 56.8% of the bid records because of the VARCHAR trap."}, {"id": "f34", "band": "audit", "col": 3, "row": 12.0, "kind": "withdrawn", "label": "The 34 annulled decisions\nare not reliable", "why": "Two classifiers of the same free-text field agree at Jaccard 0.27.", "detail": "Both of us misread skasovano, which attaches to a court's judgment and not to the AMCU decision. The honest range is 11 to 41, and the point estimate should not be quoted alone."}, {"id": "m7", "band": "audit", "col": 2, "row": 12.0, "kind": "finding", "label": "M7_cs is not a model", "why": "Checked the results table arithmetic.", "detail": "It is identical to M3_graphfeat under another name. It should be removed from the tables and the figure legend, or its grid widened and rerun."}, {"id": "t8", "band": "audit", "col": 2, "row": 12.8, "kind": "finding", "label": "Pair recovery has a\n50.7% ceiling", "why": "Every recall figure in T8 is relative to something.", "detail": "Only 50.7% of positives are reachable at pair level at all, and pair ROC is 0.573. Both belong in the main text, not a footnote."}, {"id": "r8", "band": "audit", "col": 2, "row": 13.6, "kind": "negative", "label": "Enforcement moves\nagainst detection", "why": "The DASU validation claim in the paper.", "detail": "Violations per monitoring fall from 63.7% to 54.7% as the model's signal rises. Rank correlation -1.000 across 8 of 8 models. The claim should be dropped and the ownership result put in its place."}, {"id": "r9", "band": "audit", "col": 2, "row": 14.4, "kind": "negative", "label": "No price gradient\nin the ranking", "why": "Does a high score mean worse value for money?", "detail": "p = 0.49 within the top decile. Buyer concentration, buyer count and single-bidder rate are perfectly rank-correlated with the score, so the score largely restates market structure."}, {"id": "regtime", "band": "audit", "col": 3, "row": 13.6, "kind": "negative", "label": "Firms do not register\njust before winning", "why": "The professor asked directly.", "detail": "Not usable as a flag at any threshold: at one week, 0 of 12 flagged firms are sanctioned. The naive version gives p = 1.8e-10 and is a left-censoring artefact."}, {"id": "real", "band": "audit", "col": 3, "row": 14.4, "kind": "negative", "label": "The shadow companies\nare real", "why": "Are these fictitious entities?", "detail": "98.82% appear in the state register, and the highest-scoring firms are MORE likely to be properly registered, not less. Whatever is happening, it is not shell companies."}]</script>
+<div id="__tmpl_guard" style="display:none;padding:28px 22px;font:15px/1.5 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#1a1a1a">
+  <h2 style="margin:0 0 10px;color:#c0392b">This is a template, not the page you want</h2>
+  <p>You have opened the source template. Its data placeholders have not been filled in,
+     so there is nothing to draw.</p>
+  <p><b>Open this instead:</b> <code id="__tmpl_target"></code></p>
+  <p style="color:#5c5c5c">Rebuild it with:<br>
+     <code>py -3.12 analysis/run.py build_methods_tree</code></p>
+</div>
+<script>
+// A template opened directly still contains its placeholder tokens. Detect that and
+// show the notice instead of a blank page, which is what happened the first time.
+(function(){
+  var raw = document.getElementById('nodes');
+  if (!raw || raw.textContent.trim().indexOf('__') !== 0) return;
+  document.getElementById('__tmpl_target').textContent = 'data/amcu/methods_tree.html';
+  document.getElementById('__tmpl_guard').style.display = 'block';
+  ['header','.legend','main','footer','.controls','.stats','.wrap']
+    .forEach(function(s){ document.querySelectorAll(s).forEach(function(e){ e.remove(); }); });
+  throw new Error('template opened directly; see the notice on the page');
+})();
+</script>
+
+<script id="edges" type="application/json">[["q", "bronze"], ["q", "gold"], ["q", "dasu_src"], ["q", "amcu_src"], ["q", "edr_src"], ["q", "dict_src"], ["bronze", "varchar"], ["bronze", "inventory"], ["gold", "inventory"], ["inventory", "goldfind"], ["goldfind", "docmeta"], ["amcu_src", "register"], ["register", "dateparse"], ["dict_src", "semantics"], ["semantics", "notcorrupt"], ["notcorrupt", "mistrans"], ["dasu_src", "break"], ["break", "recovery"], ["recovery", "f1"], ["f1", "shift"], ["f1", "llm"], ["llm", "blind"], ["blind", "contam"], ["dasu_src", "cluster"], ["cluster", "k10"], ["k10", "cats"], ["dasu_src", "entities"], ["notcorrupt", "joinfail"], ["amcu_src", "joinfail"], ["joinfail", "dasuok"], ["notcorrupt", "dasuok"], ["bronze", "pairs"], ["edr_src", "pairs"], ["pairs", "x24"], ["x24", "namecap"], ["x24", "hand"], ["hand", "x84"], ["amcu_src", "x84"], ["hand", "notrings"], ["bronze", "cover"], ["cover", "twobid"], ["twobid", "sizeconf"], ["sizeconf", "visuals"], ["x84", "visuals"], ["amcu_src", "enforce"], ["edr_src", "enforce"], ["enforce", "noreinc"], ["amcu_src", "baserate"], ["bronze", "foreign"], ["edr_src", "forown"], ["foreign", "forown"], ["amcu_src", "types"], ["types", "fetch"], ["fetch", "email"], ["bronze", "exact"], ["exact", "f287"], ["varchar", "f287"], ["register", "f34"], ["exact", "m7"], ["exact", "t8"], ["dasu_src", "r8"], ["bronze", "r9"], ["edr_src", "regtime"], ["edr_src", "real"]]</script>
+<script id="bands" type="application/json">[["sources", "The data, and where it came from"], ["infra", "Infrastructure and data quality"], ["dasu", "DASU: what the violation records are, and labelling the gap"], ["collusion", "Collusion: ownership, co-bidding and enforcement"], ["audit", "Audit of the existing cartel-screening paper"]]</script>
+<script>
+const NODES = JSON.parse(document.getElementById('nodes').textContent);
+const EDGES = JSON.parse(document.getElementById('edges').textContent);
+const BANDS = JSON.parse(document.getElementById('bands').textContent);
+const byId = new Map(NODES.map(n => [n.id, n]));
+
+const KIND = {
+  question:  ['the question', 'var(--question)'],
+  source:    ['data source', 'var(--source)'],
+  method:    ['what was done', 'var(--method)'],
+  finding:   ['positive finding', 'var(--finding)'],
+  negative:  ['negative result', 'var(--negative)'],
+  withdrawn: ['withdrawn claim', 'var(--withdrawn)'],
+  blocked:   ['blocked', 'var(--blocked)'],
+  open:      ['open / next', 'var(--open)'],
+};
+
+const COLW = 236, COLGAP = 56, ROWH = 86, BOXW = 220, PAD = 26;
+let sel = null;
+const hidden = new Set();
+
+// adjacency for ancestor / descendant lighting
+const up = new Map(), down = new Map();
+for (const [a, b] of EDGES) {
+  (down.get(a) || down.set(a, []).get(a)).push(b);
+  (up.get(b) || up.set(b, []).get(b)).push(a);
+}
+function reach(id, map) {
+  const seen = new Set(), st = [id];
+  while (st.length) { const x = st.pop();
+    for (const y of (map.get(x) || [])) if (!seen.has(y)) { seen.add(y); st.push(y); } }
+  return seen;
+}
+
+function visible(n) { return !hidden.has(n.kind); }
+
+const BANDGAP = 46;   // vertical room for a band heading
+function layout() {
+  const vis = NODES.filter(visible);
+  if (!vis.length) return { W: 400, H: 200, heads: [] };
+  const maxCol = Math.max(...vis.map(n => n.col));
+  // Bands stack in declared order, each pushed down by the ones above it plus a
+  // heading. Rows inside a band keep their authored order, so the shape stays stable
+  // when a kind is filtered out of the legend.
+  const heads = [];
+  let off = 0;
+  for (const [key, title] of BANDS) {
+    const inBand = vis.filter(n => n.band === key);
+    if (!inBand.length) continue;
+    const lo = Math.min(...inBand.map(n => n.row));
+    const hi = Math.max(...inBand.map(n => n.row));
+    heads.push({ key, title, y: PAD + off * ROWH + 4 });
+    for (const n of NODES) if (n.band === key) n._r = n.row - lo + off + 0.42;
+    off += (hi - lo) + 1 + BANDGAP / ROWH;
+  }
+  const W = PAD * 2 + (maxCol + 1) * COLW + maxCol * COLGAP;
+  const H = PAD * 2 + off * ROWH;
+  for (const n of NODES) {
+    n.x = PAD + n.col * (COLW + COLGAP);
+    n.y = PAD + (n._r ?? n.row) * ROWH;
+    n.h = 46 + (n.label.split('\n').length - 1) * 13;
+  }
+  return { W, H, heads };
+}
+
+function render() {
+  const { W, H, heads } = layout();
+  const svg = document.getElementById('svg');
+  svg.setAttribute('width', W); svg.setAttribute('height', H);
+  const anc = sel ? reach(sel, up) : null;
+  const des = sel ? reach(sel, down) : null;
+  const lit = sel ? new Set([sel, ...anc, ...des]) : null;
+
+  let s = '';
+  for (const h of heads) {
+    s += '<text class="band" x="' + PAD + '" y="' + h.y + '">'
+       + esc(h.title) + '</text>'
+       + '<line class="bandline" x1="' + PAD + '" y1="' + (h.y + 9)
+       + '" x2="' + (W - PAD) + '" y2="' + (h.y + 9) + '"/>';
+  }
+  for (const [a, b] of EDGES) {
+    const A = byId.get(a), B = byId.get(b);
+    if (!A || !B || !visible(A) || !visible(B)) continue;
+    const x1 = A.x + BOXW, y1 = A.y + A.h / 2, x2 = B.x, y2 = B.y + B.h / 2;
+    const mx = (x1 + x2) / 2;
+    const hot = lit && lit.has(a) && lit.has(b);
+    const cls = !lit ? 'edge' : (hot ? 'edge hot' : 'edge dim');
+    s += `<path class="${cls}" d="M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}"/>`;
+  }
+  for (const n of NODES) {
+    if (!visible(n)) continue;
+    const col = KIND[n.kind][1];
+    const cls = 'node' + (lit && !lit.has(n.id) ? ' dim' : '') + (sel === n.id ? ' sel' : '');
+    s += `<g class="${cls}" data-id="${n.id}">`
+       + `<rect x="${n.x}" y="${n.y}" width="${BOXW}" height="${n.h}" fill="${col}" stroke="${col}"/>`;
+    n.label.split('\n').forEach((ln, i) => {
+      s += `<text x="${n.x + 11}" y="${n.y + 19 + i * 13}">${esc(ln)}</text>`;
+    });
+    s += '</g>';
+  }
+  svg.innerHTML = s;
+  svg.querySelectorAll('.node').forEach(g => g.onclick = () => {
+    sel = (sel === g.dataset.id) ? null : g.dataset.id;
+    render(); panel();
+  });
+}
+
+function esc(t){ return String(t).replace(/[&<>]/g, m =>
+  ({'&':'&amp;','<':'&lt;','>':'&gt;'}[m])); }
+
+function panel() {
+  const el = document.getElementById('side');
+  if (!sel) {
+    el.innerHTML = '<p class="hint">Select a box to see the detail. Start at the left '
+      + 'with a data source, or at the right with a result and walk backwards.</p>';
+    return;
+  }
+  const n = byId.get(sel);
+  const [kname, kcol] = KIND[n.kind];
+  const parents = (up.get(sel) || []).map(i => byId.get(i).label.replace(/\n/g, ' '));
+  const kids = (down.get(sel) || []).map(i => byId.get(i).label.replace(/\n/g, ' '));
+  el.innerHTML =
+    `<span class="tag" style="background:${kcol}">${kname}</span>
+     <h2>${esc(n.label.replace(/\n/g, ' '))}</h2>
+     <div class="lbl">why this step</div><p>${esc(n.why)}</p>
+     <div class="lbl">what it means</div><p>${esc(n.detail)}</p>
+     ${parents.length ? '<div class="lbl">builds on</div><p>' +
+       parents.map(esc).join('<br>') + '</p>' : ''}
+     ${kids.length ? '<div class="lbl">leads to</div><p>' +
+       kids.map(esc).join('<br>') + '</p>' : ''}`;
+}
+
+const lg = document.getElementById('legend');
+lg.innerHTML = Object.entries(KIND).map(([k, [name, col]]) =>
+  `<span class="k" data-k="${k}"><i class="sw" style="background:${col}"></i>${name}</span>`
+).join('');
+lg.querySelectorAll('.k').forEach(e => e.onclick = () => {
+  const k = e.dataset.k;
+  hidden.has(k) ? hidden.delete(k) : hidden.add(k);
+  e.classList.toggle('off', hidden.has(k));
+  if (sel && hidden.has(byId.get(sel).kind)) sel = null;
+  render(); panel();
+});
+
+document.getElementById('foot').textContent =
+  'Every box traces to a script under analysis/ and a section of C1 to C8. A DASU '
+  + 'finding is an auditor saying a buyer broke a procurement rule, not a conviction. '
+  + 'An AMCU decision is an adjudicated finding of concerted action between firms, '
+  + 'appealable to court. The two are not interchangeable and the diagram keeps them '
+  + 'on separate paths deliberately.';
+
+render();
+</script>

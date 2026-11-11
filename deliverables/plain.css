@@ -1,0 +1,9 @@
+/* Plain documents: one typeface, black text, no colour. */
+body, p, li, td, th, h1, h2, h3, h4, h5, h6, .title, .subtitle, .author, .date, #TOC, code, pre {
+  font-family: "Times New Roman", Times, serif !important;
+  color: #000 !important;
+}
+a, a:visited { color: #000 !important; text-decoration: underline; }
+table, th, td { border-color: #000 !important; background: none !important; }
+pre, code { background: none !important; border: none !important; }
+#TOC .list-group-item.active, .tocify .active { background: none !important; color: #000 !important; font-weight: bold; }

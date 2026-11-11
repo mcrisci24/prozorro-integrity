@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+<meta name="author" content="Mark Crisci" />
+
+<meta name="date" content="2026-10-22" />
+
+<title>Shared Ownership: Matt vs Mark, and Where the Numbers Differ</title>
+
+<script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
+// be compatible with the behavior of Pandoc < 2.8).
+document.addEventListener('DOMContentLoaded', function(e) {
+  var hs = document.querySelectorAll("div.section[class*='level'] > :first-child");
+  var i, h, a;
+  for (i = 0; i < hs.length; i++) {
+    h = hs[i];
+    if (!/^h[1-6]$/i.test(h.tagName)) continue;  // it should be a header h1-h6
+    a = h.attributes;
+    while (a.length > 0) h.removeAttribute(a[0].name);
+  }
+});
+</script>
+
+<style type="text/css">
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+span.underline{text-decoration: underline;}
+div.column{display: inline-block; vertical-align: top; width: 50%;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+</style>
+
+
+
+
+
+
+
+<style type="text/css">
+body, p, li, td, th, h1, h2, h3, h4, h5, h6, .title, .subtitle, .author, .date, #TOC, code, pre {
+font-family: "Times New Roman", Times, serif !important;
+color: #000 !important;
+}
+a, a:visited { color: #000 !important; text-decoration: underline; }
+table, th, td { border-color: #000 !important; background: none !important; }
+pre, code { background: none !important; border: none !important; }
+#TOC .list-group-item.active, .tocify .active { background: none !important; color: #000 !important; font-weight: bold; }
+</style>
+
+
+
+
+</head>
+
+<body>
+
+
+
+
+<h1 class="title toc-ignore">Shared Ownership: Matt vs Mark, and Where
+the Numbers Differ</h1>
+<h4 class="author">Mark Crisci</h4>
+<h4 class="date">2026-10-22</h4>
+
+
+<div id="TOC">
+<ul>
+<li><a href="#the-short-answer" id="toc-the-short-answer">1. The short
+answer</a></li>
+<li><a href="#separately-we-are-also-running-on-different-data" id="toc-separately-we-are-also-running-on-different-data">2. Separately:
+we are also running on different data</a>
+<ul>
+<li><a href="#what-is-in-snowflake-matt-has-this-i-have-this" id="toc-what-is-in-snowflake-matt-has-this-i-have-this">What is in
+Snowflake (Matt has this, I have this)</a></li>
+<li><a href="#what-is-only-on-my-machine-matt-does-not-have-this" id="toc-what-is-only-on-my-machine-matt-does-not-have-this">What is only
+on my machine (Matt does not have this)</a></li>
+<li><a href="#the-consequence" id="toc-the-consequence">The
+consequence</a></li>
+</ul></li>
+<li><a href="#why-the-name-cap-is-the-whole-ballgame" id="toc-why-the-name-cap-is-the-whole-ballgame">3. Why the name cap is
+the whole ballgame</a></li>
+<li><a href="#what-the-188-actually-are" id="toc-what-the-188-actually-are">4. What the 188 actually are</a></li>
+<li><a href="#what-this-says-about-the-method-and-what-to-do-next" id="toc-what-this-says-about-the-method-and-what-to-do-next">5. What
+this says about the method, and what to do next</a></li>
+<li><a href="#c9b.-are-the-shared-owners-just-people-with-the-same-name" id="toc-c9b.-are-the-shared-owners-just-people-with-the-same-name">C9b.
+Are the shared owners just people with the same name?</a>
+<ul>
+<li><a href="#the-data-limitation-stated-plainly" id="toc-the-data-limitation-stated-plainly">The data limitation, stated
+plainly</a></li>
+<li><a href="#what-makes-it-survivable-the-register-stores-full-three-part-names" id="toc-what-makes-it-survivable-the-register-stores-full-three-part-names">What
+makes it survivable: the register stores full three-part names</a></li>
+<li><a href="#measuring-it-without-a-model" id="toc-measuring-it-without-a-model">Measuring it without a
+model</a></li>
+<li><a href="#result-the-188-are-mostly-rare-names" id="toc-result-the-188-are-mostly-rare-names">Result: the 188 are mostly
+rare names</a></li>
+<li><a href="#the-test-that-settles-it" id="toc-the-test-that-settles-it">The test that settles it</a></li>
+<li><a href="#what-this-does-and-does-not-license" id="toc-what-this-does-and-does-not-license">What this does and does not
+license</a></li>
+</ul></li>
+</ul>
+</div>
+
+<p>Status of every claim below: <code>reproduced</code> unless marked
+otherwise. Written 2026-10-22 after Matt reported finding “several
+hundred” linked officers against a number in the thousands attributed to
+this work.</p>
+<div id="the-short-answer" class="section level2">
+<h2>1. The short answer</h2>
+<p><strong>We are not disagreeing. We are quoting two different numbers,
+and both are right.</strong></p>
+<table>
+<colgroup>
+<col width="33%" />
+<col width="33%" />
+<col width="33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>what</th>
+<th>count</th>
+<th>who can compute it</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>co-bidding pairs linked by a shared owner, 10-firm name cap</td>
+<td><strong>188 to 195</strong></td>
+<td>me only</td>
+</tr>
+<tr class="even">
+<td>firms drawn in the ownership network <em>picture</em></td>
+<td>1,618</td>
+<td>me only</td>
+</tr>
+<tr class="odd">
+<td>people on 2+ ownership records, uncapped</td>
+<td>614,532</td>
+<td>me only</td>
+</tr>
+</tbody>
+</table>
+<p>Matt’s “several hundred” and my 188 are <strong>the same
+finding</strong>. The number in the thousands is the ownership-network
+visual, which is not a count of suspect firms: it is 367 seed firms
+plus, for each linked person, up to 14 of their other companies, added
+so the picture shows context around each link. The headline on that page
+says “1,618 companies against 740 owners” with no indication that most
+of those companies are context rather than findings. That label invited
+the misreading and I have fixed it.</p>
+</div>
+<div id="separately-we-are-also-running-on-different-data" class="section level2">
+<h2>2. Separately: we are also running on different data</h2>
+<p>Even where we ask the same question, we cannot be running the same
+query, because the registers this work depends on are not in the
+warehouse.</p>
+<div id="what-is-in-snowflake-matt-has-this-i-have-this" class="section level3">
+<h3>What is in Snowflake (Matt has this, I have this)</h3>
+<p><code>reproduced</code> from
+<code>docs/reference/warehouse_inventory.csv</code>, 92 tables across 6
+schemas:</p>
+<table>
+<colgroup>
+<col width="25%" />
+<col width="25%" />
+<col width="25%" />
+<col width="25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>schema</th>
+<th>tables</th>
+<th>size</th>
+<th>what it is</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>BRONZE</td>
+<td>3</td>
+<td>105.6 GB</td>
+<td>raw Prozorro OCDS payloads, 28,779,842 rows</td>
+</tr>
+<tr class="even">
+<td>GOLD</td>
+<td>1</td>
+<td>4.1 GB</td>
+<td><code>GOLD_FEATURE_ENRICHED_TENDERS</code>, 28,753,062 rows, 103
+columns</td>
+</tr>
+<tr class="odd">
+<td>PLATINUM</td>
+<td>21</td>
+<td>0.8 GB</td>
+<td>modelling tables and the <code>R_*</code> result registers</td>
+</tr>
+<tr class="even">
+<td>DETECTION</td>
+<td>51</td>
+<td>&lt;0.1 GB</td>
+<td>artifacts</td>
+</tr>
+<tr class="odd">
+<td>BUNCHING</td>
+<td>9</td>
+<td>&lt;0.1 GB</td>
+<td>threshold-bunching work</td>
+</tr>
+<tr class="even">
+<td>DOZORRO</td>
+<td>7</td>
+<td>0.1 GB</td>
+<td>DASU monitorings incl. <code>VIOLATION_TRAINING_SET</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>There is no company register in the warehouse.</strong> No
+table in any schema has a name containing owner, officer, founder,
+director, contact, person, beneficial or EDR. The only
+ownership-adjacent object anywhere is a single precomputed GOLD column,
+<code>FLAG_BIDDER_SANCTIONED_BY_AMCU</code>, which is a flag, not a
+register: it tells you a firm was sanctioned, not who owns it.</p>
+</div>
+<div id="what-is-only-on-my-machine-matt-does-not-have-this" class="section level3">
+<h3>What is only on my machine (Matt does not have this)</h3>
+<table>
+<colgroup>
+<col width="25%" />
+<col width="25%" />
+<col width="25%" />
+<col width="25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>data</th>
+<th>size</th>
+<th>source</th>
+<th>obtained</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>edr_owners.csv</code></td>
+<td>474 MB, 6,262,548 rows</td>
+<td>EDR bulk open data, data.gov.ua</td>
+<td>2026-09-28</td>
+</tr>
+<tr class="even">
+<td><code>edr_entities.csv</code></td>
+<td>329 MB</td>
+<td>same</td>
+<td>2026-09-28</td>
+</tr>
+<tr class="odd">
+<td><code>UO.zip</code>, <code>FOP.zip</code></td>
+<td>772 MB</td>
+<td>the original register archives</td>
+<td>2026-09-28</td>
+</tr>
+<tr class="even">
+<td>AMCU bid-rigging register</td>
+<td>432 MB</td>
+<td>rebuilt from ~300 weekly data.gov.ua snapshots, hashes in
+<code>data/amcu/manifest.json</code></td>
+<td>Oct 2026</td>
+</tr>
+</tbody>
+</table>
+<p>The owner register covers <strong>2,183,677 distinct owner names over
+1,831,389 firms</strong>. None of it is in Snowflake, and nothing in the
+warehouse can substitute for it.</p>
+</div>
+<div id="the-consequence" class="section level3">
+<h3>The consequence</h3>
+<p>Whatever Matt ran, it did not use the EDR owner register, because he
+does not have it. He was working from something else in the warehouse.
+So the two tests are not the same test, and the fact that they land in
+the same order of magnitude is reassuring rather than troubling.
+<strong>Before either number goes in a paper we should run one query, on
+one definition, against one register.</strong> That means getting him
+the EDR extract.</p>
+</div>
+</div>
+<div id="why-the-name-cap-is-the-whole-ballgame" class="section level2">
+<h2>3. Why the name cap is the whole ballgame</h2>
+<p><code>reproduced</code>,
+<code>analysis/edr/shared_officer_count.py</code>, 2026-10-22. A name
+attached to hundreds of firms nationally is a common name, not a tycoon.
+Capping by national frequency is the single biggest lever on every count
+in this work.</p>
+<table>
+<colgroup>
+<col width="20%" />
+<col width="20%" />
+<col width="20%" />
+<col width="20%" />
+<col width="20%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>name cap</th>
+<th>people on 2+ firms</th>
+<th>firms touched</th>
+<th>of those, natural persons</th>
+<th>co-bidding pairs linked</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>none</td>
+<td>614,532</td>
+<td>1,437,775</td>
+<td>591,263</td>
+<td>308</td>
+</tr>
+<tr class="even">
+<td>&lt;= 100</td>
+<td>613,984</td>
+<td>1,351,904</td>
+<td>590,747</td>
+<td>308</td>
+</tr>
+<tr class="odd">
+<td>&lt;= 50</td>
+<td>612,895</td>
+<td>1,316,055</td>
+<td>589,760</td>
+<td>290</td>
+</tr>
+<tr class="even">
+<td>&lt;= 20</td>
+<td>607,607</td>
+<td>1,245,347</td>
+<td>584,827</td>
+<td>250</td>
+</tr>
+<tr class="odd">
+<td>&lt;= 10</td>
+<td>592,408</td>
+<td>1,156,077</td>
+<td>570,526</td>
+<td><strong>195</strong></td>
+</tr>
+<tr class="even">
+<td>&lt;= 5</td>
+<td>541,454</td>
+<td>986,377</td>
+<td>521,869</td>
+<td>146</td>
+</tr>
+<tr class="odd">
+<td>&lt;= 3</td>
+<td>451,250</td>
+<td>771,303</td>
+<td>435,108</td>
+<td>88</td>
+</tr>
+<tr class="even">
+<td>&lt;= 2</td>
+<td>327,496</td>
+<td>528,626</td>
+<td>315,696</td>
+<td>41</td>
+</tr>
+</tbody>
+</table>
+<p>Read the first column and the last column together. <strong>Six
+hundred thousand people share an owner record with another firm. Three
+hundred of them are on two firms that actually bid against each other
+repeatedly.</strong> Sharing an owner is ordinary; sharing an owner and
+then meeting at the same auction is not.</p>
+<p>The 188 in the hand review and the 195 here differ by seven pairs
+because the review applied an extra filter. Both are the same object.
+Quote 188 for the hand-reviewed set.</p>
+<p>Matt’s instinct about same-name-different-person is correct and is
+the reason this cap exists. It already produced one withdrawn claim in
+this project: a 3.06x ownership enrichment that was common names, not
+common control (C2).</p>
+</div>
+<div id="what-the-188-actually-are" class="section level2">
+<h2>4. What the 188 actually are</h2>
+<p><code>reproduced</code>,
+<code>data/amcu/cobid_pairs_cap10_DETAIL.csv</code>.</p>
+<table>
+<thead>
+<tr class="header">
+<th></th>
+<th>count</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>linked by a shared natural person</td>
+<td>179</td>
+</tr>
+<tr class="even">
+<td>person plus a corporate parent</td>
+<td>5</td>
+</tr>
+<tr class="odd">
+<td>corporate parent only</td>
+<td>4</td>
+</tr>
+<tr class="even">
+<td>one side is a public body</td>
+<td>10</td>
+</tr>
+<tr class="odd">
+<td>both firms carry an AMCU decision</td>
+<td>19</td>
+</tr>
+<tr class="even">
+<td>either firm carries an AMCU decision</td>
+<td>38</td>
+</tr>
+</tbody>
+</table>
+<p>146 of 188 pairs share a name token. These are mostly <strong>openly
+related companies</strong>, not concealed ones. That does not make them
+innocent, but it does mean the screen is not detecting concealment, and
+a paper should not say it is.</p>
+</div>
+<div id="what-this-says-about-the-method-and-what-to-do-next" class="section level2">
+<h2>5. What this says about the method, and what to do next</h2>
+<p>The screen requires a link that is <strong>visible in a public
+register</strong>. Anyone running a deliberate scheme who reads the
+register once will put a different name on the second company. So this
+screen, by construction, catches the version of the scheme that was not
+hidden, and the 188 are a floor on a quantity whose real size we cannot
+see from here.</p>
+<p>That argues for prioritising the signals that do not need a
+registered link:</p>
+<ol style="list-style-type: decimal">
+<li><strong><code>SIGNAL_SUPPLIER_DOCUMENT_METADATA_OVERLAP</code></strong>
+in GOLD. Already computed, never used by us. Shared document metadata
+between two bidders is evidence of joint preparation and it survives the
+counterparty putting a different name on the register. This is the
+single highest-value unused object in the warehouse.</li>
+<li><strong>Bid timing and price structure without an ownership
+link.</strong> Cover bidding is already measured for the linked pairs;
+the same measurement over unlinked pairs is where the hidden version
+would show up.</li>
+<li><strong>Shared address, phone and bank details</strong> in the EDR
+entity file. Cheaper to fake than a director, harder to remember to fake
+than a name.</li>
+</ol>
+<p>A pair that shares an owner is the easy case. A pair that shares a
+PDF author field and nothing else is the interesting one.</p>
+<hr />
+</div>
+<div id="c9b.-are-the-shared-owners-just-people-with-the-same-name" class="section level1">
+<h1>C9b. Are the shared owners just people with the same name?</h1>
+<p><code>reproduced</code>,
+<code>analysis/edr/name_collision_audit.py</code>, 2026-10-22.</p>
+<p>Asked directly by Mark on 2026-10-22, and it is the right question:
+it is the failure mode that already cost this project one withdrawn
+claim (C2).</p>
+<div id="the-data-limitation-stated-plainly" class="section level2">
+<h2>The data limitation, stated plainly</h2>
+<p><strong>Ukraine’s open EDR extract publishes the owner’s name and
+nothing else.</strong> No RNOKPP, no date of birth, no address on the
+ownership row. The file has three columns: <code>edrpou</code>,
+<code>role</code>, <code>party_norm</code>. Identity therefore has to be
+inferred from a string, and for any single link that inference can never
+be made certain from this data alone.</p>
+</div>
+<div id="what-makes-it-survivable-the-register-stores-full-three-part-names" class="section level2">
+<h2>What makes it survivable: the register stores full three-part
+names</h2>
+<p>Not bare surnames. The shared owners look like
+<code>КОВАЛЬЧУК РУСЛАНА МИКОЛАЇВНА</code>, that is surname, given name,
+patronymic. <strong>170 of the 188 pairs are linked by a full three-part
+name</strong>; the other 18 are corporate parents or names the register
+stored short.</p>
+<p>A surname alone would be worthless. The ten commonest cover hundreds
+of thousands of rows, exactly as the list of typical Ukrainian surnames
+suggests:</p>
+<table>
+<thead>
+<tr class="header">
+<th>surname</th>
+<th>person-firm rows</th>
+<th>distinct full names with it</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>ШЕВЧЕНКО</td>
+<td>11,459</td>
+<td>2,354</td>
+</tr>
+<tr class="even">
+<td>МЕЛЬНИК</td>
+<td>10,034</td>
+<td>2,477</td>
+</tr>
+<tr class="odd">
+<td>БОНДАРЕНКО</td>
+<td>8,802</td>
+<td>2,079</td>
+</tr>
+<tr class="even">
+<td>КОВАЛЕНКО</td>
+<td>8,661</td>
+<td>2,048</td>
+</tr>
+<tr class="odd">
+<td>КОВАЛЬЧУК</td>
+<td>6,250</td>
+<td>1,831</td>
+</tr>
+</tbody>
+</table>
+<p>The patronymic is what carries the identity, and how much it carries
+is measurable.</p>
+</div>
+<div id="measuring-it-without-a-model" class="section level2">
+<h2>Measuring it without a model</h2>
+<p>An earlier version of this audit estimated collision risk from the
+product of component frequencies. <strong>That calibration was
+circular</strong> and I discarded it: observed name sharing is inflated
+both by people who genuinely own several firms, which is the quantity
+being measured, and by the register storing 1.56 rows per person-firm
+for the founder, signer and beneficiary roles. It produced a nonsense
+132x correction factor.</p>
+<p>Replaced with two counted quantities, no model:</p>
+<ul>
+<li><strong>pool</strong> = distinct patronymic variants the register
+holds for that surname + given name</li>
+<li><strong>sg_firms</strong> = distinct firms carrying that surname +
+given name in any variant</li>
+</ul>
+<p>Neither is a headcount of humans, and the difference matters.
+<strong>A pool of 1 does not prove the two firms list the same
+person</strong>: two unrelated people with an identical triple would
+still appear as one name string. What a low pool and a low
+<code>sg_firms</code> do say is that the surname and given name
+combination is itself rare, so a collision on the whole triple is
+improbable.</p>
+</div>
+<div id="result-the-188-are-mostly-rare-names" class="section level2">
+<h2>Result: the 188 are mostly rare names</h2>
+<table>
+<thead>
+<tr class="header">
+<th>pool</th>
+<th>meaning</th>
+<th>pairs</th>
+<th>share</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td>one patronymic variant only</td>
+<td>76</td>
+<td>40.4%</td>
+</tr>
+<tr class="even">
+<td>2 to 5</td>
+<td>rare, collision unlikely</td>
+<td>46</td>
+<td>24.5%</td>
+</tr>
+<tr class="odd">
+<td>6 to 20</td>
+<td>moderate, worth a check</td>
+<td>39</td>
+<td>20.7%</td>
+</tr>
+<tr class="even">
+<td>21 to 100</td>
+<td>common, do not rely on the name alone</td>
+<td>9</td>
+<td>4.8%</td>
+</tr>
+</tbody>
+</table>
+<p>Median pool across the 170 triples is <strong>2</strong>. The
+strongest links sit on names carried by exactly two firms in the entire
+register (<code>КУЛЕШІР ОЛЬГА ІВАНІВНА</code>,
+<code>ФИЩУК НЕЛЯ ЄВГЕНІЇВНА</code>). The weakest are exactly the names
+the question anticipated:</p>
+<table>
+<thead>
+<tr class="header">
+<th>sg_firms</th>
+<th>name</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>312</td>
+<td>ХАРЧЕНКО ОЛЕКСАНДР АНДРІЙОВИЧ</td>
+</tr>
+<tr class="even">
+<td>279</td>
+<td>МОРОЗ ОЛЕКСАНДР ГРИГОРОВИЧ</td>
+</tr>
+<tr class="odd">
+<td>165</td>
+<td>МЕЛЬНИК ДМИТРО ВАДИМОВИЧ</td>
+</tr>
+<tr class="even">
+<td>151</td>
+<td>САВЧУК ОЛЕКСАНДР ІВАНОВИЧ</td>
+</tr>
+</tbody>
+</table>
+<p><strong>9 pairs out of 188 rest on a name too common to carry the
+claim on its own.</strong> Those are flagged in
+<code>data/edr/name_collision_audit.csv</code> and should not appear on
+any shortlist without a second identifier.</p>
+</div>
+<div id="the-test-that-settles-it" class="section level2">
+<h2>The test that settles it</h2>
+<p>If common names were manufacturing the 8.4x AMCU enrichment, the lift
+would fall as the common-name links are stripped out. It does not.</p>
+<table style="width:100%;">
+<colgroup>
+<col width="16%" />
+<col width="16%" />
+<col width="16%" />
+<col width="16%" />
+<col width="16%" />
+<col width="16%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>subset</th>
+<th>pairs</th>
+<th>both sanctioned</th>
+<th>rate</th>
+<th>lift</th>
+<th>p</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>all 188</td>
+<td>188</td>
+<td>19</td>
+<td>10.11%</td>
+<td>8.4x</td>
+<td>3.0e-12</td>
+</tr>
+<tr class="even">
+<td>full three-part names only</td>
+<td>170</td>
+<td>16</td>
+<td>9.41%</td>
+<td>7.8x</td>
+<td>4.3e-10</td>
+</tr>
+<tr class="odd">
+<td>pool &lt;= 20</td>
+<td>161</td>
+<td>16</td>
+<td>9.94%</td>
+<td>8.2x</td>
+<td>1.9e-10</td>
+</tr>
+<tr class="even">
+<td>pool &lt;= 10</td>
+<td>140</td>
+<td>14</td>
+<td>10.00%</td>
+<td>8.3x</td>
+<td>2.4e-09</td>
+</tr>
+<tr class="odd">
+<td>pool &lt;= 5</td>
+<td>122</td>
+<td>13</td>
+<td>10.66%</td>
+<td>8.8x</td>
+<td>4.0e-09</td>
+</tr>
+<tr class="even">
+<td>pool == 1</td>
+<td>76</td>
+<td>7</td>
+<td>9.21%</td>
+<td>7.6x</td>
+<td>4.0e-05</td>
+</tr>
+<tr class="odd">
+<td>surname+given on &lt;= 50 firms</td>
+<td>154</td>
+<td>16</td>
+<td>10.39%</td>
+<td>8.6x</td>
+<td>9.9e-11</td>
+</tr>
+<tr class="even">
+<td>surname+given on &lt;= 10 firms</td>
+<td>113</td>
+<td>12</td>
+<td>10.62%</td>
+<td><strong>8.8x</strong></td>
+<td>1.6e-08</td>
+</tr>
+</tbody>
+</table>
+<p>The lift is flat between 7.6x and 8.8x across every stratum, and the
+point estimate drifts slightly <strong>up</strong> as the names get
+rarer. <strong>The finding is not a name-collision artefact.</strong>
+The p-values weaken only because the subsets get smaller, which is
+expected and is not evidence against the result.</p>
+</div>
+<div id="what-this-does-and-does-not-license" class="section level2">
+<h2>What this does and does not license</h2>
+<p>It licenses the aggregate claim: pairs of recurring co-bidders that
+share a rare owner name carry AMCU decisions at roughly eight times the
+base rate, and that is not explained by common names.</p>
+<p><strong>It does not license naming any individual.</strong> A rare
+name makes a collision improbable, not impossible, and this register
+cannot distinguish two people with the same triple. Any name that leaves
+this project for a referral needs a second identifier, from the EDR
+entity file (shared address, registration office) or from the Prozorro
+filing itself. That verification has not been done and is the gate
+before any name is used externally.</p>
+</div>
+</div>
+
+
+
+<!-- code folding -->
+
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>

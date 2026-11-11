@@ -1,0 +1,322 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Co-bidding pairs</title>
+<style>
+  :root{--ink:#1a1a1a;--grey:#5c5c5c;--line:#dcdcdc;--panel:#fafafa;
+        --san:#c0392b;--succ:#d98c00;--pub:#1e8449;--a:#2a6fb0;--b:#8a6d1f;--other:#bbb}
+  *{box-sizing:border-box}
+  body{margin:0;font:13px/1.45 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+       color:var(--ink);background:#fff}
+  header{padding:14px 18px 10px}
+  h1{font-size:17px;margin:0 0 6px}
+  .intro{color:var(--grey);max-width:1150px;margin:0}
+  .intro b{color:var(--ink)}
+  .controls{display:flex;flex-wrap:wrap;gap:9px;align-items:center;padding:10px 18px;
+            border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+            background:var(--panel)}
+  .tabs{display:flex;border:1px solid #ccc;border-radius:5px;overflow:hidden}
+  .tabs button{border:0;background:#fff;padding:6px 12px;cursor:pointer;font:inherit;
+               border-right:1px solid #ddd}
+  .tabs button:last-child{border-right:0}
+  .tabs button.on{background:#1f6f4a;color:#fff;font-weight:600}
+  label.ctl{display:flex;align-items:center;gap:6px;color:var(--grey)}
+  input[type=range]{width:110px}
+  input[type=search]{padding:5px 8px;border:1px solid #ccc;border-radius:4px;font:inherit;
+                     width:200px}
+  select{padding:5px;border:1px solid #ccc;border-radius:4px;font:inherit}
+  button.plain{padding:6px 11px;border:1px solid #ccc;background:#fff;border-radius:4px;
+               cursor:pointer;font:inherit}
+  button.plain:hover{background:#f0f0f0}
+  .stats{padding:9px 18px;background:#fdf8ec;border-bottom:1px solid var(--line);font-size:12.5px}
+  .legend{display:flex;flex-wrap:wrap;gap:15px;padding:8px 18px;font-size:12px;
+          color:var(--grey);border-bottom:1px solid var(--line)}
+  .wrap{padding:0 18px 30px}
+  .pair{display:grid;grid-template-columns:1fr 210px 1fr 86px;gap:10px;align-items:center;
+        padding:9px 10px;border-bottom:1px solid #eee}
+  .pair:hover{background:#fffdf3}
+  .pair.open{background:#fff8e1}
+  .side{min-width:0}
+  .nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .side.r{text-align:right}
+  .meta{color:var(--grey);font-size:11.5px;white-space:nowrap;overflow:hidden;
+        text-overflow:ellipsis}
+  .tier{font-family:ui-monospace,Consolas,monospace;color:#888}
+  .guilt{color:var(--san);font-weight:700}
+  .frn{color:#0b7285;font-weight:700}
+  .bar{height:15px;border-radius:3px;overflow:hidden;display:flex;border:1px solid #ddd;
+       background:#f4f4f4}
+  .bar i{display:block;height:100%}
+  .bar .wa{background:var(--a)} .bar .wb{background:var(--b)} .bar .wo{background:var(--other)}
+  .barlab{font-size:10.5px;color:var(--grey);text-align:center;margin-top:2px;
+          white-space:nowrap}
+  .lots{text-align:right;font-variant-numeric:tabular-nums;color:var(--grey)}
+  .lots b{color:var(--ink);font-size:14px}
+  .tag{display:inline-block;padding:0 5px;border-radius:9px;font-size:10px;font-weight:600;
+       color:#fff;margin:1px 2px 1px 0}
+  .t-san{background:var(--san)} .t-one{background:var(--succ)} .t-pub{background:var(--pub)}
+  .t-unrel{background:#5b4b8a} .t-gap{background:#777} .t-frn{background:#0b7285}
+  .detail{grid-column:1/-1;padding:8px 4px 4px;border-top:1px dashed #ddd;
+          color:var(--grey);font-size:12px;display:none}
+  .pair.open .detail{display:block}
+  .detail table{border-collapse:collapse;margin-top:5px}
+  .detail td{padding:2px 12px 2px 0}
+  .detail .k{color:#888}
+  footer{padding:10px 18px 24px;font-size:11.5px;color:var(--grey);
+         border-top:1px solid var(--line);max-width:1150px}
+</style>
+
+<header>
+  <h1>Who bid against whom, and did either of them try</h1>
+  <p class="intro">
+    Each row is a <b>pair of companies that bid on three or more of the same lots and share
+    an owner whose name appears on ten firms or fewer nationally</b>. The bar in the middle
+    is the win split. Two firms of similar size where one wins a quarter of what it enters
+    and the other wins nothing is the shape of a stalking horse, whatever the ownership
+    record says. Click a row for detail. Ownership itself is a separate question with its
+    own layout: see <b>ownership_network.html</b>.
+  </p>
+</header>
+
+<div class="controls">
+  <div class="tabs" id="tabs">
+    <button data-v="all" class="on">All pairs</button>
+    <button data-v="both">Both sanctioned</button>
+    <button data-v="one">One-sided win split</button>
+    <button data-v="unrel">Unrelated names</button>
+    <button data-v="pub">Public and private</button>
+    <button data-v="gap">Size mismatch</button>
+    <button data-v="frn">Foreign owner</button>
+  </div>
+  <label class="ctl">min shared lots
+    <input type="range" id="minlots" min="3" max="30" value="3"><b id="minlotsV">3</b>
+  </label>
+  <label class="ctl">sort
+    <select id="sort">
+      <option value="flags">most flags</option>
+      <option value="lots">shared lots</option>
+      <option value="split">most one-sided</option>
+      <option value="gap">size gap</option>
+    </select>
+  </label>
+  <label class="ctl">Find <input type="search" id="find" placeholder="company or owner"></label>
+  <button class="plain" id="csv">Download CSV</button>
+</div>
+
+<div class="stats" id="stats"></div>
+<div class="legend">
+  <span>tier &#9601;micro &#9603;small &#9605;medium &#9607;large</span>
+  <span><b class="guilt">&#9878;N</b> AMCU decisions</span>
+  <span><b class="frn">&#9672;</b> foreign corporate owner</span>
+  <span><i style="display:inline-block;width:14px;height:10px;background:var(--a)"></i> left firm won</span>
+  <span><i style="display:inline-block;width:14px;height:10px;background:var(--b)"></i> right firm won</span>
+  <span><i style="display:inline-block;width:14px;height:10px;background:var(--other)"></i> someone else won</span>
+</div>
+
+<div class="wrap" id="list"></div>
+<footer id="foot"></footer>
+
+<script id="payload" type="application/json">__DATA__</script>
+<div id="__tmpl_guard" style="display:none;padding:28px 22px;font:15px/1.5 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#1a1a1a">
+  <h2 style="margin:0 0 10px;color:#c0392b">This is a template, not the page you want</h2>
+  <p>You have opened the source template. Its data placeholders have not been filled in,
+     so there is nothing to draw.</p>
+  <p><b>Open this instead:</b> <code id="__tmpl_target"></code></p>
+  <p style="color:#5c5c5c">Rebuild it with:<br>
+     <code>py -3.12 analysis/run.py build_pairs_data</code></p>
+</div>
+<script>
+// A template opened directly still contains its placeholder tokens. Detect that and
+// show the notice instead of a blank page, which is what happened the first time.
+(function(){
+  var raw = document.getElementById('payload');
+  if (!raw || raw.textContent.trim().indexOf('__') !== 0) return;
+  document.getElementById('__tmpl_target').textContent = 'data/amcu/cobidding_pairs.html';
+  document.getElementById('__tmpl_guard').style.display = 'block';
+  ['header','.legend','main','footer','.controls','.stats','.wrap']
+    .forEach(function(s){ document.querySelectorAll(s).forEach(function(e){ e.remove(); }); });
+  throw new Error('template opened directly; see the notice on the page');
+})();
+</script>
+
+<script>
+const D = JSON.parse(document.getElementById('payload').textContent);
+const P = D.pairs, HAS_COVER = D.has_cover;
+const GLYPH = { micro: '▁', small: '▃', medium: '▅', large: '▇' };
+let view = 'all', minlots = 3, sortBy = 'flags', q = '', open = new Set();
+
+function esc(s) { return String(s).replace(/[&<>]/g, m =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[m])); }
+
+function flags(p) {
+  const f = [];
+  if (p.both_sanctioned) f.push(['both AMCU', 't-san']);
+  else if (p.either_sanctioned) f.push(['one AMCU', 't-san']);
+  if (p.one_sided) f.push(['one-sided', 't-one']);
+  if (p.public_private) f.push(['public+private', 't-pub']);
+  if (!p.related_name) f.push(['unrelated names', 't-unrel']);
+  if (p.size_gap >= 2) f.push(['size mismatch', 't-gap']);
+  if (p.any_foreign) f.push(['foreign owner', 't-frn']);
+  return f;
+}
+
+function pass(p) {
+  if (p.lots < minlots) return false;
+  if (view === 'both' && !p.both_sanctioned) return false;
+  if (view === 'one' && !p.one_sided) return false;
+  if (view === 'unrel' && p.related_name) return false;
+  if (view === 'pub' && !p.public_private) return false;
+  if (view === 'gap' && p.size_gap < 2) return false;
+  if (view === 'frn' && !p.any_foreign) return false;
+  if (q) {
+    const hay = (p.a.full + ' ' + p.b.full + ' ' + p.owners).toLowerCase();
+    if (!hay.includes(q)) return false;
+  }
+  return true;
+}
+
+function splitOf(p) {
+  // Per-lot outcomes when the warehouse job has landed; otherwise fall back to the two
+  // firms' overall win rates, which answer a different and weaker question.
+  if (p.cover) {
+    const c = p.cover, tot = c.wins_a + c.wins_b + c.wins_other;
+    if (tot > 0) return { a: c.wins_a / tot, b: c.wins_b / tot, o: c.wins_other / tot,
+                          real: true, tot: tot };
+  }
+  const wa = p.a.win_rate, wb = p.b.win_rate;
+  if (wa == null || wb == null) return null;
+  const s = wa + wb;
+  return s > 0 ? { a: wa / s, b: wb / s, o: 0, real: false } : null;
+}
+
+function sortKey(p) {
+  if (sortBy === 'lots') return -p.lots;
+  if (sortBy === 'gap') return -p.size_gap;
+  if (sortBy === 'split') {
+    const s = splitOf(p);
+    return s ? -Math.abs(s.a - s.b) : 1;
+  }
+  return -flags(p).length;
+}
+
+function sideHtml(s, right) {
+  const g = `<span class="tier" title="${s.size}: ${s.n_bids} lots entered, ${
+    (s.won_value || 0).toLocaleString()} UAH won">${GLYPH[s.size] || '·'}</span>`;
+  const guilt = s.sanctioned
+    ? `<span class="guilt" title="${s.n_decisions} decision(s), ${s.outcome}">⚖${
+        s.n_decisions > 1 ? s.n_decisions : ''}</span> ` : '';
+  const frn = s.foreign
+    ? `<span class="frn" title="foreign corporate owner${
+        s.foreign_jurisdiction ? ' (' + s.foreign_jurisdiction + ')' : ''}">◈</span> `
+    : '';
+  const wr = s.win_rate == null ? 'no rate' : (s.win_rate * 100).toFixed(0) + '% win';
+  const meta = `${s.size} &middot; ${s.n_bids} lots &middot; ${wr}`;
+  return `<div class="side${right ? ' r' : ''}">
+    <div class="nm">${right ? '' : g + ' ' + frn + guilt}${esc(s.label)}${
+      right ? ' ' + guilt + frn + g : ''}</div>
+    <div class="meta">${meta}</div></div>`;
+}
+
+function render() {
+  const rows = P.filter(pass).sort((x, y) => sortKey(x) - sortKey(y));
+  const el = document.getElementById('list');
+  el.innerHTML = rows.map((p, i) => {
+    const s = splitOf(p);
+    const idx = P.indexOf(p);
+    let bar = '<div class="barlab">no win data</div>';
+    if (s) {
+      bar = `<div class="bar">
+          <i class="wa" style="width:${(s.a * 100).toFixed(1)}%"></i>
+          <i class="wb" style="width:${(s.b * 100).toFixed(1)}%"></i>
+          <i class="wo" style="width:${(s.o * 100).toFixed(1)}%"></i></div>
+        <div class="barlab">${s.real
+          ? `of ${s.tot} shared lots won: ${(s.a * 100).toFixed(0)}% / ${(s.b * 100).toFixed(0)}%`
+          : `overall win rates, not these lots`}</div>`;
+    }
+    return `<div class="pair${open.has(idx) ? ' open' : ''}" data-i="${idx}">
+      ${sideHtml(p.a, false)}
+      <div>${bar}</div>
+      ${sideHtml(p.b, true)}
+      <div class="lots"><b>${p.lots}</b><br><span style="font-size:10.5px">shared lots</span></div>
+      <div class="detail">
+        ${flags(p).map(f => `<span class="tag ${f[1]}">${f[0]}</span>`).join('')}
+        <table>
+          <tr><td class="k">linked by</td><td>${esc(p.owners)} <span class="k">(${
+            p.link_type}, name on ${p.rarest} firms nationally)</span></td></tr>
+          <tr><td class="k">first met</td><td>${p.first}</td></tr>
+          <tr><td class="k">left firm</td><td>${esc(p.a.full)} <span class="k">EDRPOU ${
+            p.a.id}${p.a.sanctioned ? ' &middot; AMCU ' + p.a.first_dec + ', ' + p.a.outcome : ''}</span></td></tr>
+          <tr><td class="k">right firm</td><td>${esc(p.b.full)} <span class="k">EDRPOU ${
+            p.b.id}${p.b.sanctioned ? ' &middot; AMCU ' + p.b.first_dec + ', ' + p.b.outcome : ''}</span></td></tr>
+          ${p.cover ? `<tr><td class="k">these lots</td><td>${p.cover.n_just_two} of ${
+            p.lots} had exactly two bidders &middot; mean ${p.cover.mean_bidders} bidders${
+            p.cover.amount_ratio ? ' &middot; median bid ratio ' + p.cover.amount_ratio : ''
+          }</td></tr>` : ''}
+        </table>
+      </div></div>`;
+  }).join('') || '<p style="color:#888;padding:20px 0">No pairs match.</p>';
+
+  el.querySelectorAll('.pair').forEach(n => n.onclick = ev => {
+    if (ev.target.closest('a')) return;
+    const i = +n.dataset.i;
+    open.has(i) ? open.delete(i) : open.add(i);
+    render();
+  });
+
+  const nb = rows.filter(p => p.both_sanctioned).length;
+  const no = rows.filter(p => p.one_sided).length;
+  document.getElementById('stats').innerHTML =
+    `<b>${rows.length}</b> of ${P.length} pairs shown. <b>${nb}</b> have both firms in the
+     AMCU register, <b>${no}</b> show a one-sided win split, <b>${
+       rows.filter(p => p.public_private).length}</b> pair a public body with a private firm,
+     <b>${rows.filter(p => !p.related_name).length}</b> have names that give no hint they
+     are connected.` + (HAS_COVER ? '' :
+     ' <span style="color:#8a5a00">Win bars are overall firm win rates, not these lots: ' +
+     'the per-lot query has not landed yet.</span>');
+}
+
+document.getElementById('tabs').onclick = ev => {
+  const b = ev.target.closest('button'); if (!b) return;
+  [...ev.currentTarget.children].forEach(x => x.classList.toggle('on', x === b));
+  view = b.dataset.v; open.clear(); render();
+};
+document.getElementById('minlots').oninput = e => {
+  minlots = +e.target.value;
+  document.getElementById('minlotsV').textContent = minlots;
+  render();
+};
+document.getElementById('sort').onchange = e => { sortBy = e.target.value; render(); };
+let t;
+document.getElementById('find').oninput = e => {
+  clearTimeout(t);
+  t = setTimeout(() => { q = e.target.value.trim().toLowerCase(); render(); }, 180);
+};
+document.getElementById('csv').onclick = () => {
+  const rows = P.filter(pass).sort((x, y) => sortKey(x) - sortKey(y));
+  const head = ['edrpou_a', 'name_a', 'size_a', 'win_rate_a', 'amcu_a',
+                'edrpou_b', 'name_b', 'size_b', 'win_rate_b', 'amcu_b',
+                'shared_lots', 'first_together', 'shared_owner', 'rarest_name_firms',
+                'flags'];
+  const body = rows.map(p => [
+    p.a.id, '"' + p.a.full.replace(/"/g, "'") + '"', p.a.size, p.a.win_rate ?? '', p.a.n_decisions,
+    p.b.id, '"' + p.b.full.replace(/"/g, "'") + '"', p.b.size, p.b.win_rate ?? '', p.b.n_decisions,
+    p.lots, p.first, '"' + String(p.owners).replace(/"/g, "'") + '"', p.rarest,
+    '"' + flags(p).map(f => f[0]).join('; ') + '"'].join(','));
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['﻿' + [head.join(','), ...body].join('\n')],
+                                        { type: 'text/csv;charset=utf-8' }));
+  a.download = 'cobidding_pairs.csv';
+  a.click();
+};
+
+document.getElementById('foot').innerHTML =
+  `188 pairs, which is 0.12% of the 150,994 recurring co-bidding pairs in the window. This
+   is a high-purity shortlist, not a map of the market. A shared owner is a register entry,
+   not an allegation, and in 78% of these pairs the two names openly share a word, so the
+   connection is disclosed rather than hidden. An AMCU decision is a regulator's
+   competition-law finding, not a criminal conviction. "One-sided" means one firm wins at
+   least a quarter of the lots it enters and the other under a twentieth, both over at
+   least five bids; a small firm that always loses to a large one looks identical, which is
+   why the size tier is on the row next to it.`;
+
+render();
+</script>

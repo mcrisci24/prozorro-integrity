@@ -1,0 +1,523 @@
+# PROJECT_STATE
+
+Live state for the Prozorro procurement-corruption project. Written for a cold resume: a session
+that has read only `CLAUDE.md` and this file should know exactly where things stand and what to
+run next. Update at every gate and before stopping for any reason.
+
+**Last updated:** 2026-10-14
+**Updated by:** session 9 (professor's shadow-bidding questions; DASU violation relabelling)
+
+---
+
+## 1. What this project is now
+
+Mark is **primary author of one paper**: *Catching Cartels Before the Regulator Does*
+(`papers/cartel-screening` in Matt's repo). That was agreed in the 30 September meeting, whoever
+takes a paper becomes its primary author. Everything below is work on that paper.
+
+The paper screens firms prospectively for bid rigging: features from a three-year window ending
+at an origin date, labels from AMCU sanctions issued after it. Six models, two folds, the
+headline being `M6_ensemble` at PR-AUC 0.1012 / lift 3.5x on fold F1.
+
+The job is **correctness and external validation**, not new models. Everything here is either a
+referee issue from the paper's own review file or a defect found by checking the pipeline against
+independent data.
+
+## 2. Current position
+
+| Field | Value |
+|---|---|
+| Warehouse access | **live**. `PREFLIGHT OK`, account XDC20991, user `PROZORRO_DEV_USER`, role `PROZORRO_READ_DEV_ROLE`, warehouse `COMPUTE_WH` (**X-Small**) |
+| Auth method | RSA key-pair, `~/.snowflake/keys/mark_snowflake_rsa.p8`, profile `prozorro` in `~/.snowflake/connections.toml`. Password auth is blocked by MFA (`394509 08001`) |
+| Writes | none. Every query this session was `SELECT`, tagged, timeout-bounded |
+| Repo | `prozorro-research-master-main (1)/prozorro-research-master-main/`. Matt's current tree, read-only reference |
+| Branch for deliverables | `mark/audit` in `Prozorro-Research-Project/` (2 commits: `4623289`, `346e860`) |
+| Contributions complete | **C1** register rebuild, **C2** ownership validation, **C3** enforcement selection, **C4** results-table audit |
+| Single deliverable to hand over | `docs/cartel/FINDINGS_SUMMARY.md` |
+| Committed | `Prozorro-Research-Project` branch `mark/audit`, commit `c645211`, directory `cartel-screening-audit/`, local only, not pushed |
+| In flight | pruned exact-screen query adjudicating the 287 (see §5) |
+
+### Environment gotchas, all `reproduced`
+
+- **Two Pythons, on purpose.** `.venv\Scripts\python.exe` has `snowflake-connector-python` but
+  **no pyarrow**. Windows Application Control blocks fresh pandas DLLs inside `.venv`. Use the
+  venv for Snowflake, global `py -3.12` for anything touching parquet or pandas.
+- Installing the connector globally breaks MLflow's `cryptography<47` pin. Do not.
+- `PYTHONIOENCODING=utf-8` is required for anything that prints Ukrainian.
+- **48.3% of `BRONZE_RAW_TENDERS` rows store `DATA` as a VARCHAR JSON string, not a VARIANT
+  object.** A path expression on a VARCHAR returns NULL silently, so `data:bids` finds **zero**
+  bids in 13.9M rows and any query using the direct path sees **56.8% of bid-bearing tenders**.
+  Always open with
+  `IFF(TYPEOF(data)='VARCHAR', TRY_PARSE_JSON(data::STRING), data)`. Matt's `00_base.sql` already
+  does. My own §11 query did not, which is why that section is retracted. Full evidence:
+  `docs/cartel/C1_register_rebuild.md` §13.
+- The warehouse is **X-Small**, and the guard above forces a parse of 13.9M JSON strings on every
+  scan. One month's slice (471,458 rows) takes 23.8 s for a bare aggregate, so the full table is
+  ~25 min before any flatten. A faithful two-flatten replication of the screening rule ran 80 min
+  without finishing; a pruned single-flatten version hit a 30-min statement timeout. Budget an
+  hour per bronze query, or ask for a bigger warehouse.
+- `_SOURCE_FILE` is month-partitioned (`data_parquet/YYYY-MM[-chunkN].parquet`, 5,835 files) and
+  cheap to filter on, **but the month is not the tender's creation month**, the 2021-03 slice
+  holds tenders created as far back as 2015-11, so it cannot prune by tender date.
+
+## 3. Completed contributions
+
+Each is a document in `docs/cartel/` plus scripts in `data/`.
+
+### C1, rebuilding the AMCU ground truth · `docs/cartel/C1_register_rebuild.md`
+
+Answers **R19**. 267 of 267 snapshots against the paper's 144 of 264; the fix was 1.6 s spacing,
+exponential back-off and a resume manifest, not parallelism. 6,929 decision-firm rows (+609),
+4,859 firms (+68), 3,433 decision events (+376). Court outcomes recovered for 424 rows: 358
+upheld, an unsettled number of annulments, and 94% with no court record at all so the annulment
+robustness variant can only run on 6% of the data. **The "34 annulled" figure is withdrawn**: my
+classifier and the pipeline's regex agree on only 11 of the 41 rows they jointly flag (Jaccard
+0.27) and both misread `скасовано`, which attaches to a court's judgment rather than to AMCU's
+decision. True range 11 to 41; needs a Ukrainian reader. `C1` §16.
+
+**Honest negative, and the main one:** recomputing the F1 metrics against the rebuilt labels moves
+positives 1,745 → **1,764**, +19 not +609. The coverage gap was real and benign for this fold.
+R19 is closed and closing it changed nothing.
+
+**Retraction inside C1 (§3).** An earlier version claimed the pipeline deduplicates on
+`(decision_number, code)`, destroying 743 rows and fusing cartels. It does not, `labels.py:189`
+already keys on `(amcu_body, decision_number, decision_date, edrpou)`. Withdrawn. The residual
+real defect is that the key uses the **raw** office string, splitting 16 of 3,433 groups and
+losing 30 of 4,164 within-cartel pairs: 0.47% and 0.72%. Real, one-line fix, negligible.
+
+**§12, label-parse audit.** Three alarms in the pipeline's own metrics, all benign on inspection:
+`rows_dropped_future_dated: 3198` is ~1.1% of pre-dedup rows, not 33.6% (453,950 pre-dedup pairs
+measured here, 42 of them future-dated); `snapshot_date` parses correctly for 266 of 266
+resources; and the two data.gov.ua dataset ids are the same dataset. One substantive finding did
+come out of it: **AMCU issued 199 decisions in 2022 against 662 in 2021**, enforcement collapsed
+during the invasion, which belongs in the threats table.
+
+### C2, external ownership validation · `docs/cartel/C2_ownership_validation.md`
+
+Answers **R7** and **R8**. Joins 6.26M founder / beneficial-owner / director records from the
+Ministry of Justice EDR to the scored firms and measures shared-owner pair density by score
+decile. The models have never seen ownership data.
+
+**The corrected headline (Result 3): top-decile firms are ~5.5x more owner-interlinked than
+deciles 2–5, and 5.68x among firms AMCU has never sanctioned (n = 36,111).**
+
+Result 3 is a correction of my own method. The first version capped a party at 50 firms *within
+the scored subset*, which let common Ukrainian person-names through: decile-1 pairs came from
+names attached to a median of **376 firms nationally**, top-decile pairs from names attached to
+**57**. Capping on national frequency instead (a) removes the unexplained decile-1 bump, 1.91x →
+**1.15x**, and (b) roughly doubles the finding, 3.06x → **5.49x**. The noise had been diluting the
+signal. One earlier claim does not survive: at the corrected cap all six models cluster at
+6.0–6.6x, so identity features are **not necessary** for the result but they do not hurt either.
+
+Caveats unchanged: 61.8% join coverage, sole traders unjoinable, 29.1% of AMCU positives are sole
+traders, and shared ownership is not collusion.
+
+### C3, enforcement selection · `docs/cartel/C3_enforcement_selection.md`
+
+Answers the testable half of **R7**. A true leave-one-office-out retrain needs
+`firm_features_*.parquet`, which is **not in the repository**, `unavailable`. What is testable:
+per-office detection against each office's training-label volume.
+
+Spearman(training positives, test lift) is **negative in five of six models**, median **−0.321**.
+R7 predicts a positive correlation. Also: only **8 of 45 offices** clear 10 positives, those 8
+carry 99.7% of the label set, and the spread across them is narrow (2.77x–4.91x in `M1_lr`). The
+two **central-level** bodies are the best detected at 3.5–4.9x, not the regional ones.
+
+### C4, audit of the paper's own results tables · `docs/cartel/C4_results_table_audit.md`
+
+Offline, from the committed CSVs. Six findings:
+
+1. **The arithmetic is clean.** 756 identities across `T3` (base rate, lift@k, recall@k, CI
+   bracketing), zero failures. The failure mode that broke *Displaced, Not Diminished* does not
+   recur. Say this to reviewers.
+2. **`M7_cs` is `M3_graphfeat` under another name.** Correct & Smooth tuned to `scale = 0` on the
+   last train origin and `train.py:141` falls through to the raw M3 prediction, in both folds. So
+   the tables show 21 models where 20 are distinct, and four rows of `T4` compare a model with
+   itself (delta 0, CI [0,0], p = 1.0). The grid has no `scale` below 0.5.
+3. **`T8`'s recall columns are relative to half the known pairs**, 1,050 of 2,072 at F1 (50.7%),
+   so `recall@5% = 0.417` is 21.1% of known cartel pairs. And firm scores rank *pairs* at ROC-AUC
+   0.573, barely above chance: the firm ranking does not say which firms colluded with which.
+4. **R8 settled.** `violations / monitored` falls monotonically 63.7% → 54.7%, **ρ = −1.000,
+   p < 0.0001**, negative in **8 of 8** fold-model pairs, while tenders per firm rises 24.8x with
+   ρ = +1.000. The published DASU gradient is monitoring selection. Replace it with C2.
+5. **The classic bid-rigging screens do not work here.** `share_low_cv_lots` 1.04x / 1.00x,
+   `share_within_10min` **below chance in both folds** (ROC 0.485 / 0.500). The signal is activity
+   and identity. Sealed-bid screens do not port to an open reverse auction, promote this to the
+   main text.
+6. **`T9` is stable but rank-deficient.** Cross-fold coefficient correlation **+0.895**, zero
+   significant sign flips, good. But ~26% of features sit in groups with byte-identical
+   coefficients, all `missing:` flags that are always absent together, and collinear near-duplicates
+   take opposite signs (`n_shared_file` +0.311 vs `n_identity_links` −0.437). Collapse the
+   missingness groups; do not read individual odds ratios as effects.
+   **Partial R9 answer inside it:** `log_mean_lot_value` (1.663 / 1.682) and
+   `share_lots_winner_not_cheapest` (1.188 / 1.256) are significant in *both* folds.
+
+### C5 - the professor's shadow-bidding questions · `docs/cartel/C5_professor_questions.md`
+
+Nine questions from the meeting transcript. Four closed as negatives, which is the useful part.
+**98.82% of legal-entity bidders are in the state register**, so there is no population of
+fictitious phantom bidders. Absent from the register means **sole trader**, not fictitious, and
+**29.5% of sanctioned firms are sole traders** for whom every registry test is structurally
+unavailable. **Registration timing is not a red flag at any threshold he named**: zero sanctioned
+firms registered within a week of their first bid, the one-month effect runs backwards, and on
+the uncensored subset the gap is 133 days against 145, p = 0.78. The naive version of that
+analysis gives p = 1.8e-10 and is a left-censoring artefact. Persistent losers (10+ bids, zero
+wins) are 3.35% sanctioned against a 2.98% base.
+
+### C6 - recovering the violation codes DASU stopped recording · `docs/cartel/C6_violation_relabelling.md`
+
+The professor's **primary directive**. AMCU never recorded a violation type (its register is one
+offence); DASU did, as a 21-code multi-label array, until October 2024. Measured here: the share
+of findings carrying a specific code goes 81.1% in 2024Q3 to 3.4% in Q4 to zero. The narrative
+grew from ~6,100 to ~9,000 characters. **10,736 post-break conclusions found a violation and
+carry no code.**
+
+Six-stage pipeline in `data/dasu/`. Redaction first and mandatory (names in 11.5-13.9% of
+documents; 28,096 spans removed overall). Codebook derived by log-odds, not asserted.
+**Temporal-holdout accuracy micro F1 0.836, macro 0.648, at least one correct code on 92.5%.**
+Applied to all 10,736: **87.1% receive a code.**
+
+**New finding:** the mix changed, not just the recording. After adjusted classify-and-count
+correction, four codes move 5+ points - `corruptionBiddingDocuments` 42.4% to 21.4%,
+`corruptionCancelled` 13.9% to 2.0%, `documentsForm` 14.4% to 4.4%, `corruptionPublicDisclosure`
+20.1% to **32.6%**. Rank correlation +0.636. Inductive NMF finds two topics with no official code
+covering 40% of them, both post-2018 law: **EU Ukraine Facility (546 docs)** and Resolution 668
+construction financing (601).
+
+**Blocked:** the LLM stage is written but `OPENAI_API_KEY` returns `429 insufficient_quota`.
+**Blocked:** Anna's typology is cited throughout but defined nowhere; 14 of 25 mechanism codes
+are referenced and none is defined. One file from her unblocks the whole programme's labelling.
+
+### Earlier audit findings, still standing
+
+Confirmed independently by Matt's own audit in `docs/SUPERVISOR_QUESTION_MATRIX.md`: pooled
+train/test overlap (AUC 0.870 in-sample against **0.783 clean**), the I.b case-folding bug
+compounded by UTF-8-decoding of binary `.doc` files (only 39 of the top 100 survive), and II.d
+infeasible as specified. Those are documented in `docs/audit/`.
+
+## 4. The one warehouse result so far
+
+`BRONZE_RAW_TENDERS` holds **28,779,842 rows**, the first count reproduced against the reported
+~28.78M. Of those, **14,889,284 are VARIANT objects and 13,890,558 are VARCHAR JSON strings**, and
+**3,588,586 tenders carry at least one bid** (2,039,217 + 1,549,369 across the two storage forms).
+
+Of 3,079 firms sanctioned after the 2022-12-31 origin, only 1,764 (57%) are in the 60,466-firm
+screened population. **The decomposition of the other 1,315 in C1 §11 is retracted**, it used the
+direct VARIANT path and so saw 56.8% of the bid records. Its "287 bid 3+ times before the origin
+and are still absent" is a **lower bound**. The corrected query is running; §5 item 1.
+
+Also established: **`PROZORRO.SILVER` contains zero tables** visible to this role, though the
+architecture notes describe `SILVER_{TENDERS,AWARDS,BIDS,…}` as a core layer. Open since session 1,
+now answered as far as this role can see.
+
+## 5. Open, in priority order
+
+1. ~~**Adjudicate the 287.**~~ **Done, 2026-10-07.** `data/amcu/exact_screen_cheap.py`, 34.7 min.
+   **Zero** of the 1,315 absent sanctioned firms pass the pipeline's exact screen: 1,059 have no
+   in-scope lot-bid in the three-year window and 256 have one or two, below the 3-bid threshold.
+   The screened population replicates at **60,998 against the manifest's 60,993**, a difference of
+   five firms. The "287" was an artefact of my §11 query. Nothing in the paper changes; the
+   limitations text gains a decomposition. Written up as `C1` §14.
+2. ~~**R9, the economic outcome.**~~ **Done, 2026-10-13.** `firm_econ_cheap.py` (2,340 s, 97.5 GB,
+   58,677 firms) then `r9_analysis.py`. **No economically meaningful price gradient**: Spearman
+   +0.333, p = 0.35 across deciles, and inside the top decile sanctioned firms win at 0.9709
+   against 0.9741 for never-sanctioned, Mann-Whitney p = 0.49. The same query found buyer HHI,
+   distinct buyers and single-bidder share all **perfectly rank-correlated** with the score, which
+   settles the decile-1 anomaly from a second direction. `C4` §9. The faithful
+   `firm_econ_query.py` is still unrun and would need a bigger warehouse; it adds CPV and
+   multi-lot coverage.
+3. **Close R7 properly.** Ask Matt for `firm_features_2018-12-31.parquet` … `2023-12-31`, or just
+   the F1 pair. The leave-one-office-out retrain is then a few hours using the 8 offices in C3 as
+   folds. This is the single highest-value thing Matt can hand over.
+4. **Re-run the rebuilt-label recompute for fold F2.** C1 §10 checks F1 only, and F2 draws on the
+   snapshot range where throttling bit hardest.
+5. **Annotation.** The 75-row I.b sheet still needs Anna. She was unavailable until after
+   10 October 2026.
+6. **A 266th AMCU snapshot** was published 2026-10-05. The rebuild is complete as of 2026-09-28
+   and one snapshot behind.
+
+## 6. Security, unresolved, and it should not stay that way
+
+- The Snowflake password was posted in Discord and pasted into chat more than once. **Rotate it.**
+  Key-pair auth is in use now, so rotating costs nothing.
+- Mark's personal password was exposed in a terminal paste in an earlier session. **Change it.**
+- No credential is committed anywhere in this tree; `.gitignore` excludes the venv and key paths.
+
+## 7. Evidence ledger, what changed this session
+
+| Claim | Status |
+|---|---|
+| `BRONZE_RAW_TENDERS` = 28,779,842 rows | `reproduced` |
+| `PROZORRO.SILVER` has zero tables visible to this role | `reproduced` |
+| Register 267/267 snapshots, 6,929 rows, 4,859 firms, 3,433 events | `reproduced` |
+| Rebuilt labels move F1 positives 1,745 → 1,764 | `reproduced` |
+| Pipeline dedup key is `(amcu_body, decision_number, decision_date, edrpou)` | `inspected` |
+| Raw-office keying splits 16 of 3,433 groups, costs 30 of 4,164 pairs | `reproduced` |
+| `rows_dropped_future_dated` is ~1.1% of pre-dedup rows, not 33.6% | `reproduced` |
+| `snapshot_date` regex matches 266 of 266 resources | `reproduced` |
+| The two data.gov.ua dataset ids are one dataset | `reproduced` |
+| AMCU issued 199 decisions in 2022 against 662 in 2021 | `reproduced` |
+| Ownership enrichment, corrected cap: 5.49x all / 5.68x never-sanctioned | `reproduced` |
+| Decile-1 anomaly is person-name collision | `reproduced` |
+| Per-office lift is uncorrelated with training volume (median ρ = −0.321, 8 offices) | `reproduced` |
+| Leave-one-office-out **retrain** | `unavailable`, needs `firm_features_*.parquet` |
+| 48.3% of bronze rows store `DATA` as VARCHAR; direct path sees 56.8% of bid-bearing tenders | `reproduced` |
+| 3,588,586 tenders carry at least one bid | `reproduced` |
+| C1 §11's decomposition of the 1,315 absent firms | **`contradicted` by the line above, retracted** |
+| Screened population replicated: 60,998 against the manifest's 60,993 (0.008%) | `reproduced` |
+| **Zero** of the 1,315 absent sanctioned firms pass the pipeline's exact screen | `reproduced` |
+| The "287 unexplained firms" was an artefact of my own query, not a pipeline defect | `contradicted`, withdrawn |
+| T3 arithmetic: 756 identities, zero failures | `reproduced` |
+| `M7_cs` is `M3_graphfeat`; four T4 rows compare a model with itself | `reproduced` + `inspected` |
+| T8 recall is relative to 50.7% of known pairs; firm scores rank pairs at ROC 0.573 | `reproduced` |
+| DASU `violations/monitored` falls, ρ = −1.000, 8 of 8 models | `reproduced` |
+| `share_within_10min` is below chance in both folds (ROC 0.485 / 0.500) | `reproduced` |
+| T9 coefficients stable across folds (r = +0.895, zero significant sign flips) | `reproduced` |
+| T9 design matrix rank-deficient in the `missing:` flags (~26% of features) | `reproduced` |
+| R9 partial: `log_mean_lot_value` and `share_lots_winner_not_cheapest` significant in both folds | `reproduced` |
+| Register at 267/267; the 2 new snapshots add 0 rows inside the F1 label window | `reproduced` |
+| 78 court records changed in two weeks (49 gained an outcome, 29 revised) | `reproduced` |
+| "34 annulled" | **`contradicted`, withdrawn**; true range 11 to 41, needs a Ukrainian reader |
+| `dayfirst=True` without `format="mixed"` NaTs every day > 12; register verified unaffected | `reproduced` |
+| R9 direct: no price gradient (Spearman +0.333, p = 0.35; top-decile sanctioned vs not p = 0.49) | `reproduced` |
+| Buyer HHI, distinct buyers and single-bidder share are perfectly rank-correlated with the score | `reproduced` |
+
+## 8. Next command
+
+```
+cd C:\Users\markc\Downloads\ukraine
+.\.venv\Scripts\python.exe data\amcu\exact_screen_cheap.py
+```
+
+Then prune `data\amcu\firm_econ_query.py` the same way, drop the `d:lots` flatten, take
+`currency` and `event_date` from the tender level, narrow `dateCreated` to
+[2019-01-01, 2023-07-01), and run it for R9.
+
+## 2026-10-14 update: Q7 closed, LLM stage still blocked
+
+**Done since last update.** The co-bidding rings query finished (qid
+`01c7baf7-0103-7f3f-001b-805b01aeedfa`, 1,859.3s, 150,994 pairs at 3+ shared lots out of
+775,076 pairs sharing any lot). `scripts/amcu/cobid_ownership_test.py` joined them to the
+owner register: recurring co-bidders share an owner 24.3x more often than a random
+re-pairing of the same firms (0.546% vs 0.022%, Fisher p = 1.5e-91), and the result
+survives the C2 national name-frequency cap. Written up as C5 Q7 with four caveats. That
+closes the last outstanding item in the professor's question set.
+
+**Blocked, needs Mark.** The LLM classification stage wants `GEMINI_API_KEY` from
+https://aistudio.google.com/apikey. Next command once it is set:
+
+    py -3.12 data/dasu/03_classify.py validate --n 400
+
+That scores Gemini against the same held-out codes the TF-IDF baseline reached 0.836
+temporal micro F1 on, for free, before spending anything on the full 10,736.
+
+**Blocked, needs Anna or Matt.** Anna's typology is cited as 25 mechanisms in 6 categories
+and is defined nowhere in the repo; 14 of the 25 codes are referenced, none defined. The
+424-row court annotation sheet is ready for Anna, 30 rows needing arbitration.
+
+**Still owed by Matt.** `firm_features_*.parquet` (closes the R7 retrain), the F2 score
+files, and either a bigger warehouse or a dev-namespace view.
+
+**Open follow-up from Q7.** The 188 pairs that share an owner under the strictest name cap
+are a small enough set to read by hand against the AMCU register.
+
+## 2026-10-15 update: the LLM stage runs without an API key
+
+**The blocker is gone.** Google AI Studio refuses to issue a Gemini key to an .edu
+Workspace account, and the OpenAI key returns 429 insufficient_quota, so
+`data/dasu/08_llm_offline.py` turns the LLM call into a file exchange instead. `export`
+writes a self-contained prompt plus a manifest holding the gold labels and the baseline's
+predictions; a model reads the prompt and writes an answers file; `ingest` validates and
+scores it. Nothing is sent anywhere and nothing is billed. The same two files work
+unchanged against a hosted API if one becomes available.
+
+**Done.** The 14 inductive topics are named, defined and tied to their statutes in
+`topic_catalog.csv`, written up as C6 section 15. Coverage is reported two ways: 10.7% of
+the corpus under the reproducible stage-5 test, 43.0% under the judgement test. A graded
+`favouritism_proximity` field replaces the near-vacuous yes/no, giving direct 47.3%,
+indirect 44.9%, formal 7.9%.
+
+**Three bugs fixed before the stage was used**, all documented in C6 section 15: the
+excerpt window was quoting the boilerplate recital instead of the violation passage; a
+missing stop-word list silently renumbered the NMF topics so topic 12 was shown topic
+13's text (now verified against stage 5, all 14 sizes match exactly); and the validation
+prompt offered `other`, a code the manifest forbids, which would have scored as a model
+miss caused by the prompt.
+
+**The validation half is done and the answer is no.** On 60 blind holdout documents the
+LLM reaches 0.857 micro F1 against the TF-IDF baseline's 0.878 on the same documents. A
+gap of 0.021 at n=60 is noise, so there is no case for paying for 10,736 API calls. The
+LLM is more precise (0.904 vs 0.867) and more conservative (1.22 labels per document
+against gold's 1.35); the baseline is more complete (recall 0.889 vs 0.815). The LLM is
+never wrong where the baseline is right, and right three times where the baseline is
+wrong. Written up as C6 section 15.5.
+
+The first 60-document sample was **discarded for contamination**: a sanity check printed
+its gold label distribution before labelling. Seed 7714 replaced it, and the prompt no
+longer quotes the sample's own mean label count, which was a second, smaller leak.
+
+**Do not re-run the validation on seed 7714.** The LLM's one systematic error is missing
+`corruptionCancelled`, four times, because those findings describe an authority that did
+cancel and DASU codes them anyway. Fixing the prompt and re-scoring the same sample would
+be tuning on the test set. Use a new seed if that is worth testing.
+
+**Still blocked on others.** Anna's typology, defined nowhere in the repo. The 424-row
+court annotation sheet. Matt owes `firm_features_*.parquet`, the F2 score files, and
+either a bigger warehouse or a dev-namespace view.
+
+## 2026-10-15 later: enforcement labels, two interactive views, cover-bidding query running
+
+**The professor's labelling request is done.** `enforcement_status.csv` labels all 4,859
+sanctioned firms: outcome (93.1% not appealed, 5.8% upheld, 0.7% annulled, 0.5% unclear),
+repeat status (878 firms with 2+ decisions, max 11), dissolution, an Article 17 exclusion
+window end date, and whether they kept co-bidding after their own decision (76 of 1,758
+observable firms, a badly censored floor).
+
+**Reincorporation is a negative result.** 556 sanctioned firms have owners who registered
+802 new companies after the decision, which looks damning until controlled. Within the
+same person, before against after, owners register FEWER companies afterwards: 0.88x over
+two years (p = 0.044), 0.72x over three, 0.59x over five. The longer windows straddle
+February 2022 so the two-year figure is the honest one. Do not present the 556 as evasion.
+
+**Two interactive views, deliberately split.** `ownership_network.html` is companies
+against owners, 1,618 by 740 with 2,376 links, size tiers, decision counts, shortlist and
+CSV export. `cobidding_pairs.html` is one row per pair with the win split as a bar.
+Putting co-bidding lines inside the bipartite plot was a mistake, they land behind the
+labels; the two questions now have separate layouts.
+
+**Reading the pair view surfaced a size-mismatch pattern** invisible in the aggregate: 49
+of 188 pairs span two or more size tiers, several with the smaller firm at a 0% win rate
+over a dozen or more encounters with the partner it shares an owner with.
+
+**Running: `cover_bidding.py`.** The decisive proxy-competition test. Returns, per pair
+sharing 3+ lots, the win split over THOSE lots, how many had exactly two bidders, and the
+median ratio between the two firms' bid amounts. Launched 2026-10-15; the comparable rings
+query took 1,860s. When it lands:
+
+    py -3.12 data/amcu/build_pairs_data.py     # merges per-lot outcomes into the pair view
+
+Then rebuild `cobidding_pairs.html` from `pairs_template.html` and compare the one-sided
+rate among the 188 shared-owner pairs against all 150,994 recurring pairs. Until then the
+win bars are firm-level overall rates, which answer a weaker question, and the view says
+so on its face.
+
+## 2026-10-29: criminal-conviction join done (C15)
+
+`docs/cartel/C15_criminal_convictions_join.md`. 43,477 criminal verdicts downloaded and
+parsed (bronze texts in data/bronze/court/texts/). 1,765 concern procurement, and 1,157
+of those are convictions. They name 2,004 firms, 536 on the supplier side. Counted by
+firm: 4 of the 367 firms in the 188 strict pairs (1.09%), against 0.95% of all pair
+firms. **No concentration.** For AMCU-both pairs it is 1.68%, a weak overlap. Persons
+stay redacted. Speaking script rewritten in plain English (deliverables/Presentation_Script.*).
+
+Next: py -3.12 analysis/pipeline/gold/criminal_firm_flags.py  (rerun; reads silver)
+
+## 2026-10-29 later: Roman's pivot, patterns and five recommendations
+
+Roman (29 Oct meeting, transcript in Downloads/Developing Anti-Corruption Recommendations_otter_ai)
+asked us to stop trying to prove individual corruption and instead extract positive and
+negative patterns, then turn them into 1 to 3 working mechanisms for AMCU, law enforcement
+or NGOs. Done in both results documents (build_results_docx.py sections 15-16,
+build_brief_docx.py): five negative and three positive patterns, five recommendations
+(related-bidder alert; Article 17 AMCU lookup; proactive quiet-market screen for AMCU;
+DASU assistive coder plus dictionary update; connect registers). Results doc now covers
+C1-C15. Corrected an error: "either firm sanctioned" is 1.2x (20.21% vs 16.63%), not
+1.5x; fixed in the script and deck. Brief was open in Word, so it was built to
+deliverables/Mark_Crisci_Results_Brief_2026-10-29.docx.
+
+Next: close Word, then py -3.12 analysis/analyses/reports/build_brief_docx.py
+
+## 2026-11-03: one-page summary for Roman, and a bullet bug in every built document
+
+`deliverables/Roman_One_Page_Summary.docx`, built by
+`analysis/analyses/reports/build_roman_one_pager_docx.py` (in run.py BUILD_ALL and the
+analysis README). Plain English for a non-data reader: what we did, eight findings, the
+five recommendations, limits, two legal questions. Checked in Word: one page at 10.5pt.
+
+Bug found while checking it: `lib/plain_docx.py` forced Times New Roman onto
+numbering.xml, so every bullet in the python-docx documents rendered as an empty box.
+That included the results document and brief sent on 29 October. Fixed, and the five
+affected documents were rebuilt (results, brief, professor questions v4, cartel audit,
+one-pager). The pandoc-rendered documents were never affected. The temporary copy
+Mark_Crisci_Results_Brief_2026-10-29.docx was removed; the original is now current.
+
+Next: send Roman_One_Page_Summary.docx; re-send the results document and brief if the
+29 October copies went out.
+
+## 2026-11-05: the 5 November meeting, done (C16)
+
+`docs/cartel/C16_buyers_favouritism_subcontracting.md`. New DEV table
+MC_LOT_BIDS_V20261105 (5,467,933 bids, 2,430,896 tenders, 31,832 buyers, 2020 to Apr 2026,
+query 01c8379d, 2,817s) and view MC_V_LOT_BIDS_UNMASKED (drops martial-law masked tenders:
+43,497 pre-invasion, 451 since; zeros matching zeros had inflated subcontract links 789 -> 62).
+Results: pairs bid together on 1,697 lots 2020-22 and 30 since; Zhytomyr region 4.3x its share;
+371 favoured buyer-supplier relationships line up with DASU (wrong-winner finding 54.6% vs
+37.6%, 1.45x, p=2e-7) and not with AMCU (0.9x); price decides most awards (AUC 0.795) but the
+cheapest newcomer loses 31%; 1.4% of winning bids declare a subcontractor, 62 lots name a
+rival, 0 among the pairs; 221 sanctioned firms won 1,700 lots inside their exclusion window.
+Recommendations now seven (6: DASU favouritism indicator; 7: subcontract transparency and a
+confidential report route via NAZK portal / AMCU leniency). Results doc (section 17), brief and
+one-pager rebuilt; one-pager checked at one page (10pt). Notes file "Ukraine Notes 110526.docx"
+was not on disk; worked from the transcript.
+
+Next: send Roman the one-pager; then test why pairs stopped co-bidding after 2022 (find pairs
+afresh in 2023-26 data).
+
+## 2026-11-06: document currency pass + professor's spread distribution
+
+- **New result** `reproduced`: `analysis/analyses/amcu/buyer_spread.py` (queries `01c838da-0203-dfad`
+  7.2s, `01c838da-0203-dfe6` 3.1s) -> `data/gold/buyer_spread.{csv,txt}`; written up as C16 section F.
+  Median top-supplier share 11.5% (10,096 buyers, 20+ contested lots); 81 at 50%+; tracks market size
+  (rho -0.67); 279/290 favoured buyers not concentrated; DASU corruptionAwarded higher on top-supplier
+  tenders, MH OR 1.32, p = 3e-9.
+- **Rebuilt**: Results_To_Date (section 17 spread subsection), Professor_Questions v4 (Q10, Q11), index.html
+  (one-pager, deck, script, C15, C16 added; "Eleven sections" fixed), Rmd files. C5 and FINDINGS_SUMMARY
+  appended. README: 102 scripts, seventeen sections, C15/C16, buyer_spread. run.py: pipeline/warehouse
+  now catalogued.
+- **Blocked**: brief and one-pager sources edited but NOT rebuilt (open in Word). One-pager verified 1 page
+  from a scratch build.
+- **Not updated (open)**: deck + speaking script (27 Oct content; Mark's 1 Nov PowerPoint copy in
+  prozorro-research-master still says EITHER 13.35% / 1.5x, correct is 16.63% / 1.2x); methods_tree
+  (no 29 Oct / 5 Nov steps); ML_NLP_Methods (winner classifier not added); Cartel_Screening_Audit docx
+  (hardcoded; FINDINGS_SUMMARY addendum not in it); build_deck.py lives only in a temp scratchpad;
+  questions-and-answers HTML not re-knit (needs R). Nothing pushed.
+- **Next command**: close Word, then `py -3.12 analysis/run.py build_brief_docx` and
+  `py -3.12 analysis/run.py build_roman_one_pager_docx`.
+
+## 2026-11-06 (later): sole traders, shared contacts, subcontract chains (C17)
+
+- New DEV objects: `MC_BID_CONTACTS_V20261106` (query 01c83c12, 1,470s, 5,273,299 rows), `MC_FOP_REGISTER_V20261106`
+  (56,307 sole traders; 29,254 matched to one register record). Scripts: build_bid_contacts, parse_fop_register,
+  sole_traders (all in run.py). Write-up: docs/cartel/C17_sole_traders_contacts.md.
+- Headline `reproduced`: bidders on one lot sharing phone/email (agents' contacts >5 bidders excluded), firm pairs on 3+
+  lots: both AMCU-sanctioned 20.4% vs 1.1% (company pairs, p = 3e-28); 13.3% vs 0.6% company-sole trader; 9.5% vs 0.8%
+  sole trader pairs. Only 11 of the 188 ownership pairs overlap.
+- Subcontracting: 4 lots name a sole-trader rival; 492 declared chains, 11 reciprocal pairs. Post-award still unavailable.
+- Lead to verify: 650 lots won after register termination (62 sole traders; median gap 1,545 days, likely name mismatch).
+- Rebuilt: Results_To_Date (recs 1 and 7, section 17 subsection), index (C17). Brief and one-pager sources updated, NOT
+  rebuilt (open in Word); scratch builds: one-pager 1 page.
+- CLAUDE.md rule 8 (no personal data beyond EDRPOU) was waived by Mark in chat for this work; consider updating it.
+- Next: close Word, then build_brief_docx and build_roman_one_pager_docx; then hand-check 20 contact-linked pairs.
+
+## 2026-11-07: officers, named convictions, live refresh (C18)
+
+- Rule 8 changed by Mark: personal data allowed, name officers. Rule 7: recommend infra.
+- `reproduced`: officer favouritism 161 pairs/137 officers, 70 new vs buyer level; DASU 54.5% vs 41.7% p=0.01.
+  Followers (same name+phone, 176 officers) 17.7% vs 12.5% p=3e-4. NAZK case-number join names 288/1,157
+  procurement convictions. New: MC_TENDER_OFFICERS_V20261107, MC_FEED_TENDERS, *_LIVE tables.
+- refresh_live tested (439 tenders, ok). NOT scheduled: Windows task registration denied to Claude; Mark must run it.
+- BRONZE frozen since 2026-04-23: Matt's loader; prompt for Matt's session drafted in chat.
+- Next: Mark registers the scheduled task; close Word and rebuild brief + one-pager.
+
+- 2026-11-07: dashboard analysis/dashboard/app.py (7 tabs = 7 recommendations, UA/EN, live DEV tables). Verified all tabs
+  render; code suggester returns corruptionAwarded 0.997 on a test sentence. Prototype on Mark's credentials; a
+  government deployment needs its own Snowflake account/role and hosting.
+
+- 2026-11-07 correction (`contradicted` first pass): C17 E2 counted 8-digit CPV codes (e.g. 45230000) as companies.
+  Filtered to codes in the company register or Prozorro bidders: 1,700 links (was 2,409), 136 sole traders (410),
+  436 chains (492), 11 reciprocal (11). Results doc + C17 corrected. Dashboard rebuilt (visual console).
+
+- 2026-11-10: dashboard English data view. Sidebar switch "Show data in English" (English UI only). People: official
+  KMU 2010 transliteration (analysis/dashboard/en_names.py, Latin look-alike letters fixed); organisations and DASU text:
+  SNOWFLAKE.CORTEX.TRANSLATE('uk','en') in-warehouse, cached in data/gold/translation_cache.csv; one-word brands
+  transliterated; regions fixed table. Verified in browser: no errors; officers, firms, regions, conclusion text in English.

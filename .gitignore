@@ -1,0 +1,56 @@
+# Opt-in: nothing is tracked unless listed below. Keeps out Matt's repo clones
+# (prozorro-research-master*, Prozorro-Research-Project, prozorro-Distributed-Data),
+# the data folder, meeting recordings and transcripts, and zips.
+/*
+!/.gitignore
+!/LICENSE
+!/README.md
+!/CLAUDE.md
+!/analysis/
+!/docs/
+!/deliverables/
+!/tests/
+!/tools/
+!/.streamlit/
+
+# --- Secrets: never commit ---
+.env
+.env.*
+*.p8
+*.pem
+*.key
+.snowflake/
+connections.toml
+# Matt's access handoff contains plaintext Snowflake passwords.
+# It must never enter version control. See docs/audit/P0_environment_preflight.md.
+Matt message Ukraine project.txt
+*handoff*credential*
+*credentials*
+
+# --- Python ---
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.pytest_cache/
+*.egg-info/
+
+# --- Local artifacts / scratch ---
+.idea/
+*.log
+artifacts/
+outputs/
+scratch/
+
+# --- Inside tracked folders ---
+~$*
+*.zip
+*.m4a
+*.wav
+data/
+analysis/dashboard/__pycache__/
+
+# Other people's writing kept out of this repo (Matt's paper and descriptions)
+docs/reference/*.pdf
+docs/reference/message*.txt

@@ -1,0 +1,990 @@
+"""Prozorro integrity console: the seven recommendations as live, visual tools.
+
+© 2026 Mark Crisci. All rights reserved. Proprietary; see LICENSE at the repository root.
+
+For Ukrainian oversight bodies (AMCU, DASU, NAZK, Prozorro). Live screens read the
+PROZORRO.DEV tables that refresh_live.py keeps current from the public Prozorro feed;
+analysis screens read the latest results in data/gold. Every flag is a reason to look
+closer; none declares anyone guilty (project rule 1).
+
+Colour: the dataviz skill's validated dark palette (first three categorical slots, valid
+all-pairs on #1a1a19), its status palette for AMCU/DASU flags (always with a label), a
+blue sequential ramp and a blue<->red diverging pair with a grey midpoint. Ukrainian blue
+and yellow appear only as decoration, never as data.
+
+    py -3.12 -m streamlit run analysis/dashboard/app.py
+"""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from lib.paths import GOLD, SILVER  # noqa: E402
+
+import datetime as dt
+import hashlib
+import html
+import re
+
+import networkx as nx
+import numpy as np
+import pandas as pd
+import plotly.graph_objects as go
+import pydeck as pdk
+import snowflake.connector
+import streamlit as st
+
+from en_names import Translator, region_en, translit  # noqa: E402
+
+# ---------------------------------------------------------------- tokens
+SURF, PAGE, LINE = "#1a1a19", "#121211", "#2c2c2a"
+INK, INK2, MUTED = "#f0efec", "#c3c2b7", "#8a897f"
+S1, S2, S3 = "#3987e5", "#d95926", "#199e70"            # categorical slots 1-3 (dark)
+GOOD, WARN, SERIOUS, CRIT = "#0ca30c", "#fab219", "#ec835a", "#d03b3b"
+SEQ = ["#cde2fb", "#9ec5f4", "#6da7ec", "#3987e5", "#256abf", "#184f95", "#0d366b"]
+DIV_LO, DIV_MID, DIV_HI = "#3987e5", "#383835", "#e66767"
+UA_BLUE, UA_YELLOW = "#0057B7", "#FFD500"                 # decoration only
+
+DEV = "PROZORRO.DEV"
+LB = f"{DEV}.MC_V_LOT_BIDS_LIVE_UNMASKED"
+CON = f"{DEV}.MC_BID_CONTACTS_LIVE"
+OWN = f"{DEV}.MC_V_EDR_OWNERS_LATEST"
+OFF = f"{DEV}.MC_TENDER_OFFICERS_LIVE"
+ENT = f"{DEV}.MC_EDR_ENTITIES_V20260929"
+AMCU = f"{DEV}.MC_AMCU_DECISIONS_V20261029"
+AMCU_F = f"{DEV}.MC_V_AMCU_FIRMS"
+PAIRS = f"{DEV}.MC_V_STRICT_PAIRS"
+FEED = f"{DEV}.MC_FEED_TENDERS"
+API = "https://public-api.prozorro.gov.ua/api/2.5/tenders/"
+KEY = "'[^А-ЯІЇЄҐA-Z]'"
+PKEY = f"REGEXP_REPLACE(REGEXP_REPLACE(party_norm, ' КЕРІВНИК$', ''), {KEY}, '')"
+
+REGIONS = {  # administrative centres, (lat, lon)
+    "Вінницька": (49.233, 28.468), "Волинська": (50.747, 25.325), "Дніпропетровська": (48.465, 35.046),
+    "Донецька": (48.015, 37.802), "Житомирська": (50.254, 28.658), "Закарпатська": (48.621, 22.288),
+    "Запорізька": (47.838, 35.139), "Івано-Франківська": (48.922, 24.711), "Київська": (49.95, 30.95),
+    "м. Київ": (50.450, 30.523), "Кіровоградська": (48.508, 32.262), "Луганська": (48.574, 39.307),
+    "Львівська": (49.839, 24.029), "Миколаївська": (46.975, 31.994), "Одеська": (46.482, 30.723),
+    "Полтавська": (49.588, 34.551), "Рівненська": (50.619, 26.251), "Сумська": (50.907, 34.798),
+    "Тернопільська": (49.553, 25.594), "Харківська": (49.993, 36.230), "Херсонська": (46.635, 32.616),
+    "Хмельницька": (49.421, 26.996), "Черкаська": (49.444, 32.059), "Чернівецька": (48.292, 25.935),
+    "Чернігівська": (51.498, 31.289), "Крим": (44.952, 34.102), "Севастополь": (44.616, 33.525),
+}
+
+st.set_page_config(page_title="Prozorro integrity console", page_icon="🔎", layout="wide")
+UK = st.sidebar.radio("Мова / Language", ["Українська", "English"], horizontal=True) == "Українська"
+EN_DATA = (not UK) and st.sidebar.toggle(
+    "Show data in English", value=True,
+    help="People's names in Latin letters (the official Ukrainian transliteration, as in passports). "
+         "Organisations and texts are machine-translated inside Snowflake. Switch off for the Ukrainian originals.")
+
+
+def t(uk: str, en: str) -> str:
+    return uk if UK else en
+
+
+# ---------------------------------------------------------------- style
+st.markdown(f"""
+<style>
+.block-container {{padding-top: 1.2rem; max-width: 1500px;}}
+.hero {{position: relative; padding: 26px 30px 22px; border-radius: 18px; margin-bottom: 14px;
+  background: radial-gradient(1200px 300px at 0% 0%, rgba(57,135,229,.22), transparent 60%),
+              radial-gradient(800px 260px at 100% 0%, rgba(255,213,0,.08), transparent 60%), {SURF};
+  border: 1px solid {LINE}; overflow: hidden;}}
+.hero h1 {{font-size: 2.15rem; line-height: 1.15; margin: 0 0 6px; color: {INK}; letter-spacing: -.02em;}}
+.hero p {{color: {INK2}; margin: 0; font-size: 1.02rem; max-width: 900px;}}
+.flagbar {{position:absolute; left:0; top:0; bottom:0; width:6px;
+  background: linear-gradient({UA_BLUE} 0 50%, {UA_YELLOW} 50% 100%);}}
+.live {{display:inline-flex; align-items:center; gap:8px; font-size:.78rem; letter-spacing:.12em;
+  color:{INK2}; text-transform:uppercase; margin-bottom:10px;}}
+.dot {{width:9px; height:9px; border-radius:50%; background:{GOOD}; box-shadow:0 0 0 0 rgba(12,163,12,.7);
+  animation: pulse 1.8s infinite;}}
+@keyframes pulse {{0% {{box-shadow:0 0 0 0 rgba(12,163,12,.65);}} 70% {{box-shadow:0 0 0 12px rgba(12,163,12,0);}}
+  100% {{box-shadow:0 0 0 0 rgba(12,163,12,0);}}}}
+.kpi {{background:{SURF}; border:1px solid {LINE}; border-radius:16px; padding:16px 18px 10px; height:100%;
+  transition: transform .15s ease, border-color .15s ease;}}
+.kpi:hover {{transform: translateY(-2px); border-color:{S1};}}
+.kpi .v {{font-size:2.1rem; font-weight:750; color:{INK}; letter-spacing:-.02em; line-height:1.05;}}
+.kpi .v small {{font-size:1rem; color:{MUTED}; font-weight:500;}}
+.kpi .l {{color:{INK2}; font-size:.86rem; margin-top:4px;}}
+.kpi .s {{color:{MUTED}; font-size:.74rem; margin-top:6px;}}
+.card {{background:{SURF}; border:1px solid {LINE}; border-radius:16px; padding:16px 18px; margin-bottom:12px;}}
+.why {{border-left:3px solid {S1}; padding:8px 14px; color:{INK2}; font-size:.88rem; background:rgba(57,135,229,.06);
+  border-radius:0 10px 10px 0; margin:6px 0 14px;}}
+.badge {{display:inline-block; padding:2px 9px; border-radius:999px; font-size:.75rem; margin:2px 4px 2px 0;
+  border:1px solid {LINE}; color:{INK2};}}
+.badge.crit {{border-color:{CRIT}; color:#f3b0b0;}} .badge.warn {{border-color:{WARN}; color:#ffd98a;}}
+.badge.good {{border-color:{GOOD}; color:#9fe39f;}}
+mark.k1 {{background:rgba(57,135,229,.45); color:{INK}; border-radius:4px; padding:0 2px;}}
+mark.k2 {{background:rgba(57,135,229,.25); color:{INK}; border-radius:4px; padding:0 2px;}}
+.textbox {{background:{SURF}; border:1px solid {LINE}; border-radius:12px; padding:14px 16px; line-height:1.7; color:{INK2};}}
+div[data-baseweb="tab-list"] button {{font-size:.95rem;}}
+</style>
+""", unsafe_allow_html=True)
+
+
+# ---------------------------------------------------------------- data access
+@st.cache_resource
+def conn():
+    # keep-alive stops Snowflake ending the session while the app sits idle
+    return snowflake.connector.connect(connection_name="prozorro", application="integrity_console",
+                                       client_session_keep_alive=True)
+
+
+@st.cache_data(ttl=900, show_spinner=False)
+def sql(q: str) -> pd.DataFrame:
+    for attempt in (1, 2):
+        try:
+            cur = conn().cursor()
+            cur.execute(q)
+            return pd.DataFrame(cur.fetchall(), columns=[c[0].lower() for c in cur.description])
+        except (snowflake.connector.errors.DatabaseError, snowflake.connector.errors.ProgrammingError) as e:
+            # an expired or closed session: drop the cached connection, log in again, retry once
+            msg = str(e).lower()
+            if attempt == 1 and ("390114" in msg or "expired" in msg or "session" in msg or "closed" in msg):
+                conn.clear()
+                continue
+            raise
+
+
+@st.cache_resource
+def translator() -> Translator:
+    return Translator(lambda: conn().cursor(), GOLD / "translation_cache.csv")
+
+
+def en_names(values) -> list:
+    """English versions of a column of names when the English data switch is on."""
+    vals = list(values)
+    if not EN_DATA or not vals:
+        return vals
+    m = translator().names(vals)
+    return [m.get(v, v) for v in vals]
+
+
+def en_name(v):
+    return en_names([v])[0]
+
+
+def en_people(values) -> list:
+    """Columns that are always people (officers, founders, the convicted): transliterated, never translated."""
+    vals = list(values)
+    return [translit(v) if EN_DATA and isinstance(v, str) else v for v in vals]
+
+
+def en_region(v):
+    return region_en(v) if EN_DATA else v
+
+
+def codes(text: str) -> list[str]:
+    return sorted(set(re.findall(r"\b\d{8}(?:\d{2})?\b", text or "")))
+
+
+def region_xy(region: str | None, salt: str = "") -> tuple[float, float] | None:
+    if not isinstance(region, str):
+        return None
+    for k, v in REGIONS.items():
+        if k in region:
+            h = int(hashlib.md5((salt or region).encode()).hexdigest()[:8], 16)
+            jx = ((h % 1000) / 1000 - .5) * (.6 if salt else 0)
+            jy = (((h // 1000) % 1000) / 1000 - .5) * (.4 if salt else 0)
+            return v[0] + jy, v[1] + jx
+    return None
+
+
+def region_name(region: str | None) -> str:
+    """Clean region label: some buyers write their district into the region field."""
+    for k in REGIONS:
+        if isinstance(region, str) and k in region:
+            return k if k.startswith("м.") or k in ("Крим", "Севастополь") else f"{k} обл."
+    return str(region)
+
+
+def fig_base(fig: go.Figure, h: int = 420) -> go.Figure:
+    fig.update_layout(height=h, paper_bgcolor=SURF, plot_bgcolor=SURF, margin=dict(l=20, r=20, t=36, b=20),
+                      font=dict(color=INK2, size=13), hoverlabel=dict(bgcolor=PAGE, bordercolor=LINE, font_color=INK),
+                      legend=dict(bgcolor="rgba(0,0,0,0)", font=dict(color=INK2)))
+    fig.update_xaxes(gridcolor=LINE, zerolinecolor=LINE, linecolor=LINE)
+    fig.update_yaxes(gridcolor=LINE, zerolinecolor=LINE, linecolor=LINE)
+    return fig
+
+
+def kpi(col, value: str, label: str, sub: str = ""):
+    col.markdown(f'<div class="kpi"><div class="v">{value}</div><div class="l">{label}</div>'
+                 f'<div class="s">{sub}</div></div>', unsafe_allow_html=True)
+
+
+FORMS = [("ТОВАРИСТВО З ОБМЕЖЕНОЮ ВІДПОВІДАЛЬНІСТЮ", "ТОВ"), ("ПРИВАТНЕ АКЦІОНЕРНЕ ТОВАРИСТВО", "ПрАТ"),
+         ("АКЦІОНЕРНЕ ТОВАРИСТВО", "АТ"), ("ПРИВАТНЕ ПІДПРИЄМСТВО", "ПП"), ("ДЕРЖАВНЕ ПІДПРИЄМСТВО", "ДП"),
+         ("КОМУНАЛЬНЕ ПІДПРИЄМСТВО", "КП"), ("ФІЗИЧНА ОСОБА-ПІДПРИЄМЕЦЬ", "ФОП"), ("ФІЗИЧНА ОСОБА - ПІДПРИЄМЕЦЬ", "ФОП")]
+
+
+def short(name) -> str:
+    s = str(name)
+    for long_, abbr in FORMS:
+        s = re.sub(long_, abbr, s, flags=re.I)
+    return s.replace('"', "").replace("«", "").replace("»", "").strip()[:36]
+
+
+def why(text: str):
+    st.markdown(f'<div class="why">{text}</div>', unsafe_allow_html=True)
+
+
+def lerp(c1: str, c2: str, x: float) -> list[int]:
+    a = [int(c1[i:i + 2], 16) for i in (1, 3, 5)]
+    b = [int(c2[i:i + 2], 16) for i in (1, 3, 5)]
+    return [int(a[i] + (b[i] - a[i]) * x) for i in range(3)]
+
+
+def diverging(r: float) -> list[int]:
+    """Over-representation ratio -> blue (under) / grey (normal) / red (over)."""
+    x = float(np.clip(np.log2(max(r, 1e-6)) / 2, -1, 1))
+    return lerp(DIV_MID, DIV_HI, x) if x >= 0 else lerp(DIV_MID, DIV_LO, -x)
+
+
+def network(nodes: pd.DataFrame, edges: pd.DataFrame, kinds: dict, h: int = 560,
+            min_comp: int = 1, max_nodes: int = 400) -> go.Figure:
+    """nodes: id, label, person(bool), amcu(bool); edges: a, b, kind (keys of kinds -> (label, colour)).
+    min_comp keeps only clusters of at least that many nodes, largest first, up to max_nodes."""
+    g = nx.Graph()
+    g.add_nodes_from(nodes["id"])
+    g.add_edges_from(zip(edges["a"], edges["b"]))
+    if min_comp > 1:
+        comps = sorted((c for c in nx.connected_components(g) if len(c) >= min_comp), key=len, reverse=True)
+        keep, n = set(), 0
+        for c in comps:
+            if n + len(c) > max_nodes:
+                break
+            keep |= c
+            n += len(c)
+        if keep:
+            g = g.subgraph(keep).copy()
+            nodes = nodes[nodes["id"].isin(keep)]
+            edges = edges[edges["a"].isin(keep) & edges["b"].isin(keep)]
+    comps = sorted(nx.connected_components(g), key=len, reverse=True)
+    if min_comp > 1 and len(comps) > 1:
+        # a gallery: each cluster laid out on its own and placed in a grid cell, so no cluster
+        # is squashed by the empty space between clusters
+        ncol = int(np.ceil(np.sqrt(len(comps) * 1.8)))
+        pos = {}
+        for i, comp in enumerate(comps):
+            sub = nx.spring_layout(g.subgraph(comp), seed=7, iterations=100)
+            arr = np.array(list(sub.values()))
+            span = max(np.ptp(arr, axis=0).max(), 1e-9)
+            r_, c_ = divmod(i, ncol)
+            for node, xy in sub.items():
+                pos[node] = ((xy[0] - arr[:, 0].mean()) / span * .72 + c_, -(xy[1] - arr[:, 1].mean()) / span * .72 - r_ * 1.0)
+    else:
+        pos = nx.spring_layout(g, seed=7, k=1.6 / max(np.sqrt(len(g)), 1), iterations=80)
+    fig = go.Figure()
+    for k, (lab, col) in kinds.items():
+        e = edges[edges["kind"] == k]
+        xs, ys = [], []
+        for a, b in zip(e["a"], e["b"]):
+            if a in pos and b in pos:
+                xs += [pos[a][0], pos[b][0], None]
+                ys += [pos[a][1], pos[b][1], None]
+        if xs:
+            fig.add_trace(go.Scatter(x=xs, y=ys, mode="lines", line=dict(color=col, width=2), name=lab,
+                                     hoverinfo="skip", opacity=.9))
+    deg = dict(g.degree())
+    for person, sym, lab in ((False, "circle", t("компанія", "company")), (True, "diamond", t("фізична особа / ФОП", "person / sole trader"))):
+        n = nodes[nodes["person"] == person]
+        if not len(n):
+            continue
+        fig.add_trace(go.Scatter(
+            x=[pos[i][0] for i in n["id"]], y=[pos[i][1] for i in n["id"]], mode="markers", name=lab,
+            marker=dict(symbol=sym, size=[10 + 3 * min(deg.get(i, 1), 8) for i in n["id"]], color=INK,
+                        line=dict(color=[CRIT if a else SURF for a in n["amcu"]], width=[3 if a else 2 for a in n["amcu"]])),
+            text=n["label"], hovertemplate="%{text}<extra></extra>"))
+    if nodes["amcu"].any():
+        fig.add_trace(go.Scatter(x=[None], y=[None], mode="markers", name=t("рішення АМКУ", "AMCU decision"),
+                                 marker=dict(size=11, color=SURF, line=dict(color=CRIT, width=3))))
+    fig.update_xaxes(visible=False)
+    fig.update_yaxes(visible=False)
+    return fig_base(fig, h)
+
+
+# ---------------------------------------------------------------- shared data
+ANCHOR = sql(f"SELECT MAX(event_date)::DATE::STRING AS d FROM {LB}").iloc[0]["d"]
+try:
+    FRESH = sql(f"SELECT MAX(fetched_at)::STRING AS f FROM {FEED}").iloc[0]["f"][:16]
+except Exception:  # noqa: BLE001
+    FRESH = "?"
+
+
+@st.cache_data(ttl=900, show_spinner=False)
+def linked_pairs_values() -> str:
+    """Contact-linked pairs (sole_traders.py) plus the 188 ownership pairs, as SQL VALUES."""
+    lk = pd.read_csv(GOLD / "sole_trader_links.csv", dtype=str)
+    return ", ".join(f"('{a}', '{b}', 'contact')" for a, b in zip(lk["ea"], lk["eb"]))
+
+
+@st.cache_data(ttl=900, show_spinner=False)
+def regional() -> tuple[pd.DataFrame, pd.DataFrame]:
+    v = linked_pairs_values()
+    q = f"""
+    WITH cp AS (SELECT column1 AS a, column2 AS b FROM VALUES {v}
+                UNION SELECT firm_a, firm_b FROM {PAIRS}),
+    lots AS (SELECT DISTINCT x.tid, x.lot_id, x.buyer_region
+             FROM {LB} x JOIN {LB} y ON y.tid = x.tid AND y.lot_id = x.lot_id AND x.edrpou <> y.edrpou
+             JOIN cp ON cp.a = x.edrpou AND cp.b = y.edrpou),
+    allr AS (SELECT buyer_region, COUNT(DISTINCT tid || lot_id) AS all_lots FROM {LB} GROUP BY 1)
+    SELECT a.buyer_region, a.all_lots, COUNT(DISTINCT l.tid || l.lot_id) AS linked_lots
+    FROM allr a LEFT JOIN lots l ON l.buyer_region = a.buyer_region GROUP BY 1, 2"""
+    reg = sql(q)
+    mon = sql(f"""
+    WITH cp AS (SELECT column1 AS a, column2 AS b FROM VALUES {v}
+                UNION SELECT firm_a, firm_b FROM {PAIRS})
+    SELECT DATE_TRUNC('month', x.event_date)::DATE AS m, COUNT(DISTINCT x.tid || x.lot_id) AS lots
+    FROM {LB} x JOIN {LB} y ON y.tid = x.tid AND y.lot_id = x.lot_id
+    JOIN cp ON cp.a = x.edrpou AND cp.b = y.edrpou GROUP BY 1 ORDER BY 1""")
+    return reg, mon
+
+
+# ---------------------------------------------------------------- sidebar
+st.sidebar.markdown(f'<div class="live"><span class="dot"></span>LIVE · {FRESH}</div>', unsafe_allow_html=True)
+st.sidebar.caption(t(f"Найновіший тендер у даних: {ANCHOR}. Канал Prozorro оновлюється щоночі.",
+                     f"Newest tender in the data: {ANCHOR}. The Prozorro feed refreshes nightly."))
+st.sidebar.markdown("---")
+st.sidebar.markdown(f'<div style="color:{MUTED}; font-size:.75rem; margin-top:18px">© 2026 Mark Crisci. '
+                    + t("Усі права захищено.", "All rights reserved.") + "</div>", unsafe_allow_html=True)
+st.sidebar.caption(t("Кожен сигнал це привід придивитися, а не доказ вини. Імена подано як шаблони для перевірки.",
+                     "Every flag is a reason to look closer, not proof of guilt. Names appear as patterns to review."))
+
+# ---------------------------------------------------------------- hero
+st.markdown(f"""
+<div class="hero"><div class="flagbar"></div>
+<div class="live"><span class="dot"></span>{t('Живі дані Prozorro', 'Live Prozorro data')}</div>
+<h1>{t('Прозорість під лупою', 'Transparency, under the lens')}</h1>
+<p>{t('Сім інструментів, які показують, де конкуренція може бути інсценованою, хто кого обирає і куди йдуть гроші. '
+      'Кожен перевірено незалежно рішеннями АМКУ та висновками ДАСУ.',
+      'Seven tools that show where competition may be staged, who keeps choosing whom, and where the money goes. '
+      'Each one is validated independently against AMCU decisions and DASU findings.')}</p>
+</div>""", unsafe_allow_html=True)
+
+with st.spinner(t("Збираємо картину по всій Україні...", "Assembling the national picture...")):
+    reg, mon = regional()
+
+k1, k2, k3, k4 = st.columns(4)
+kpi(k1, f"{int(reg['linked_lots'].sum()):,}", t("лотів, де змагалися пов'язані учасники", "lots contested by linked bidders"),
+    t("спільний власник, телефон або e-mail", "shared owner, phone or email"))
+kpi(k2, '20.4%<small> vs 1.1%</small>', t("пари зі спільним телефоном: обидві покарані АМКУ", "shared-phone pairs: both sanctioned by AMCU"),
+    t("незалежна перевірка, p = 3e-28", "independent validation, p = 3e-28"))
+kpi(k3, "161", t("шаблонів «посадовець → постачальник»", "officer → supplier patterns"),
+    t("ДАСУ: 54,5% проти 41,7% порушень", "DASU: 54.5% vs 41.7% violations"))
+kpi(k4, "288", t("вироків із встановленими особами", "convictions with a named person"),
+    t("реєстр НАЗК за номером справи", "NAZK register by case number"))
+if len(mon):
+    m = mon.copy()
+    m["m"] = pd.to_datetime(m["m"])
+    m = m[m["m"] >= "2020-01-01"]
+    spark = go.Figure(go.Scatter(x=m["m"], y=m["lots"], mode="lines", line=dict(color=S1, width=2),
+                                 fill="tozeroy", fillcolor="rgba(57,135,229,.12)",
+                                 hovertemplate="%{x|%b %Y}: %{y} " + t("лотів", "lots") + "<extra></extra>"))
+    fig_base(spark, 120).update_layout(margin=dict(l=10, r=10, t=10, b=10), showlegend=False)
+    spark.update_xaxes(showgrid=False, tickfont=dict(size=10))
+    spark.update_yaxes(visible=False)
+    spark.add_vline(x=pd.Timestamp("2022-02-24").timestamp() * 1000, line=dict(color=MUTED, dash="dot", width=1),
+                    annotation_text=t("вторгнення", "invasion"), annotation_font_color=MUTED)
+    st.plotly_chart(spark, use_container_width=True, config={"displayModeBar": False})
+
+tabs = st.tabs([
+    "🗺️ " + t("Огляд", "Overview"),
+    "🔗 " + t("1 Пов'язані учасники", "1 Linked bidders"),
+    "⚖️ " + t("2 Перевірка АМКУ", "2 AMCU check"),
+    "🌫️ " + t("3 Тихі ринки", "3 Quiet markets"),
+    "📝 " + t("4 Коди ДАСУ", "4 DASU codes"),
+    "🗂️ " + t("5 Реєстри", "5 Registers"),
+    "🎯 " + t("6 Фаворитизм", "6 Favouritism"),
+    "🧩 " + t("7 Субпідряд", "7 Subcontracting"),
+])
+
+# ================================================================ overview
+with tabs[0]:
+    left, right = st.columns([3, 2])
+    with left:
+        st.markdown(f"#### {t('Де змагаються пов’язані учасники', 'Where linked bidders compete')}")
+        r = reg.copy()
+        r["xy"] = r["buyer_region"].map(region_xy)
+        r = r.dropna(subset=["xy"])
+        r["buyer_region"] = r["buyer_region"].map(region_name)
+        r["buyer_region"] = [en_region(x) for x in r["buyer_region"]]
+        r = r.groupby(r["xy"].astype(str)).agg(buyer_region=("buyer_region", "first"), xy=("xy", "first"),
+                                                all_lots=("all_lots", "sum"), linked_lots=("linked_lots", "sum")).reset_index(drop=True)
+        tot_l, tot_a = r["linked_lots"].sum(), r["all_lots"].sum()
+        r["ratio"] = (r["linked_lots"] / max(tot_l, 1)) / (r["all_lots"] / max(tot_a, 1))
+        r["lat"], r["lon"] = r["xy"].map(lambda p: p[0]), r["xy"].map(lambda p: p[1])
+        r["color"] = r["ratio"].map(lambda x: diverging(x) + [230])
+        r["ratio_s"] = r["ratio"].map(lambda x: f"· {x:.1f}x " + t("від норми", "of normal"))
+        r["officer"], r["from"], r["to"] = "", "", ""
+        arcs = pd.DataFrame()
+        fc = GOLD / "officer_follow_cases.csv"
+        if fc.exists():
+            f = pd.read_csv(fc, dtype=str)
+            f = f[f["same_phone"].str.lower() == "true"]
+            ids = sorted(set(f["from_buyer"]) | set(f["to_buyer"]))
+            if ids:
+                b = sql(f"SELECT buyer_id, ANY_VALUE(buyer_region) AS region, ANY_VALUE(buyer_name) AS name FROM {LB} "
+                        f"WHERE buyer_id IN ({', '.join(repr(i) for i in ids)}) GROUP BY 1")
+                bi = b.set_index("buyer_id")
+                bi["name"] = en_names(bi["name"])
+                offn = dict(zip(f["officer_name"], en_people(f["officer_name"])))
+                rows = []
+                for _, x in f.iterrows():
+                    if x["from_buyer"] in bi.index and x["to_buyer"] in bi.index:
+                        a_ = region_xy(bi.at[x["from_buyer"], "region"], x["from_buyer"])
+                        b_ = region_xy(bi.at[x["to_buyer"], "region"], x["to_buyer"])
+                        if a_ and b_:
+                            rows.append({"src": [a_[1], a_[0]], "dst": [b_[1], b_[0]], "officer": offn.get(x["officer_name"], x["officer_name"]),
+                                         "from": bi.at[x["from_buyer"], "name"], "to": "→ " + str(bi.at[x["to_buyer"], "name"]),
+                                         "buyer_region": "", "linked_lots": "", "ratio_s": ""})
+                arcs = pd.DataFrame(rows)
+        layers = [pdk.Layer("ColumnLayer", r, get_position=["lon", "lat"], get_elevation="linked_lots",
+                            elevation_scale=110, radius=15000, get_fill_color="color", pickable=True, auto_highlight=True,
+                            extruded=True)]
+        if len(arcs):
+            layers.append(pdk.Layer("ArcLayer", arcs, get_source_position="src", get_target_position="dst",
+                                    get_source_color=lerp(S2, S2, 0) + [220], get_target_color=lerp(UA_YELLOW, UA_YELLOW, 0) + [230],
+                                    get_width=2.2, pickable=True, auto_highlight=True))
+        deck = pdk.Deck(layers=layers, map_provider="carto", map_style=pdk.map_styles.CARTO_DARK,
+                        initial_view_state=pdk.ViewState(latitude=48.2, longitude=31.2, zoom=5.1, pitch=45, bearing=-4),
+                        tooltip={"html": "<b>{buyer_region}{officer}</b><br/>{linked_lots} {ratio_s}<br/>{from} {to}",
+                                 "style": {"backgroundColor": PAGE, "color": INK, "fontSize": "12px"}})
+        st.pydeck_chart(deck, height=560)
+        st.caption(t("Висота стовпця: лоти, де змагалися пов'язані учасники. Колір: частка регіону відносно його звичайної частки "
+                     "(червоний = більше норми, синій = менше). Дуги: постачальники, що «пішли» за посадовцем до нового замовника "
+                     "(той самий ПІБ і телефон).",
+                     "Column height: lots contested by linked bidders. Colour: the region's share against its normal share "
+                     "(red = over, blue = under). Arcs: suppliers that followed an officer to a new buyer (same name and phone)."))
+    with right:
+        st.markdown(f"#### {t('Регіони понад норму', 'Regions above their weight')}")
+        top = r.sort_values("ratio", ascending=True).tail(12)
+        bar = go.Figure(go.Bar(x=top["ratio"], y=top["buyer_region"], orientation="h",
+                               marker=dict(color=[f"rgb{tuple(c[:3])}" for c in top["color"]], line=dict(color=SURF, width=2)),
+                               text=top["ratio"].map(lambda v: f"{v:.1f}x"), textposition="outside", textfont=dict(color=INK2),
+                               hovertemplate="%{y}: %{x:.2f}x<extra></extra>"))
+        bar.add_vline(x=1, line=dict(color=MUTED, dash="dot"))
+        st.plotly_chart(fig_base(bar, 330).update_layout(showlegend=False), use_container_width=True,
+                        config={"displayModeBar": False})
+        st.markdown(f"#### {t('Що виграє: ціна чи знайомство?', 'What wins: price or familiarity?')}")
+        cells = pd.read_csv(GOLD / "buyer_favouritism_cells.csv", dtype={"known": str})
+        hm = go.Figure()
+        order = ["0", "1-2", "3-9", "10+"]
+        z, txt = [], []
+        for per in ("prewar", "war"):
+            for low in (1, 0):
+                g = cells[(cells["period"] == per) & (cells["lowest"] == low)].groupby("known")[["bids", "wins"]].sum()
+                row = [(g.loc[k, "wins"] / g.loc[k, "bids"]) if k in g.index else np.nan for k in order]
+                z.append(row)
+                txt.append([f"{v:.0%}" for v in row])
+        ylab = [t("до війни · найдешевший", "pre-war · cheapest"), t("до війни · не найдешевший", "pre-war · not cheapest"),
+                t("війна · найдешевший", "war · cheapest"), t("війна · не найдешевший", "war · not cheapest")]
+        hm.add_trace(go.Heatmap(z=z, x=[t("новачок", "newcomer"), "1-2", "3-9", "10+"], y=ylab, colorscale=[[i / 6, c] for i, c in enumerate(SEQ[::-1])], zmin=0, zmax=1,
+                                xgap=2, ygap=2, colorbar=dict(title=t("виграш", "win rate"), tickformat=".0%"),
+                                hovertemplate="%{y}, %{x}: %{z:.1%}<extra></extra>"))
+        xl = [t("новачок", "newcomer"), "1-2", "3-9", "10+"]
+        for i_, row in enumerate(z):
+            for j_, v in enumerate(row):
+                if not np.isnan(v):
+                    hm.add_annotation(x=xl[j_], y=ylab[i_], text=f"{v:.0%}", showarrow=False,
+                                      font=dict(color=PAGE if v > .55 else INK, size=13))
+        hm.update_xaxes(title=t("попередні перемоги в цього замовника", "earlier wins from this buyer"))
+        st.plotly_chart(fig_base(hm, 300), use_container_width=True, config={"displayModeBar": False})
+        why(t("Найдешевший новачок програє приблизно кожен третій раз; найдешевший знайомий: лише 5-7%.",
+              "The cheapest newcomer loses about one time in three; the cheapest familiar firm only 5-7%."))
+
+# ================================================================ 1 linked bidders
+with tabs[1]:
+    st.markdown(f"### {t('Автоматична перевірка: спільний власник, телефон або e-mail на одному лоті', 'Automatic review: shared owner, phone or email on one lot')}")
+    why(t("Пари зі спільним телефоном/e-mail, що зустрілися на 3+ лотах: обидві фірми покарані АМКУ у 20,4% випадків проти 1,1%. "
+          "Контакти, якими користуються понад 5 учасників (тендерні агенти, бухгалтери), не враховуються.",
+          "Pairs sharing a phone/email that met on 3+ lots: both firms sanctioned by AMCU in 20.4% of cases vs 1.1%. "
+          "Contacts used by more than 5 bidders (tender agents, accountants) are ignored."))
+    days = st.select_slider(t("Період", "Window"), options=[30, 60, 90, 180, 365, 730], value=180,
+                            format_func=lambda d: t(f"останні {d} днів", f"last {d} days"))
+    q = f"""
+    WITH l AS (SELECT * FROM {LB} WHERE event_date >= DATEADD('day', -{days}, '{ANCHOR}'::DATE)),
+    svc_p AS (SELECT phone9 FROM {CON} WHERE phone9 IS NOT NULL GROUP BY 1 HAVING COUNT(DISTINCT edrpou) > 5),
+    svc_e AS (SELECT email FROM {CON} WHERE email IS NOT NULL GROUP BY 1 HAVING COUNT(DISTINCT edrpou) > 5),
+    c AS (SELECT c.tid, c.edrpou, IFF(p.phone9 IS NULL, c.phone9, NULL) AS phone9, IFF(e.email IS NULL, c.email, NULL) AS email
+          FROM {CON} c LEFT JOIN svc_p p ON p.phone9 = c.phone9 LEFT JOIN svc_e e ON e.email = c.email
+          WHERE c.tid IN (SELECT tid FROM l)),
+    o AS (SELECT DISTINCT edrpou, {PKEY} AS k FROM {OWN} WHERE edrpou IN (SELECT edrpou FROM l)),
+    common AS (SELECT {PKEY} AS k FROM {OWN} GROUP BY 1 HAVING COUNT(DISTINCT edrpou) > 10),
+    p AS (SELECT a.tid, a.lot_id, a.event_date::DATE AS date, a.buyer_name, a.buyer_region, a.winner, a.award_amount,
+                 a.edrpou AS code_a, a.bidder_name AS name_a, b.edrpou AS code_b, b.bidder_name AS name_b,
+                 COALESCE(ca.phone9 = cb.phone9, FALSE) AS same_phone, COALESCE(ca.email = cb.email, FALSE) AS same_email
+          FROM l a JOIN l b ON b.tid = a.tid AND b.lot_id = a.lot_id AND a.edrpou < b.edrpou
+          LEFT JOIN c ca ON ca.tid = a.tid AND ca.edrpou = a.edrpou LEFT JOIN c cb ON cb.tid = b.tid AND cb.edrpou = b.edrpou),
+    so AS (SELECT DISTINCT oa.edrpou AS code_a, ob.edrpou AS code_b FROM o oa JOIN o ob ON ob.k = oa.k AND oa.edrpou < ob.edrpou
+           WHERE LENGTH(oa.k) > 12 AND oa.k NOT IN (SELECT k FROM common))
+    SELECT p.*, (so.code_a IS NOT NULL) AS shared_owner,
+           (fa.edrpou IS NOT NULL) AS amcu_a, (fb.edrpou IS NOT NULL) AS amcu_b
+    FROM p LEFT JOIN so ON so.code_a = p.code_a AND so.code_b = p.code_b
+    LEFT JOIN {AMCU_F} fa ON fa.edrpou = p.code_a LEFT JOIN {AMCU_F} fb ON fb.edrpou = p.code_b
+    WHERE p.same_phone OR p.same_email OR so.code_a IS NOT NULL
+    ORDER BY p.date DESC LIMIT 3000"""
+    with st.spinner(t("Перевіряємо кожну пару учасників...", "Checking every pair of bidders...")):
+        df = sql(q)
+    if EN_DATA and len(df):
+        df = df.copy()
+        for col in ("buyer_name", "name_a", "name_b"):
+            df[col] = en_names(df[col])
+        df["buyer_region"] = [en_region(x) for x in df["buyer_region"]]
+    a, b, c_, d_ = st.columns(4)
+    kpi(a, f"{df[['tid', 'lot_id']].drop_duplicates().shape[0]:,}" if len(df) else "0", t("лотів на перевірку", "lots to review"))
+    kpi(b, f"{int(df['shared_owner'].sum()) if len(df) else 0:,}", t("спільний власник", "shared owner"))
+    kpi(c_, f"{int((df['same_phone'] | df['same_email']).sum()) if len(df) else 0:,}", t("спільний телефон/e-mail", "shared phone/email"))
+    kpi(d_, f"{int((df['amcu_a'] & df['amcu_b']).sum()) if len(df) else 0:,}", t("обидва з рішенням АМКУ", "both with an AMCU decision"))
+    if len(df):
+        df["why"] = np.select([df["shared_owner"], df["same_phone"], df["same_email"]], ["owner", "phone", "email"], "")
+        fp = df.drop_duplicates(["code_a", "code_b"])
+        nodes = pd.concat([fp[["code_a", "name_a", "amcu_a"]].set_axis(["id", "label", "amcu"], axis=1),
+                           fp[["code_b", "name_b", "amcu_b"]].set_axis(["id", "label", "amcu"], axis=1)]).drop_duplicates("id")
+        nodes["person"] = nodes["id"].str.len() == 10
+        nodes["label"] = nodes["label"].astype(str) + " · " + nodes["id"]
+        edges = fp.rename(columns={"code_a": "a", "code_b": "b", "why": "kind"})[["a", "b", "kind"]]
+        st.markdown(f"#### {t('Кластери пов’язаних учасників (3+ учасники)', 'Clusters of linked bidders (3 or more)')}")
+        st.plotly_chart(network(nodes, edges, {"owner": (t("спільний власник", "shared owner"), S1),
+                                               "phone": (t("спільний телефон", "shared phone"), S2),
+                                               "email": (t("спільний e-mail", "shared email"), S3)}, 620, min_comp=3),
+                        use_container_width=True)
+        df["prozorro"] = API + df["tid"]
+        st.markdown(f"#### {t('Черга перевірки', 'Review queue')}")
+        st.dataframe(df[["date", "buyer_name", "buyer_region", "name_a", "code_a", "name_b", "code_b", "why", "winner",
+                         "award_amount", "amcu_a", "amcu_b", "prozorro"]], use_container_width=True, hide_index=True,
+                     column_config={"prozorro": st.column_config.LinkColumn("Prozorro", display_text="↗"),
+                                    "award_amount": st.column_config.NumberColumn(format="%.0f ₴")})
+        st.download_button("⬇ CSV", df.to_csv(index=False).encode("utf-8"), "review_queue.csv")
+
+# ================================================================ 2 AMCU
+with tabs[2]:
+    st.markdown(f"### {t('Повна історія АМКУ для кожного учасника (ст. 17)', 'Full AMCU history for every bidder (Article 17)')}")
+    why(t("221 санкціонована фірма виграла 1 700 лотів упродовж трьох років після власного рішення АМКУ. Це список для перевірки "
+          "(фірма могла довести «самоочищення»), а не перелік порушень.",
+          "221 sanctioned firms won 1,700 lots within three years of their own AMCU decision. A list to check (a firm may "
+          "have shown it 'self-cleaned'), not a list of breaches."))
+    txt = st.text_area(t("Коди ЄДРПОУ / РНОКПП учасників", "Bidder EDRPOU / RNOKPP codes"), "",
+                       placeholder=t("вставте коди учасників тендеру", "paste the tender's bidder codes"))
+    cs = codes(txt)
+    if not cs:
+        top = sql(f"""SELECT l.edrpou, ANY_VALUE(l.bidder_name) AS name, COUNT(*) AS wins
+                      FROM {LB} l JOIN {AMCU} d ON d.code = l.edrpou
+                      WHERE l.winner = l.edrpou AND l.event_date BETWEEN d.decision_date AND DATEADD('year', 3, d.decision_date)
+                      GROUP BY 1 ORDER BY 3 DESC LIMIT 8""")
+        cs = list(top["edrpou"]) or ["00000000"]
+        st.caption(t("Приклад: фірми з найбільшою кількістю перемог у межах свого трирічного строку.",
+                     "Example: firms with the most wins inside their own three-year window."))
+    vals = ", ".join(f"'{c}'" for c in cs)
+    dd = sql(f"""SELECT code AS edrpou, ANY_VALUE(firm_name) AS firm, decision_number, decision_date::DATE AS decision_date,
+                        DATEADD('year', 3, decision_date)::DATE AS until, ANY_VALUE(court_outcome) AS court
+                 FROM {AMCU} WHERE code IN ({vals}) GROUP BY 1, 3, 4, 5 ORDER BY 4""")
+    ww = sql(f"""SELECT edrpou, event_date::DATE AS date, award_amount, buyer_name FROM {LB}
+                 WHERE winner = edrpou AND edrpou IN ({vals}) AND event_date >= '2018-01-01'""")
+    if EN_DATA:
+        dd = dd.assign(firm=en_names(dd["firm"])) if len(dd) else dd
+        ww = ww.assign(buyer_name=en_names(ww["buyer_name"])) if len(ww) else ww
+    if len(dd):
+        names = dd.groupby("edrpou")["firm"].first()
+        fig = go.Figure()
+        for i, (code, g) in enumerate(dd.groupby("edrpou")):
+            lab = f"{str(names.get(code, ''))[:38]} · {code}"
+            for _, x in g.iterrows():
+                fig.add_trace(go.Scatter(x=[x["decision_date"], x["until"]], y=[lab, lab], mode="lines",
+                                         line=dict(color="rgba(208,59,59,.55)", width=14), showlegend=False,
+                                         hovertemplate=f"{t('рішення', 'decision')} {x['decision_number']}<br>"
+                                                       f"{x['decision_date']} → {x['until']}<extra></extra>"))
+            w = ww[ww["edrpou"] == code]
+            if len(w):
+                inside = w["date"].apply(lambda d_: any((g["decision_date"] <= d_) & (d_ <= g["until"])))
+                fig.add_trace(go.Scatter(x=w["date"], y=[lab] * len(w), mode="markers", showlegend=False,
+                                         marker=dict(size=8, color=np.where(inside, WARN, S1), line=dict(color=SURF, width=1)),
+                                         text=w["buyer_name"], customdata=w["award_amount"],
+                                         hovertemplate="%{x}<br>%{text}<br>%{customdata:,.0f} ₴<extra></extra>"))
+        fig.add_trace(go.Scatter(x=[None], y=[None], mode="lines", line=dict(color="rgba(208,59,59,.55)", width=10),
+                                 name=t("трирічний строк після рішення АМКУ", "three-year window after an AMCU decision")))
+        fig.add_trace(go.Scatter(x=[None], y=[None], mode="markers", marker=dict(color=WARN, size=9),
+                                 name=t("перемога в межах строку", "win inside the window")))
+        fig.add_trace(go.Scatter(x=[None], y=[None], mode="markers", marker=dict(color=S1, size=9),
+                                 name=t("інша перемога", "other win")))
+        fig.add_vline(x=pd.Timestamp(ANCHOR).timestamp() * 1000, line=dict(color=MUTED, dash="dot"))
+        fig_base(fig, 120 + 46 * dd["edrpou"].nunique()).update_layout(legend=dict(orientation="h", y=1.08))
+        st.plotly_chart(fig, use_container_width=True)
+        inside_now = dd[pd.to_datetime(dd["until"]) >= pd.Timestamp(ANCHOR)]
+        st.markdown("".join(f'<span class="badge crit">⚠ {html.escape(str(x["firm"])[:40])} · {t("до", "until")} {x["until"]}</span>'
+                            for _, x in inside_now.iterrows()), unsafe_allow_html=True)
+        with st.expander(t("Таблиця рішень", "Decisions table")):
+            st.dataframe(dd, hide_index=True, use_container_width=True)
+    else:
+        st.success(t("✓ Рішень АМКУ щодо цих кодів не знайдено.", "✓ No AMCU decisions for these codes."))
+
+# ================================================================ 3 quiet markets
+with tabs[3]:
+    st.markdown(f"### {t('Тихі ринки: інсценована конкуренція без жодної скарги', 'Quiet markets: staged competition nobody complains about')}")
+    why(t("У фіктивній конкуренції переможений належить тому самому власнику, тож скаржитися нікому. Правило, а не модель на "
+          "минулих справах: не повторює упередженості скарг. Перевіряйте разом із випадковою вибіркою.",
+          "In staged competition the loser belongs to the same owner, so nobody complains. A rule, not a model trained on past "
+          "cases, so it does not repeat complaint bias. Investigate alongside a random sample."))
+    mn = st.slider(t("Мінімум спільних лотів", "Minimum shared lots"), 3, 30, 5)
+    qm = sql(f"""SELECT c.firm_a, ea.name AS name_a, c.firm_b, eb.name AS name_b, c.n_shared, c.share_just_two, c.asymmetry,
+                        c.wins_a, c.wins_b, (sp.firm_a IS NOT NULL) AS shared_owner,
+                        (fa.edrpou IS NOT NULL AND fb.edrpou IS NOT NULL) AS both_amcu
+                 FROM {DEV}.MC_COVER_BIDDING_V20261029 c
+                 LEFT JOIN {ENT} ea ON ea.edrpou = c.firm_a LEFT JOIN {ENT} eb ON eb.edrpou = c.firm_b
+                 LEFT JOIN {PAIRS} sp ON (sp.firm_a = c.firm_a AND sp.firm_b = c.firm_b) OR (sp.firm_a = c.firm_b AND sp.firm_b = c.firm_a)
+                 LEFT JOIN {AMCU_F} fa ON fa.edrpou = c.firm_a LEFT JOIN {AMCU_F} fb ON fb.edrpou = c.firm_b
+                 WHERE c.n_shared >= {mn} ORDER BY c.n_shared DESC LIMIT 6000""")
+    lk = pd.read_csv(GOLD / "sole_trader_links.csv", dtype=str)
+    lset = set(zip(lk["ea"], lk["eb"])) | set(zip(lk["eb"], lk["ea"]))
+    qm["shared_contact"] = [(x, y) in lset for x, y in zip(qm["firm_a"], qm["firm_b"])]
+    for col in ("share_just_two", "asymmetry", "n_shared"):
+        qm[col] = pd.to_numeric(qm[col])
+    qm["group"] = np.select([qm["shared_owner"], qm["shared_contact"]],
+                            [t("спільний власник", "shared owner"), t("спільний телефон/e-mail", "shared phone/email")],
+                            t("без відомого зв'язку", "no known tie"))
+    fig = go.Figure()
+    fig.add_shape(type="rect", x0=.6, x1=1.02, y0=.8, y1=1.02, fillcolor="rgba(208,59,59,.08)", line=dict(color=CRIT, dash="dot"))
+    fig.add_annotation(x=.81, y=1.045, text=t("зона інсценованої конкуренції", "staged-competition zone"),
+                       showarrow=False, font=dict(color="#f3b0b0", size=12))
+    bg = qm[qm["group"] == t("без відомого зв'язку", "no known tie")]
+    fig.add_trace(go.Histogram2dContour(
+        x=bg["share_just_two"], y=bg["asymmetry"], ncontours=14, showscale=False, hoverinfo="skip",
+        colorscale=[[0, "rgba(26,26,25,0)"], [.25, "rgba(195,194,183,.07)"], [1, "rgba(195,194,183,.42)"]],
+        contours=dict(coloring="fill", showlines=False), name=t("усі інші пари (щільність)", "all other pairs (density)"),
+        showlegend=True))
+    tied = sql(f"""WITH k AS (SELECT column1 AS a, column2 AS b, 'contact' AS why FROM VALUES {linked_pairs_values().replace(", 'contact')", ")")}
+                   UNION SELECT column2, column1, 'contact' FROM VALUES {linked_pairs_values().replace(", 'contact')", ")")}
+                   UNION SELECT firm_a, firm_b, 'owner' FROM {PAIRS} UNION SELECT firm_b, firm_a, 'owner' FROM {PAIRS})
+                   SELECT c.firm_a, ea.name AS name_a, c.firm_b, eb.name AS name_b, c.n_shared, c.share_just_two,
+                          c.asymmetry, MAX(IFF(k.why = 'owner', 1, 0)) AS owner,
+                          MAX(IFF(fa.edrpou IS NOT NULL AND fb.edrpou IS NOT NULL, 1, 0)) AS both_amcu
+                   FROM {DEV}.MC_COVER_BIDDING_V20261029 c JOIN k ON k.a = c.firm_a AND k.b = c.firm_b
+                   LEFT JOIN {ENT} ea ON ea.edrpou = c.firm_a LEFT JOIN {ENT} eb ON eb.edrpou = c.firm_b
+                   LEFT JOIN {AMCU_F} fa ON fa.edrpou = c.firm_a LEFT JOIN {AMCU_F} fb ON fb.edrpou = c.firm_b
+                   WHERE c.n_shared >= {mn} GROUP BY 1, 2, 3, 4, 5, 6, 7""")
+    for col in ("share_just_two", "asymmetry", "n_shared", "owner", "both_amcu"):
+        tied[col] = pd.to_numeric(tied[col])
+    if EN_DATA and len(tied):
+        tied = tied.assign(name_a=en_names(tied["name_a"]), name_b=en_names(tied["name_b"]))
+    for own_, col, lab in ((0, S2, t("спільний телефон/e-mail", "shared phone/email")), (1, S1, t("спільний власник", "shared owner"))):
+        g = tied[tied["owner"] == own_]
+        fig.add_trace(go.Scatter(
+            x=g["share_just_two"], y=g["asymmetry"], mode="markers", name=f"{lab} ({len(g)})",
+            marker=dict(size=np.clip(np.sqrt(g["n_shared"]) * 3, 8, 30), color=col, opacity=.92,
+                        line=dict(color=np.where(g["both_amcu"] == 1, CRIT, SURF), width=np.where(g["both_amcu"] == 1, 3, 1.2))),
+            text=g["name_a"].astype(str) + " ↔ " + g["name_b"].astype(str), customdata=g["n_shared"],
+            hovertemplate="%{text}<br>" + t("спільних лотів", "shared lots") + ": %{customdata}<br>"
+                          + t("лише вдвох", "only the two") + ": %{x:.0%} · " + t("асиметрія", "asymmetry") + ": %{y:.2f}<extra></extra>"))
+    fig.add_trace(go.Scatter(x=[None], y=[None], mode="markers", name=t("обидві з рішенням АМКУ", "both with AMCU decision"),
+                             marker=dict(size=11, color=SURF, line=dict(color=CRIT, width=2.5))))
+    fig.update_xaxes(title=t("частка спільних лотів, де були лише вони двоє", "share of shared lots with only these two bidders"), tickformat=".0%")
+    fig.update_yaxes(title=t("наскільки один завжди виграє", "how much one side always wins"))
+    st.plotly_chart(fig_base(fig, 560).update_layout(legend=dict(orientation="h", y=-.15)), use_container_width=True)
+    zone = tied[(tied["share_just_two"] >= .6) & (tied["asymmetry"] >= .8)].sort_values(["owner", "n_shared"], ascending=False)
+    a, b, c_ = st.columns(3)
+    inzone_all = qm[(qm["share_just_two"] >= .6) & (qm["asymmetry"] >= .8)]
+    kpi(a, f"{len(zone):,}", t("пов'язаних пар у зоні", "tied pairs in the zone"), t("пріоритет для перевірки", "priority for review"))
+    kpi(b, f"{zone['both_amcu'].mean():.0%}" if len(zone) else "–", t("з них обидві вже покарані АМКУ", "of them both already sanctioned"))
+    kpi(c_, f"{inzone_all['both_amcu'].mean():.0%}" if len(inzone_all) else "–", t("серед решти пар у зоні", "among other pairs in the zone"))
+    st.dataframe(zone, use_container_width=True, hide_index=True)
+    st.download_button("⬇ CSV", zone.to_csv(index=False).encode("utf-8"), "quiet_markets.csv")
+
+# ================================================================ 4 DASU codes
+with tabs[4]:
+    st.markdown(f"### {t('Помічник кодування висновків ДАСУ', 'A coding assistant for DASU conclusions')}")
+
+    @st.cache_data(show_spinner=False)
+    def coding_series() -> pd.DataFrame:
+        a_ = pd.read_csv(SILVER / "train_redacted.csv", usecols=["conclusion_date"]).assign(coded=1)
+        b_ = pd.read_csv(SILVER / "target_redacted.csv", usecols=["conclusion_date"]).assign(coded=0)
+        s = pd.concat([a_, b_])
+        s["q"] = pd.to_datetime(s["conclusion_date"], errors="coerce").dt.to_period("Q").dt.start_time
+        return s.dropna().groupby("q")["coded"].agg(["mean", "size"]).reset_index()
+
+    cs_ = coding_series()
+    l_, r_ = st.columns([2, 3])
+    with l_:
+        fig = go.Figure(go.Scatter(x=cs_["q"], y=cs_["mean"], mode="lines+markers", line=dict(color=S1, width=2),
+                                   marker=dict(size=8, color=S1, line=dict(color=SURF, width=2)),
+                                   customdata=cs_["size"], hovertemplate="%{x|%Y Q%q}: %{y:.0%} "
+                                   + t("закодовано", "coded") + " (%{customdata})<extra></extra>"))
+        fig.update_yaxes(tickformat=".0%", range=[0, 1.05], title=t("висновків з кодом порушення", "conclusions with a violation code"))
+        fig.add_annotation(x=cs_["q"].iloc[-1], y=cs_["mean"].iloc[-1], text=t("коди зникли", "codes vanish"),
+                           showarrow=True, arrowcolor=CRIT, font=dict(color="#f3b0b0"), ax=-60, ay=-50)
+        st.plotly_chart(fig_base(fig, 380).update_layout(showlegend=False), use_container_width=True, config={"displayModeBar": False})
+        why(t("Наприкінці 2024 частка закодованих висновків впала з 81% до 3%, потім до нуля. Модель повертає код 87% із 10 736 "
+              "незакодованих висновків (micro F1 0,836 на новіших документах).",
+              "At the end of 2024 the share of coded conclusions fell from 81% to 3%, then to zero. The model restores a code to "
+              "87% of the 10,736 uncoded conclusions (micro F1 0.836 on later documents)."))
+
+    @st.cache_resource(show_spinner=False)
+    def code_model():
+        from sklearn.feature_extraction.text import TfidfVectorizer
+        from sklearn.linear_model import LogisticRegression
+        from sklearn.multiclass import OneVsRestClassifier
+        from sklearn.preprocessing import MultiLabelBinarizer
+        tr = pd.read_csv(SILVER / "train_redacted.csv", usecols=["finding_redacted", "code_list"]).dropna()
+        y = tr["code_list"].map(lambda s: [c for c in re.split(r"[;,|\s]+", str(s)) if c])
+        mlb = MultiLabelBinarizer()
+        Y = mlb.fit_transform(y)
+        keep = Y.sum(0) >= 20
+        vec = TfidfVectorizer(ngram_range=(1, 2), min_df=3, max_features=50000, sublinear_tf=True)
+        X = vec.fit_transform(tr["finding_redacted"])
+        clf = OneVsRestClassifier(LogisticRegression(solver="liblinear", class_weight="balanced")).fit(X, Y[:, keep])
+        return vec, clf, mlb.classes_[keep]
+
+    with r_:
+        sample = ("Замовник не відхилив тендерну пропозицію учасника, яка не відповідала вимогам тендерної документації "
+                  "щодо досвіду виконання аналогічного договору, та визначив його переможцем.")
+        txt4 = st.text_area(t("Текст висновку", "Conclusion text"), sample, height=130)
+        if txt4.strip():
+            with st.spinner(t("Перше використання: модель навчається (≈40 с)...", "First use: training the model (≈40 s)...")):
+                vec, clf, names = code_model()
+            x = vec.transform([txt4])
+            p = clf.predict_proba(x)[0]
+            o = np.argsort(p)[::-1][:6]
+            bar = go.Figure(go.Bar(x=p[o][::-1], y=list(names[o][::-1]), orientation="h",
+                                   marker=dict(color=[S1 if i == 0 else "#256abf" for i in range(len(o))][::-1], line=dict(color=SURF, width=2)),
+                                   text=[f"{v:.2f}" for v in p[o][::-1]], textposition="outside", textfont=dict(color=INK2),
+                                   hovertemplate="%{y}: %{x:.2f}<extra></extra>"))
+            bar.update_xaxes(range=[0, 1.12], title=t("відповідність тексту коду (не ймовірність корупції)", "text-to-code match (not a corruption probability)"))
+            st.plotly_chart(fig_base(bar, 260).update_layout(showlegend=False, margin=dict(t=10)), use_container_width=True,
+                            config={"displayModeBar": False})
+            est = clf.estimators_[o[0]]
+            coef = est.coef_[0]
+            vocab = {i: w for w, i in vec.vocabulary_.items()}
+            contrib = {vocab[i]: coef[i] * v for i, v in zip(x.indices, x.data) if " " not in vocab[i] and coef[i] > 0}
+            hot = sorted(contrib, key=contrib.get, reverse=True)[:8]
+            tiers = {w: ("k1" if r_i < 3 else "k2") for r_i, w in enumerate(hot)}
+            out = re.sub(r"\w+", lambda m: f'<mark class="{tiers[m.group(0).lower()]}">{html.escape(m.group(0))}</mark>'
+                         if m.group(0).lower() in tiers else html.escape(m.group(0)), txt4)
+            st.markdown(f"**{t('Слова, що підказують', 'Words behind the suggestion')} `{names[o[0]]}`**", unsafe_allow_html=True)
+            st.markdown(f'<div class="textbox">{out}</div>', unsafe_allow_html=True)
+            if EN_DATA:
+                tr_ = translator().text([txt4])
+                st.markdown(f'<div class="textbox" style="margin-top:10px"><b>English</b> <span style="color:{MUTED}; font-size:.8rem">(machine translation)</span><br>{html.escape(tr_[txt4])}</div>', unsafe_allow_html=True)
+            st.caption(t("Аудитор підтверджує код. Словник 2018 року не має кодів для 6 з 14 типів порушень, зокрема Ukraine Facility.",
+                         "The auditor confirms the code. The 2018 dictionary has no code for 6 of 14 violation types, including the Ukraine Facility."))
+
+# ================================================================ 5 registers
+with tabs[5]:
+    st.markdown(f"### {t('Одна особа, усі реєстри', 'One entity, every register')}")
+    why(t("Реєстри поки не пов'язані кодами. Тут вони з'єднані: компанії, засновники, тендери, де особа була уповноваженою, "
+          "рішення АМКУ та вироки, названі реєстром НАЗК.",
+          "The registers are not yet connected by code. Here they are: companies, founders, tenders the person ran as an officer, "
+          "AMCU decisions and convictions named by the NAZK register."))
+    qtxt = st.text_input(t("ЄДРПОУ або повне ПІБ", "EDRPOU or full name"), placeholder="ЄДРПОУ / ПРІЗВИЩЕ ІМ'Я ПО БАТЬКОВІ")
+    if qtxt.strip():
+        cs = codes(qtxt)
+        if cs:
+            c = cs[0]
+            ent = sql(f"SELECT name, reg_date::STRING AS reg_date, stan FROM {ENT} WHERE edrpou = '{c}'")
+            own = sql(f"SELECT DISTINCT role, party_norm, {PKEY} AS k FROM {OWN} WHERE edrpou = '{c}'")
+            keys = [k for k in own["k"].unique() if len(k) > 12]
+            others = sql(f"""SELECT DISTINCT o.edrpou, e.name, {PKEY.replace('party_norm', 'o.party_norm')} AS k,
+                                    (f.edrpou IS NOT NULL) AS amcu
+                             FROM {OWN} o LEFT JOIN {ENT} e ON e.edrpou = o.edrpou LEFT JOIN {AMCU_F} f ON f.edrpou = o.edrpou
+                             WHERE {PKEY.replace('party_norm', 'o.party_norm')} IN ({', '.join(repr(k) for k in keys) or "''"})
+                             LIMIT 80""") if keys else pd.DataFrame(columns=["edrpou", "name", "k", "amcu"])
+            am = sql(f"SELECT COUNT(*) AS n, MAX(decision_date)::STRING AS last FROM {AMCU} WHERE code = '{c}'").iloc[0]
+            bids = sql(f"""SELECT COUNT(*) AS bids, COUNT_IF(winner = edrpou) AS wins, SUM(IFF(winner = edrpou, award_amount, 0)) AS won,
+                                  COUNT(DISTINCT buyer_id) AS buyers FROM {LB} WHERE edrpou = '{c}'""").iloc[0]
+            name = en_name(ent["name"].iloc[0]) if len(ent) else c
+            if EN_DATA and len(others):
+                others = others.assign(name=en_names(others["name"]))
+            st.markdown(f"#### {html.escape(str(name))} · {c}")
+            badges = [f'<span class="badge">{t("зареєстровано", "registered")} {ent["reg_date"].iloc[0][:10] if len(ent) else "?"}</span>',
+                      f'<span class="badge">{ent["stan"].iloc[0] if len(ent) else ""}</span>']
+            if int(am["n"]):
+                badges.append(f'<span class="badge crit">⚠ АМКУ: {int(am["n"])} · {str(am["last"])[:10]}</span>')
+            st.markdown("".join(badges), unsafe_allow_html=True)
+            a, b, c_, d_ = st.columns(4)
+            kpi(a, f"{int(bids['bids'] or 0):,}", t("заявок", "bids"))
+            kpi(b, f"{int(bids['wins'] or 0):,}", t("перемог", "wins"))
+            kpi(c_, f"{float(bids['won'] or 0) / 1e6:,.1f}<small> млн ₴</small>", t("сума перемог", "value won"))
+            kpi(d_, f"{int(bids['buyers'] or 0):,}", t("замовників", "buyers"))
+            nodes = [{"id": c, "label": f"{name} · {c}", "person": False, "amcu": bool(int(am["n"]))}]
+            edges = []
+            for _, x in own.drop_duplicates("k").iterrows():
+                nodes.append({"id": "p:" + x["k"], "label": en_people([x["party_norm"].replace(" КЕРІВНИК", "")])[0], "person": True, "amcu": False})
+                edges.append({"a": c, "b": "p:" + x["k"], "kind": "role"})
+            for _, x in others.iterrows():
+                if x["edrpou"] != c:
+                    nodes.append({"id": x["edrpou"], "label": f"{x['name']} · {x['edrpou']}", "person": False, "amcu": bool(x["amcu"])})
+                    edges.append({"a": "p:" + x["k"], "b": x["edrpou"], "kind": "other"})
+            nd = pd.DataFrame(nodes).drop_duplicates("id")
+            st.plotly_chart(network(nd, pd.DataFrame(edges), {"role": (t("засновник / керівник", "founder / director"), S1),
+                                                                "other": (t("інші компанії цієї особи", "the person's other companies"), S3)}, 480),
+                            use_container_width=True)
+        else:
+            k = re.sub(r"[^А-ЯІЇЄҐA-Z]", "", qtxt.upper())
+            comp = sql(f"""SELECT DISTINCT o.edrpou, e.name, (f.edrpou IS NOT NULL) AS amcu FROM {OWN} o
+                           LEFT JOIN {ENT} e ON e.edrpou = o.edrpou LEFT JOIN {AMCU_F} f ON f.edrpou = o.edrpou
+                           WHERE {PKEY.replace('party_norm', 'o.party_norm')} = '{k}' LIMIT 60""")
+            offi = sql(f"""SELECT o.buyer_id, ANY_VALUE(l.buyer_name) AS buyer, COUNT(DISTINCT o.tid) AS tenders,
+                                  MIN(o.tender_date)::DATE AS first, MAX(o.tender_date)::DATE AS last
+                           FROM {OFF} o LEFT JOIN (SELECT DISTINCT buyer_id, buyer_name FROM {LB}) l ON l.buyer_id = o.buyer_id
+                           WHERE o.officer_key = '{k}' GROUP BY 1 ORDER BY 3 DESC""")
+            conv = pd.DataFrame()
+            if (GOLD / "court_named_convictions.csv").exists():
+                cc = pd.read_csv(GOLD / "court_named_convictions.csv", dtype=str)
+                conv = cc[cc["person"].fillna("").map(lambda s: re.sub(r"[^А-ЯІЇЄҐA-Z]", "", s.upper())) == k]
+            if EN_DATA:
+                comp = comp.assign(name=en_names(comp["name"])) if len(comp) else comp
+                offi = offi.assign(buyer=en_names(offi["buyer"])) if len(offi) else offi
+                if len(conv):
+                    conv = conv.assign(person=en_people(conv["person"]),
+                                       offenseName=[translator().text([x])[x] if isinstance(x, str) else x for x in conv["offenseName"]])
+            st.markdown(f"#### {html.escape(en_people([qtxt.upper()])[0])}")
+            badges = [f'<span class="badge">{len(comp)} {t("компаній", "companies")}</span>',
+                      f'<span class="badge">{int(offi["tenders"].sum()) if len(offi) else 0} {t("тендерів як уповноважена особа", "tenders as officer")}</span>']
+            if len(conv):
+                badges.append(f'<span class="badge crit">⚖ {len(conv)} {t("вирок(и), реєстр НАЗК", "conviction(s), NAZK register")}</span>')
+            st.markdown("".join(badges), unsafe_allow_html=True)
+            nodes = [{"id": "me", "label": en_people([qtxt.upper()])[0], "person": True, "amcu": bool(len(conv))}]
+            edges = []
+            for _, x in comp.iterrows():
+                nodes.append({"id": x["edrpou"], "label": f"{x['name']} · {x['edrpou']}", "person": False, "amcu": bool(x["amcu"])})
+                edges.append({"a": "me", "b": x["edrpou"], "kind": "owns"})
+            for _, x in offi.head(25).iterrows():
+                nodes.append({"id": "b:" + str(x["buyer_id"]), "label": f"{x['buyer']} ({x['tenders']})", "person": False, "amcu": False})
+                edges.append({"a": "me", "b": "b:" + str(x["buyer_id"]), "kind": "officer"})
+            if len(nodes) > 1:
+                st.plotly_chart(network(pd.DataFrame(nodes), pd.DataFrame(edges),
+                                        {"owns": (t("засновник / керівник", "founder / director"), S1),
+                                         "officer": (t("уповноважена особа замовника", "contact officer for buyer"), S2)}, 460),
+                                use_container_width=True)
+            if len(conv):
+                st.dataframe(conv, hide_index=True, use_container_width=True)
+    st.markdown("---")
+    st.markdown(f"#### {t('Журнал передачі справ ДАСУ → АМКУ → НАБУ', 'Referral log DASU → AMCU → NABU')}")
+    log = GOLD / "referral_log.csv"
+    with st.form("ref", clear_on_submit=True):
+        a, b, c3, d3 = st.columns([1, 1, 2, 3])
+        frm = a.selectbox(t("Від", "From"), ["ДАСУ/DASU", "АМКУ/AMCU", "НАБУ/NABU", "НАЗК/NAZK", "Prozorro"])
+        to = b.selectbox(t("Кому", "To"), ["АМКУ/AMCU", "НАБУ/NABU", "ДАСУ/DASU", "НАЗК/NAZK", "Прокуратура/Prosecutor"])
+        tid = c3.text_input(t("ID тендера / справи", "Tender / case ID"))
+        note = d3.text_input(t("Коди учасників і примітка", "Bidder codes and note"))
+        if st.form_submit_button(t("Записати передачу", "Record referral")) and tid:
+            pd.DataFrame([{"date": dt.date.today().isoformat(), "from": frm, "to": to, "id": tid, "note": note,
+                           "outcome": ""}]).to_csv(log, mode="a", header=not log.exists(), index=False)
+    if log.exists():
+        rl = pd.read_csv(log)
+        sk = rl.groupby(["from", "to"]).size().reset_index(name="n")
+        labels = sorted(set(sk["from"]) | set(sk["to"]))
+        sank = go.Figure(go.Sankey(node=dict(label=labels, color=S1, pad=18, line=dict(color=SURF)),
+                                   link=dict(source=[labels.index(x) for x in sk["from"]], target=[labels.index(x) for x in sk["to"]],
+                                             value=sk["n"], color="rgba(57,135,229,.35)")))
+        st.plotly_chart(fig_base(sank, 240), use_container_width=True, config={"displayModeBar": False})
+        st.dataframe(rl, hide_index=True, use_container_width=True)
+
+# ================================================================ 6 favouritism
+with tabs[6]:
+    st.markdown(f"### {t('Хто кого обирає понад очікування', 'Who keeps choosing whom, beyond expectation')}")
+    why(t("Очікування: результат постачальника в інших замовників/посадовців із поправкою на кількість учасників. Позначено, якщо "
+          "перемог щонайменше вдвічі більше (FDR < 1%). ДАСУ знаходить, що слід було відхилити пропозицію, у 54,5% таких тендерів "
+          "проти 41,7%. Це шаблони для перевірки, а не звинувачення.",
+          "Expected: the supplier's record at other buyers/officers, adjusted for crowding. Flagged at twice the expected wins "
+          "(FDR < 1%). DASU finds a bid that should have been rejected in 54.5% of such tenders vs 41.7%. Patterns to review, not accusations."))
+    lvl = st.radio(t("Рівень", "Level"), [t("Уповноважена особа", "Officer"), t("Замовник", "Buyer")], horizontal=True)
+    officer = lvl in ("Officer", "Уповноважена особа")
+    if officer:
+        f = pd.read_csv(GOLD / "officer_favoured.csv", dtype={"edrpou": str, "main_buyer": str})
+        f["who"] = [f"{o} · {b_[:40]}" for o, b_ in zip(en_people(f["officer_name"].astype(str)),
+                                                         en_names(f["main_buyer_name"].astype(str)))]
+    else:
+        bsf = pd.read_csv(GOLD / "buyer_supplier_favouritism.csv", dtype={"buyer_id": str, "edrpou": str})
+        f = bsf[bsf["favoured"].astype(str).str.lower() == "true"].copy()
+        f["who"] = [x[:60] for x in en_names(f["buyer_name"].astype(str))]
+    s = st.text_input(t("Пошук (ПІБ, замовник, код)", "Search (name, buyer, code)"))
+    if s:
+        f = f[f.astype(str).apply(lambda r: r.str.contains(s, case=False)).any(axis=1)]
+    f["excess"] = f["wins"] - f["expected"]
+    top = f.sort_values("excess", ascending=False).head(22)
+    if len(top):
+        sup = sql(f"SELECT edrpou, ANY_VALUE(bidder_name) AS supplier FROM {LB} WHERE edrpou IN "
+                  f"({', '.join(repr(x) for x in top['edrpou'])}) GROUP BY 1")
+        top = top.merge(sup, on="edrpou", how="left")
+        top["supplier"] = en_names(top["supplier"].astype(str))
+        top["row"] = top["who"].map(short).str[:58] + " → " + top["supplier"].map(short)
+        top = top.iloc[::-1]
+        fig = go.Figure()
+        for _, x in top.iterrows():
+            fig.add_trace(go.Scatter(x=[x["expected"], x["wins"]], y=[x["row"], x["row"]], mode="lines",
+                                     line=dict(color=LINE, width=4), showlegend=False, hoverinfo="skip"))
+        fig.add_trace(go.Scatter(x=top["expected"], y=top["row"], mode="markers", name=t("очікувано", "expected"),
+                                 marker=dict(size=11, color=MUTED, line=dict(color=SURF, width=2)),
+                                 hovertemplate="%{x:.1f}<extra></extra>"))
+        fig.add_trace(go.Scatter(x=top["wins"], y=top["row"], mode="markers", name=t("фактично", "actual"),
+                                 marker=dict(size=13, color=S2, line=dict(color=SURF, width=2)),
+                                 customdata=np.stack([top["ratio"], top["bids"]], axis=1),
+                                 hovertemplate="%{x} " + t("перемог", "wins") + " · %{customdata[0]:.1f}x · %{customdata[1]} "
+                                               + t("заявок", "bids") + "<extra></extra>"))
+        fig.update_xaxes(title=t("перемог", "wins"))
+        st.plotly_chart(fig_base(fig, 140 + 30 * len(top)).update_layout(legend=dict(orientation="h", y=1.04)),
+                        use_container_width=True)
+    a, b, c_ = st.columns(3)
+    kpi(a, "54.5%<small> vs 41.7%</small>", t("ДАСУ: пропозицію слід було відхилити", "DASU: bid should have been rejected"),
+        t("тендери обраного постачальника vs інші", "favoured supplier's tenders vs others"))
+    kpi(b, "17.7%<small> vs 12.5%</small>", t("постачальники «йдуть» за посадовцем", "suppliers follow the officer"),
+        t("той самий ПІБ і телефон, p = 3e-4", "same name and phone, p = 3e-4"))
+    kpi(c_, "43%", t("видно лише на рівні посадовця", "visible only at officer level"), t("70 з 161 шаблону", "70 of 161 patterns"))
+    with st.expander(t("Усі позначені зв'язки", "All flagged relationships")):
+        st.dataframe(f, use_container_width=True, hide_index=True)
+
+# ================================================================ 7 subcontracting
+with tabs[7]:
+    st.markdown(f"### {t('Куди йде робота після перемоги', 'Where the work goes after the win')}")
+    why(t("ОЕСР: «переможець передає роботу тим, хто програв» це класична ознака змови. Prozorro бачить лише заявлених субпідрядників; "
+          "фактичний субпідряд після договору не фіксується. Ось що видно вже зараз.",
+          "OECD: 'the winner subcontracts to the losers' is a classic collusion sign. Prozorro sees only declared subcontractors; "
+          "actual post-award subcontracting is not recorded. This is what is visible already."))
+    ed = sql(f"""WITH w AS (SELECT DISTINCT tid, lot_id, edrpou AS w, sub_details FROM {LB}
+                            WHERE winner = edrpou AND sub_details IS NOT NULL),
+                 e AS (SELECT w.tid, w.lot_id, w.w, f.value::STRING AS s FROM w,
+                              LATERAL FLATTEN(input => REGEXP_SUBSTR_ALL(w.sub_details, '[0-9]+')) f
+                       WHERE LENGTH(f.value::STRING) IN (8, 10) AND f.value::STRING <> w.w
+                         AND (f.value::STRING IN (SELECT edrpou FROM {ENT}) OR f.value::STRING IN (SELECT DISTINCT edrpou FROM {LB})))
+                 SELECT e.w, e.s, COUNT(DISTINCT e.tid || e.lot_id) AS lots,
+                        MAX(IFF(r.edrpou IS NOT NULL, 1, 0)) AS rival_same_lot
+                 FROM e LEFT JOIN {LB} r ON r.tid = e.tid AND r.lot_id = e.lot_id AND r.edrpou = e.s
+                 GROUP BY 1, 2""")
+    ed["lots"] = pd.to_numeric(ed["lots"])
+    mids = set(ed["w"]) & set(ed["s"])
+    chain = ed[ed["s"].isin(mids) | ed["w"].isin(mids)]
+    chain = chain.sort_values("lots", ascending=False).head(36)
+    allc = sorted(set(chain["w"]) | set(chain["s"]))
+    if allc:
+        nm = sql(f"SELECT edrpou, ANY_VALUE(bidder_name) AS n FROM {LB} WHERE edrpou IN ({', '.join(repr(x) for x in allc)}) GROUP BY 1")
+        nmd = dict(zip(nm["edrpou"], nm["n"]))
+        miss = [x for x in allc if x not in nmd]
+        if miss:
+            en = sql(f"SELECT edrpou, name FROM {ENT} WHERE edrpou IN ({', '.join(repr(x) for x in miss)})")
+            nmd.update(dict(zip(en["edrpou"], en["name"])))
+        if EN_DATA:
+            nmd = dict(zip(nmd, en_names(list(nmd.values()))))
+        lab = [short(nmd.get(x, x)) + ("" if ("ФОП" in str(nmd.get(x, "")) or "Sole trader" in str(nmd.get(x, "")))
+               else (t(" (ФОП)", " (sole trader)") if len(x) == 10 else "")) for x in allc]
+        idx = {x: i for i, x in enumerate(allc)}
+        sank = go.Figure(go.Sankey(
+            arrangement="snap",
+            node=dict(label=lab, pad=14, thickness=14, line=dict(color=SURF, width=1),
+                      color=[S3 if x in mids else (S2 if len(x) == 10 else S1) for x in allc]),
+            link=dict(source=[idx[x] for x in chain["w"]], target=[idx[x] for x in chain["s"]], value=chain["lots"],
+                      color=["rgba(208,59,59,.55)" if r_ else "rgba(57,135,229,.28)" for r_ in chain["rival_same_lot"]])))
+        st.markdown(f"#### {t('Ланцюги субпідряду: переможець → субпідрядник → далі', 'Subcontract chains: winner → subcontractor → onward')}")
+        st.plotly_chart(fig_base(sank, 620), use_container_width=True, config={"displayModeBar": False})
+        st.caption(t("Зелені вузли: посередники, які самі передають роботу далі. Червоні потоки: субпідрядник змагався на тому ж лоті.",
+                     "Green nodes: middle firms that pass work on again. Red flows: the subcontractor bid on the same lot."))
+    a, b, c_, d_ = st.columns(4)
+    kpi(a, f"{len(ed):,}", t("зв'язків «переможець → субпідрядник»", "winner → subcontractor links"))
+    kpi(b, f"{int((ed['s'].str.len() == 10).sum()):,}", t("субпідрядник ФОП", "subcontractor is a sole trader"))
+    kpi(c_, f"{len(mids):,}", t("посередників у ланцюгах", "middle firms in chains"))
+    kpi(d_, f"{int(pd.to_numeric(ed['rival_same_lot']).sum()):,}", t("названо конкурента з того ж лота", "named a rival from the same lot"))
+    st.markdown(f"""<div class="card" style="margin-top:14px; border-color:{UA_YELLOW};">
+    <b>{t('Малий бізнес бачить посередника першим.', 'Small firms see the middleman first.')}</b><br>
+    {t('Повідомити анонімно, вказавши ID тендера Prozorro:', 'Report anonymously, citing the Prozorro tender ID:')}
+    <a href="https://whistleblowers.nazk.gov.ua/" target="_blank">{t('Портал викривачів НАЗК', 'NAZK whistleblower portal')}</a> ·
+    <a href="https://amcu.gov.ua/" target="_blank">{t('АМКУ: звільнення від відповідальності', 'AMCU leniency programme')}</a>
+    </div>""", unsafe_allow_html=True)
