@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Stage 1 of the violation-relabelling pipeline: pull the DASU corpus out of Snowflake.
 
 Context. In October 2024 Ukraine's State Audit Service stopped attaching violation codes to its

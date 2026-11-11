@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Word version of the dashboard video script, deliverables/Dashboard_Video_Script.md.
 
 The markdown is the source; this only formats it for reading while recording: headings,

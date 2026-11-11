@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Join Prozorro suppliers to the EDR registry and test the registration-age signal."""
 
 import sys as _sys

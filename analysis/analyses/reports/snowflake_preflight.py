@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Snowflake connection preflight.
 
 Answers one question and nothing else: *can this machine authenticate, and as whom?*

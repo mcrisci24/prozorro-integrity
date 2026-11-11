@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Cluster the unlabelled post-2024 conclusions with k-means at k=10, the validated choice.
 
 WHAT THIS IS

@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Sole traders (ФОП) in Prozorro: who they are, who they are linked to, who subcontracts to whom.
 
 Raised after the 5 November work: the subcontract test matched rivals by an 8-digit company

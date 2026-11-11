@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """What is Ukraine actually convicting people of when it convicts them of corruption?
 
 This needs no join, which is the point. The name join to company ownership fails (see

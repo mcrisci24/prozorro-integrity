@@ -130,3 +130,7 @@ m.crisci24@ncf.edu
   for material that is nominally already public, and it is accurate.
 - Expect five working days. If nothing arrives, a follow-up citing the statutory deadline
   is normal practice in Ukraine and is not considered rude.
+
+---
+
+© 2026 Mark Crisci. All rights reserved. Proprietary and confidential: no part of this work, including its methods, may be copied, distributed, presented or used without written permission.

@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Are the shared owners one person, or two people who happen to share a name?
 
 This is the question that decides whether the 188 pairs are a finding or an artefact,

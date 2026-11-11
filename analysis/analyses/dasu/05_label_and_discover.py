@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Stage 5: label every uncoded post-break conclusion, and look for what the codes miss.
 
 Two parts, neither of which needs an external API.

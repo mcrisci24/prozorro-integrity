@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """What is in DOZORRO.VIOLATION_TRAINING_SET, and why is SILVER empty?
 
 Two questions raised by the warehouse inventory.

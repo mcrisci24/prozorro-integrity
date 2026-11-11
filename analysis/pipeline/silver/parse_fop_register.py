@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Match Prozorro's sole traders (ФОП) to the state register of sole traders, by full name.
 
 Prozorro identifies a sole trader by a 10-digit personal tax number (РНОКПП); the open EDR

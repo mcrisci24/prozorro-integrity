@@ -253,3 +253,7 @@ model produced the score.
 **Status: unexplained.** Two hypotheses tested and rejected. Next candidates: whether decile-1 firms
 concentrate in particular CPV divisions or buyers, and whether the activity score's lower tail is
 picking up firms whose procurement is incidental to a larger non-procurement business.
+
+---
+
+© 2026 Mark Crisci. All rights reserved. Proprietary and confidential: no part of this work, including its methods, may be copied, distributed, presented or used without written permission.

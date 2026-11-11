@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Do firms AMCU found guilty keep winning contracts inside their three-year exclusion window?
 
 Article 17 of the public procurement law makes an AMCU finding of anti-competitive concerted

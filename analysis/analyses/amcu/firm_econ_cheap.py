@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """R9, the economic outcome, restricted to single-lot tenders so it fits an X-Small warehouse.
 
 The paper ranks firms but never shows the ranking has a price consequence. The direct test is

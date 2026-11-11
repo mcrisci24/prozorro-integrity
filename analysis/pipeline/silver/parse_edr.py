@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """BRONZE -> SILVER: one row per company out of the EDR dump.
 
 Sister script to parse_owners.py. Same input file, same streaming approach, but this

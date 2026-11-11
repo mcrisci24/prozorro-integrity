@@ -176,3 +176,7 @@ account for 62,385 lot-bids. Use `identifier.scheme`.
 
 **`--seed` is the first thing to change** on anything involving clustering. If a result
 moves when you change the seed, it was not a result.
+
+---
+
+© 2026 Mark Crisci. All rights reserved. Proprietary and confidential: no part of this work, including its methods, may be copied, distributed, presented or used without written permission.

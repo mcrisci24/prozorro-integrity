@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Can 2019-2022 bidding behaviour predict who AMCU sanctions in 2023-2026?
 
 This is the forecasting model the project set out to build, and the data supports a

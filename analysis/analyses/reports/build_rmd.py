@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Generate knittable .Rmd files from the markdown write-ups, with Cyrillic intact.
 
 Why this exists. The write-ups were being copied into RStudio by hand, and the copy was

@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Stage 8: run the LLM steps with no API key, using the assistant in this session as the model.
 
 Why this exists. Stage 3 needs a hosted model and both hosted routes are shut: the

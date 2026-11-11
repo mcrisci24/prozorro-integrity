@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """R9: does the ranking have a price consequence? Decile analysis of the single-lot extract.
 
 Consumes `firm_econ_single_lot.csv` from `firm_econ_cheap.py` and joins it to the committed v3.4

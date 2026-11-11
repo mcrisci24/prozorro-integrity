@@ -160,3 +160,7 @@ or no NN is factually wrong, and the rule should be read as "do not add more," n
 3. Does `platinum_pipeline_v2.ipynb` (public repo) use the same splits as `run_pipeline.py`? Still
    unanswered and still determines the blast radius of the pooled train/test overlap.
 4. Is `SILVER` missing from the grant on purpose?
+
+---
+
+© 2026 Mark Crisci. All rights reserved. Proprietary and confidential: no part of this work, including its methods, may be copied, distributed, presented or used without written permission.

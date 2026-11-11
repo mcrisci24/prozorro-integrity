@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Stage 2: redact personal data, then ground the codebook in the corpus rather than in guesses.
 
 Two jobs, both prerequisites for sending anything to an external model.

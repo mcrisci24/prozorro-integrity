@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """INGEST -> BRONZE: download the full text of every relevant criminal verdict.
 
 The yearly court archives (fetch_court.py) hold metadata only: case number, court,

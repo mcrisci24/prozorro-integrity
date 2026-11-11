@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Why does the pipeline throw away a third of its own label rows?
 
 `papers/cartel-screening/results/metrics.json` -> `labels_amcu` records, without comment in the

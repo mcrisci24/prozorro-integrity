@@ -223,3 +223,7 @@ with outcomes in §3.
   Windows, so a straight local re-run will not work without either WSL, a cloud VM, or a rebuilt
   environment.
 - **Annotation** needs a Ukrainian reader and an agreed rubric.
+
+---
+
+© 2026 Mark Crisci. All rights reserved. Proprietary and confidential: no part of this work, including its methods, may be copied, distributed, presented or used without written permission.

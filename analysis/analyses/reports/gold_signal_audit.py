@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Which of GOLD's 83 signal columns are actually populated? Twelve are not.
 
 C8 inventoried GOLD by reading its column names and concluded that a lot of work in

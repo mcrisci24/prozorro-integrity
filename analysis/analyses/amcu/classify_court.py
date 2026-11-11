@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Classify the court outcome recorded against each AMCU decision.
 
 The register stores the court result as free Ukrainian text. The question that matters for

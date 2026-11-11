@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Name the people convicted in the court verdicts, from the NAZK register, by case number.
 
 The court register redacts personal names by law. NAZK's register of people who committed

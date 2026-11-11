@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Fetch the reasoned AMCU bid-rigging decisions, which are the only source of real types.
 
 WHY THIS EXISTS

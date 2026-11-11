@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """BRONZE -> SILVER: read every criminal verdict and pull out the non-personal facts.
 
 Input: the verdict texts from fetch_court_texts.py, already redacted by the state.

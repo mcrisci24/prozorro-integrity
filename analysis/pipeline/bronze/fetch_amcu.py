@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """INGEST -> BRONZE: download every weekly snapshot of the AMCU bid-rigging register.
 
 WHY THIS SCRIPT HAS TO EXIST AT ALL, which is the interesting part.

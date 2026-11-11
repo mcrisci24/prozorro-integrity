@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """How spread out is each buyer's business: the professor's distribution, 5 November meeting.
 
 The professor's picture: take a buyer's contracts and ask how many different companies

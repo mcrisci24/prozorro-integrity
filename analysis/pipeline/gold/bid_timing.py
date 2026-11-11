@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Do co-bidding pairs submit their bids together? Timing is the one signal size cannot fake.
 
 Every behavioural feature in the model so far turned out to be either a size proxy or

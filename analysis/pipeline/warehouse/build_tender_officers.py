@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Build MC_TENDER_OFFICERS in PROZORRO.DEV: the contact person who ran each tender.
 
 Every Prozorro tender publishes the buyer's contact point, usually the authorized

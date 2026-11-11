@@ -143,3 +143,7 @@ Result 1 is the strongest available substitute.
 Ask Matt for the `build` stage output, `firm_features_2018-12-31.parquet` through
 `firm_features_2023-12-31.parquet`, or just the F1 pair, and the leave-one-office-out retrain
 becomes a few hours of work using the eight offices above as folds. Nothing else is missing.
+
+---
+
+© 2026 Mark Crisci. All rights reserved. Proprietary and confidential: no part of this work, including its methods, may be copied, distributed, presented or used without written permission.

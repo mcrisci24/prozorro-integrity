@@ -521,3 +521,7 @@ afresh in 2023-26 data).
   KMU 2010 transliteration (analysis/dashboard/en_names.py, Latin look-alike letters fixed); organisations and DASU text:
   SNOWFLAKE.CORTEX.TRANSLATE('uk','en') in-warehouse, cached in data/gold/translation_cache.csv; one-word brands
   transliterated; regions fixed table. Verified in browser: no errors; officers, firms, regions, conclusion text in English.
+
+---
+
+© 2026 Mark Crisci. All rights reserved. Proprietary and confidential: no part of this work, including its methods, may be copied, distributed, presented or used without written permission.

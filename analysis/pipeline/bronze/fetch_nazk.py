@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Download the NAZK register of adjudicated corruption offences from data.gov.ua.
 
 Єдиний державний реєстр осіб, які вчинили корупційні або пов'язані з корупцією

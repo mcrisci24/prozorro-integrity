@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Which buyers favour which suppliers, and which buyers award most to the 188 pairs.
 
 From the 5 November meeting. The professor's idea was to look for a contracting officer

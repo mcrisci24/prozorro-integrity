@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Do firms that cartel-screening scores highly actually share owners?
 
 Test: within each score decile of the scored firm population, how dense are

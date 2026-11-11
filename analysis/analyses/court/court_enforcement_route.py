@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Does Ukraine ever prosecute bid rigging as a crime? Counted from the court register.
 
 This closes a question the project kept answering by absence. We have no criminal label

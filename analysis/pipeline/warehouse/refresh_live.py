@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Keep the bid, contact, officer and owner tables current from Prozorro's public feed.
 
 Why it runs here and not as a Snowflake task. BRONZE_RAW_TENDERS was last loaded on

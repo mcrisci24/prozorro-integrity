@@ -103,3 +103,7 @@ with an adjudicated outcome rather than trying to forecast it.
 py -3.12 analysis/run.py bid_timing          # [SF], 1,768s, rebuilds the pair file
 py -3.12 analysis/model/size_matched_test.py # local, includes the timing features
 ```
+
+---
+
+© 2026 Mark Crisci. All rights reserved. Proprietary and confidential: no part of this work, including its methods, may be copied, distributed, presented or used without written permission.

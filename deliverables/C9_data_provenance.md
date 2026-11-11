@@ -243,3 +243,7 @@ not impossible, and this register cannot distinguish two people with the same tr
 Any name that leaves this project for a referral needs a second identifier, from the
 EDR entity file (shared address, registration office) or from the Prozorro filing itself.
 That verification has not been done and is the gate before any name is used externally.
+
+---
+
+© 2026 Mark Crisci. All rights reserved. Proprietary and confidential: no part of this work, including its methods, may be copied, distributed, presented or used without written permission.

@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Word write-up: the professor's questions from meeting 1, answered or scoped.
 
 Numbers come from data/edr/registry_existence_test.py, docs/cartel/C2 and C4, and the AMCU

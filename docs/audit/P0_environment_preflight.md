@@ -165,3 +165,7 @@ Also independent of both: the manuscript arithmetic in P1 (Table 3 accuracy inco
 20-vs-25 mechanism count, the Figure 7 population, the Table 7 denominator). Those are checkable
 from the PDF in `docs/reference/` right now, with no repository and no warehouse. This is the least
 blocked work in the project and session 1 wrongly queued it behind everything else.
+
+---
+
+© 2026 Mark Crisci. All rights reserved. Proprietary and confidential: no part of this work, including its methods, may be copied, distributed, presented or used without written permission.

@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Short version of the results document, for reading rather than referencing.
 
 The full write-up is sixteen sections because every figure carries its caveat and its

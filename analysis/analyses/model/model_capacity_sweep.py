@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Would a bigger model help? Tested across six learners rather than argued about.
 
 The question came up as "what about a neural network, or XGBoost, or gradient

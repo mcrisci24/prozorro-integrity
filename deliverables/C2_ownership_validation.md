@@ -207,3 +207,7 @@ auditable, but the subset cap they use is the defect Result 3 identifies.
 2. Per-office performance and leave-one-office-out, using the 45 normalised AMCU offices (R7).
 3. Decompose the ownership signal: founders versus beneficial owners versus directors.
 4. Chase decile 1 by CPV division and buyer concentration.
+
+---
+
+© 2026 Mark Crisci. All rights reserved. Proprietary and confidential: no part of this work, including its methods, may be copied, distributed, presented or used without written permission.

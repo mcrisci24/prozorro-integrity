@@ -102,3 +102,7 @@ Name matching to the sole-trader register is ambiguous for common names, hence t
 rule. A shared phone can be a shared accountant with five or fewer clients; the AMCU contrast
 says most links are not that. Masked martial-law tenders are excluded. The csv carries codes,
 including personal tax numbers as Prozorro publishes them, not names.
+
+---
+
+© 2026 Mark Crisci. All rights reserved. Proprietary and confidential: no part of this work, including its methods, may be copied, distributed, presented or used without written permission.

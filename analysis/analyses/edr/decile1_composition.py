@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """The decile-1 anomaly: is it coordination, or just firms with a lot of owners each?
 
 `docs/cartel/C2_ownership_validation.md` reports shared-owner pair density per 1,000 firms by

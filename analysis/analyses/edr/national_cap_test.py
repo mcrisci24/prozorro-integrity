@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Fix the collision, then check whether the ownership result survives the fix.
 
 `decile1_collisions.py` found that the parties generating decile-1 pairs are names attached to a

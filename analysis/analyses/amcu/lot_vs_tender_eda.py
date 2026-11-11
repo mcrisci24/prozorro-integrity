@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Does counting LOTS instead of TENDERS change the result? Exploratory analysis.
 
 The worry: cobid_rings counts a pair once it has met on 3+ lots. A big tender can be

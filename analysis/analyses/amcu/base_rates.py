@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """How much of Ukrainian public procurement is actually adjudicated as anything?
 
 Two questions from the meeting, which are the same question asked from both ends.

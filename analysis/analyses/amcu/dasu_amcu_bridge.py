@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Join the two registers: when a buyer is found at fault, who was bidding?
 
 The two registers measure different things about different parties. DASU finds that a

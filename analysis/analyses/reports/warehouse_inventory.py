@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """What is actually in the Prozorro warehouse, and how big is each piece.
 
 Written because "Matt's data" gets used as if it were one thing. It is not: it is a

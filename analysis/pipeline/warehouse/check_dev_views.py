@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Do the Snowflake views and the local pipeline give the same answers?
 
 There are now two ways to get the joined data: the SQL views in PROZORRO.DEV, and the

@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Referee R7: is the model learning collusion, or learning one regulator's house style?
 
 AMCU is 45 separate offices - a central committee plus regional departments - and they do not

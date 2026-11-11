@@ -212,3 +212,7 @@ py -3.12 analysis/run.py nazk_join         # Part 1, needs edr_owners.csv
 
 `nazk_join.py` needs the EDR owner register, so run `fetch_edr` and the two parse
 scripts first. `nazk_offences.py` needs neither and runs on a fresh clone.
+
+---
+
+© 2026 Mark Crisci. All rights reserved. Proprietary and confidential: no part of this work, including its methods, may be copied, distributed, presented or used without written permission.

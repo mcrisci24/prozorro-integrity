@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Render the cartel-screening work summary as a Word document, in Mark's voice.
 
 Source of the numbers: docs/cartel/C1-C4 and FINDINGS_SUMMARY.md. This script only formats;

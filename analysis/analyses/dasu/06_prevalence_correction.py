@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Stage 6: correct the recovered distribution for the model's own error before believing it.
 
 Stage 5 reported the share of post-break conclusions carrying each recovered code, and compared

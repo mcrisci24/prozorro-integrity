@@ -681,3 +681,7 @@ rows instead of 6,853.
 This also rules out a hypothesis §12a left open. It is *not* the explanation for Matt's
 `decision_date_min: 2018-01-08`, because `format="mixed"` parses ISO strings correctly regardless
 of `dayfirst`, and his parser already passes it. That discrepancy remains unexplained.
+
+---
+
+© 2026 Mark Crisci. All rights reserved. Proprietary and confidential: no part of this work, including its methods, may be copied, distributed, presented or used without written permission.

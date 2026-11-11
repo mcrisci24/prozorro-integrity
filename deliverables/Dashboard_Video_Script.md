@@ -12,6 +12,8 @@ Mark Crisci · recorded walkthrough of `analysis/dashboard/app.py` · numbers as
 6. The video shows real names of companies, procurement officers and convicted people. That is allowed under the project rules, but if the video will go beyond the team, blur the name columns in editing.
 7. Scene 7 (Registers) records a test entry in the referral log. Afterwards, delete the row that says `TEST` from `data/gold/referral_log.csv`.
 
+8. Open and close the video with a title card: "© 2026 Mark Crisci. All rights reserved. Confidential: not for redistribution." Keep the dashboard's copyright footer visible in at least one shot.
+
 How to read this script: lines in *[square brackets and italics]* are what you do on screen. Everything else is what you say, word for word. Approximate times are in each heading. Total: about 20 to 25 minutes.
 
 ---
@@ -404,3 +406,7 @@ Thank you for watching. If you have questions about any number in this video, ev
 
 - Delete the `TEST` row from `data/gold/referral_log.csv`.
 - If the video will be shared outside the team, blur people's names in the review queue, the Favouritism chart and the Registers web.
+
+---
+
+© 2026 Mark Crisci. All rights reserved. Proprietary and confidential: no part of this work, including its methods, may be copied, distributed, presented or used without written permission.

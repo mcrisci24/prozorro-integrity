@@ -221,3 +221,7 @@ remaining copy of the text, and it raises the stakes on preserving that bucket b
    set as the tree model.
 6. Make missing columns fatal; record `n_declared` and `n_used`.
 7. Define label maturity; truncate test windows to mature outcomes.
+
+---
+
+© 2026 Mark Crisci. All rights reserved. Proprietary and confidential: no part of this work, including its methods, may be copied, distributed, presented or used without written permission.

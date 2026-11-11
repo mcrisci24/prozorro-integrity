@@ -662,3 +662,7 @@ rather than inferred: even in the register explicitly built for corruption offen
 under a third is criminal, and almost none of it touches procurement. This project
 still holds **no criminal corruption label** that can be attached to a firm or a
 tender, and NAZK does not supply one.
+
+---
+
+© 2026 Mark Crisci. All rights reserved. Proprietary and confidential: no part of this work, including its methods, may be copied, distributed, presented or used without written permission.

@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Stage 7: pull the names OUT of the findings and link them to the ownership register.
 
 This supersedes the role redaction played in the earlier stages, and the reasoning is worth

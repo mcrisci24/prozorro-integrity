@@ -189,3 +189,7 @@ Features a size model cannot see:
   value, then ask whether behaviour separates them within strata
 
 Not a bigger model on the same 27 columns.
+
+---
+
+© 2026 Mark Crisci. All rights reserved. Proprietary and confidential: no part of this work, including its methods, may be copied, distributed, presented or used without written permission.

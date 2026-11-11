@@ -60,3 +60,7 @@ into `PROZORRO.DEV.MC_FEED_TENDERS`, refreshes `MC_LOT_BIDS_LIVE`, `MC_BID_CONTA
 reloads owners monthly into `MC_V_EDR_OWNERS_LATEST`. Tested 2026-11-07: 439 tenders loaded
 and refreshed, status ok. Scheduling it (Windows Task Scheduler, 03:00 daily) needs Mark to
 run the registration command; Claude was not permitted to create a persistent task.
+
+---
+
+© 2026 Mark Crisci. All rights reserved. Proprietary and confidential: no part of this work, including its methods, may be copied, distributed, presented or used without written permission.

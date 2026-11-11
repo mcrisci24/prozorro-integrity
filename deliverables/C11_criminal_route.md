@@ -189,3 +189,7 @@ py -3.12 analysis/run.py court_enforcement_route --year 2022
 ```
 
 Needs `striprtf` for the text sampling. The archives are gitignored at 238 MB each.
+
+---
+
+© 2026 Mark Crisci. All rights reserved. Proprietary and confidential: no part of this work, including its methods, may be copied, distributed, presented or used without written permission.

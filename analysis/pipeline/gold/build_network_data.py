@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Build the company-to-owner bipartite graph, with enforcement history attached.
 
 This is the data layer behind network.html. The shape is the same as a compound-to-microbe

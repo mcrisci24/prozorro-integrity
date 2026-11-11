@@ -75,12 +75,14 @@ accountants'.
 
 - Winner names a sole-trader rival from the same lot: **4 lots** (by code 2, by full name 4,
   by surname and initials 0).
-- Every 8- or 10-digit code in every winning declaration, as a who-names-whom network: 6,549
-  lot mentions, 2,409 distinct winner-to-named pairs. 410 name a sole trader; 1,457 name a
-  party that is itself a Prozorro bidder (136 sole traders); 15 name a party that bid on the
-  same lot.
-- **Chains** (W names S, and S names T on its own wins): 492, through 147 middle firms; 39 end
-  in a sole trader. **Reciprocal** (W names S and S names W): 11 pairs.
+- Every code in every winning declaration that belongs to a real party (in the company
+  register or a Prozorro bidder; corrected 2026-11-07, the first count also took 8-digit CPV
+  product codes such as 45230000 for companies): 4,677 lot mentions, 1,700 distinct
+  winner-to-named pairs. 136 name a sole trader; 1,457 name a party that is itself a
+  Prozorro bidder; 15 name a party that bid on the same lot.
+- **Chains** (W names S, and S names T on its own wins): 436, through 133 middle firms; 17 end
+  in a sole trader. **Reciprocal** (W names S and S names W): 11 pairs. (First pass, before
+  the correction: 2,409 pairs, 410 sole traders, 492 chains; `contradicted`.)
 - As declared, subcontracting to a sole trader who lost the same lot is close to absent.
   Post-award subcontracting remains `unavailable`.
 
@@ -100,3 +102,7 @@ Name matching to the sole-trader register is ambiguous for common names, hence t
 rule. A shared phone can be a shared accountant with five or fewer clients; the AMCU contrast
 says most links are not that. Masked martial-law tenders are excluded. The csv carries codes,
 including personal tax numbers as Prozorro publishes them, not names.
+
+---
+
+© 2026 Mark Crisci. All rights reserved. Proprietary and confidential: no part of this work, including its methods, may be copied, distributed, presented or used without written permission.

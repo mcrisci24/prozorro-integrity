@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Identify Ukrainian firms with a foreign owner, tightly enough to put in a visual.
 
 The first pass at this matched any owner name containing Latin letters or a foreign legal

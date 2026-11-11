@@ -180,3 +180,7 @@ Masked tenders are excluded and cannot be seen. A favoured relationship can be l
 tender dates, and same-day tenders can leak slightly. The subcontract match on names
 excludes cases where the rival's name is part of the winner's own name; the 15 code matches
 are the certain ones.
+
+---
+
+© 2026 Mark Crisci. All rights reserved. Proprietary and confidential: no part of this work, including its methods, may be copied, distributed, presented or used without written permission.

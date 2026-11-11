@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """R8: the DASU check measures who gets monitored, not who violates. Now with a number.
 
 The paper's referee judged its only independent validation - DASU audit monitorings by score

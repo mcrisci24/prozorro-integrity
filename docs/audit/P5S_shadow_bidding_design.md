@@ -157,3 +157,7 @@ from the start, or the method will systematically flag foreign suppliers as shel
 3. **Verify `SILVER_BIDS` grain and identifier schemes** before any graph is built on it. A
    one-row-per-lot table treated as one-row-per-tender will manufacture co-bidding edges that do
    not exist.
+
+---
+
+© 2026 Mark Crisci. All rights reserved. Proprietary and confidential: no part of this work, including its methods, may be copied, distributed, presented or used without written permission.

@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Adjudicate the 287 on an X-Small warehouse: the same screen, pruned to fit.
 
 `exact_screen_query.py` replicates the pipeline's screen faithfully - flattening `d:lots` and

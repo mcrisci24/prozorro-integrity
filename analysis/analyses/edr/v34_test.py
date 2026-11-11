@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """v3.4 re-run, plus the test that distinguishes holding groups from pairwise ties."""
 
 import sys as _sys

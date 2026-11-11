@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Download the EDR company register from data.gov.ua. This is what unblocks the join.
 
 The ownership half of this project's headline result rests on two files that are far

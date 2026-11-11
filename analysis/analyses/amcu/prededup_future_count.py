@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Count future-dated rows BEFORE deduplication, so the 3,198 figure has a denominator.
 
 `labels_amcu` in the shipped run reports `rows_dropped_future_dated = 3198` next to

@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Load the registers and pair tables into PROZORRO.DEV so the whole team queries one copy.
 
 Until now the three-way join only existed on whoever had last run the pipeline. Prozorro

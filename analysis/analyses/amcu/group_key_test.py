@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """R2, re-examined against the code that actually shipped - and a correction.
 
 An earlier write-up (`docs/cartel/C1_register_rebuild.md` section 3) quantified R2 as a loose

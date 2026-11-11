@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Two of the professor's shadow-bidding questions that need the warehouse.
 
 From the 2026-09 meeting transcript, on shadow bidding:

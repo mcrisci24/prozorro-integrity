@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """English versions of the Ukrainian data the dashboard shows.
 
 Three kinds of text, three methods:

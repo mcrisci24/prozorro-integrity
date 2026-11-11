@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """One-page summary of the findings and recommendations, written for Roman.
 
 Roman is a lawyer, not a data person, and English is his second language. So this page

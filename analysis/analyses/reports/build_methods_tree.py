@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Render the whole project as one interactive decision tree.
 
 Every source, every method, every result, and the reason each step was taken. The point

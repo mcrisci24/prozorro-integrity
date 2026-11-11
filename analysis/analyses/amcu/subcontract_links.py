@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Does the winner name a losing bidder as its subcontractor?
 
 From the 5 November meeting: Peter's point that big firms win and then hand the work to

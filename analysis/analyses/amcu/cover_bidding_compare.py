@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Are commonly-owned pairs staging the bidding, or does everyone look like this?
 
 `cover_bidding.py` returned the per-lot win split for all 150,994 recurring pairs. The

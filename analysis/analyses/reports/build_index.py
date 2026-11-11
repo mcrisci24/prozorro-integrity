@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Build deliverables/index.html: the one page that links to everything readable.
 
 Mark's complaint was fair. Outputs had accumulated in three folders: visuals next to
@@ -157,6 +158,7 @@ PAGE = """<!doctype html>
 <p class="when">Built {when}</p>
 {body}
 <footer>
+  <p><b>© 2026 Mark Crisci. All rights reserved. Proprietary and confidential: no part of this work, including its methods, may be copied, distributed, presented or used without written permission.</b></p>
   <p>Analysis code is in <code>analysis/</code>. List it with
      <code>py -3.12 analysis/run.py</code> and run any step by name.
      Result CSVs stay next to their inputs under <code>data/</code>.</p>

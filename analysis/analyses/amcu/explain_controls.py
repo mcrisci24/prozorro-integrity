@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Draw what Control A and Control B actually are, with the real numbers.
 
 The 24x claim is "co-bidding pairs share an owner more often than they should". Every

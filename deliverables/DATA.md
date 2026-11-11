@@ -217,3 +217,7 @@ py -3.12 analysis/run.py --check
 
 It prints every data directory, whether it exists, and how many files it holds, then
 names any key input that is missing.
+
+---
+
+© 2026 Mark Crisci. All rights reserved. Proprietary and confidential: no part of this work, including its methods, may be copied, distributed, presented or used without written permission.

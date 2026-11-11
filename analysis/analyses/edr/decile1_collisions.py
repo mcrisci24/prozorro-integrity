@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Decile-1 anomaly, fourth hypothesis: are the shared owners real, or name collisions?
 
 Rejected so far:

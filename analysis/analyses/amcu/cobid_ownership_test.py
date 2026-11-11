@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Q7: do firms that repeatedly bid on the same lots share owners more than chance?
 
 The warehouse half is done: `cobid_rings.csv` holds every pair of in-scope firms that

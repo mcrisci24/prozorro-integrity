@@ -411,3 +411,7 @@ itself is shaped by who gets investigated.
   estimable (§2).
 - The category structure is soft (§4).
 - The forecasting model predicts enforcement, not conduct (§7).
+
+---
+
+© 2026 Mark Crisci. All rights reserved. Proprietary and confidential: no part of this work, including its methods, may be copied, distributed, presented or used without written permission.

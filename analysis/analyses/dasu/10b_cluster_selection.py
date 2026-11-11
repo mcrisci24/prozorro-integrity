@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Choose k honestly from the validation grid, excluding degenerate solutions.
 
 `10_cluster_validation.py` printed a verdict that picked k=4 because its split-half

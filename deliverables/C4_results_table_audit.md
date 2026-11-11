@@ -457,3 +457,7 @@ Two things follow.
 - **Medians per firm, then medians across firms.** A firm with three bids counts as much as one
   with three hundred. Value-weighting would be a different and also defensible statistic, and is
   not computed here.
+
+---
+
+© 2026 Mark Crisci. All rights reserved. Proprietary and confidential: no part of this work, including its methods, may be copied, distributed, presented or used without written permission.

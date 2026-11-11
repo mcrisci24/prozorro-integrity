@@ -159,3 +159,7 @@ Worth its own test in P2.
 - `platinum-v3` has peacetime test N=8,544 in its `peacetime/test` row but N=10,042 in its
   `pooled/test_peacetime` row — two different peacetime denominators inside one run. Same class of
   problem as Table 7.
+
+---
+
+© 2026 Mark Crisci. All rights reserved. Proprietary and confidential: no part of this work, including its methods, may be copied, distributed, presented or used without written permission.

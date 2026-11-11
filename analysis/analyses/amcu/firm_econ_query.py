@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Two open questions in one warehouse scan: the decile-1 anomaly, and R9's economic outcome.
 
 **Decile-1 anomaly** (`docs/cartel/C2_ownership_validation.md`, "what this does not establish").

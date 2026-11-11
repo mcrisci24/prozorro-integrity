@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Internal-consistency audit of the paper's own results tables.
 
 The predecessor paper's Table 3 did not cohere with itself - prevalence, precision, recall and

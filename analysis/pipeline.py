@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """The whole thing, start to finish, in the order it has to happen.
 
 There are 87 scripts in this project and most of them are side investigations. This is

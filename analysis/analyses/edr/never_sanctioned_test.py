@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Does the ownership enrichment survive among firms AMCU never sanctioned?
 
 The paper's own referee calls the enforcement-selection threat untested (R7) and judges its

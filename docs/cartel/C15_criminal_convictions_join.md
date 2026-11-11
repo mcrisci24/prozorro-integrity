@@ -56,3 +56,7 @@ Limits: the link is always to a company, never to a person. Individuals are reda
 conviction" can mean the firm was the vehicle, the counterparty, or only mentioned. The
 name match uses nationally unique quoted names only, and the code-only column is the
 conservative version.
+
+---
+
+© 2026 Mark Crisci. All rights reserved. Proprietary and confidential: no part of this work, including its methods, may be copied, distributed, presented or used without written permission.

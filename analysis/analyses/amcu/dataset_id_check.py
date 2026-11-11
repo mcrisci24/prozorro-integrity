@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Which data.gov.ua dataset is the AMCU register, and does it explain the early-2018 gap?
 
 `C1_register_rebuild.md` section 2 records a gap running against the rebuild: the paper's label

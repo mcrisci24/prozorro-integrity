@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Fill the two HTML templates with their data and write them to deliverables/.
 
 There was no script for this: the templates were being filled by an ad-hoc one-liner,

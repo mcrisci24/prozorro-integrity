@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """One place that knows where everything lives, organised in medallion layers.
 
     from lib.paths import BRONZE, SILVER, GOLD

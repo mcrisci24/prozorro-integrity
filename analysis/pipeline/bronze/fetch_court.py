@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Download the Unified State Register of Court Decisions, one year per archive.
 
 Єдиний державний реєстр судових рішень, published on data.gov.ua as one ZIP per year,

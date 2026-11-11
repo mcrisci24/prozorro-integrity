@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Two AMCU snapshots were published after the rebuild. Measure the delta without disturbing it.
 
 The rebuild in `C1_register_rebuild.md` is complete as of 2026-09-28, 265 of 265 snapshots. The

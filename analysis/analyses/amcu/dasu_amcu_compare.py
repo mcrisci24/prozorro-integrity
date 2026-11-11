@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Join the registers: when a buyer is found at fault, was a known colluder bidding?
 
 `dasu_amcu_bridge.py` returned the bidder list and winner for all 3,032,849 tenders with

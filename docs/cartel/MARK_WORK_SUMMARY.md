@@ -334,3 +334,7 @@ retested, and because two of them were my own measurement bugs rather than the p
 
 Nothing. R9 landed on 2026-10-13 and is written up above. Everything still outstanding needs
 either Matt's files or Anna's reading.
+
+---
+
+© 2026 Mark Crisci. All rights reserved. Proprietary and confidential: no part of this work, including its methods, may be copied, distributed, presented or used without written permission.

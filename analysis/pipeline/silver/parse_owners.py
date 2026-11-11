@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """BRONZE -> SILVER: pull every owner, director and signatory out of the EDR dump.
 
 This is the script that makes the whole ownership half of the project possible, so it

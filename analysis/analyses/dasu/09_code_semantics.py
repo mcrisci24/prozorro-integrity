@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """What do the violation codes actually mean, and is any of it corruption?
 
 The professor asked two questions that turn out to be the same question. Take three codes

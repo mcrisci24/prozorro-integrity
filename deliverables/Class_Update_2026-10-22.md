@@ -92,3 +92,7 @@ adjudicated). No single person on the team held all three until this week.
 - `SIGNAL_SUPPLIER_DOCUMENT_METADATA_OVERLAP` sits unused in the warehouse and is the
   best signal for collusion that a registered-ownership screen cannot see
 - AMCU records request drafted, not sent
+
+---
+
+© 2026 Mark Crisci. All rights reserved. Proprietary and confidential: no part of this work, including its methods, may be copied, distributed, presented or used without written permission.

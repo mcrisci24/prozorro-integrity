@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Why is decile 1 elevated? Test the dormant-firm / holding-structure hypothesis."""
 
 import sys as _sys

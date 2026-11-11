@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Shared-ownership enrichment by score decile, across cartel-screening model variants.
 
 M2_identity uses contact points and addresses, so ownership overlap there is partly

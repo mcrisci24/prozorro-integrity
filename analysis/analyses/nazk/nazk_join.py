@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Join the NAZK corruption-offence register to company owners. Name-only, so controlled.
 
 The question this answers is the one that has been open since the first meeting: do any

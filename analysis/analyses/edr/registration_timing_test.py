@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Q5, in full: is registering shortly before bidding a red flag?
 
 The professor's question, from the meeting:

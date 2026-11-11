@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Data for the pair view: one row per recurring co-bidding pair that shares an owner.
 
 Lines were the wrong encoding for this. A pair is a relationship between exactly two

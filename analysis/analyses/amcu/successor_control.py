@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Is the successor-company count actually high? The same owners, before and after.
 
 `enforcement_status.py` finds 556 sanctioned firms whose owners registered 802 new

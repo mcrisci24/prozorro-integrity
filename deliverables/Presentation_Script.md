@@ -405,3 +405,7 @@ Because the same method also showed us four results that did **not** work, and w
 2. "If we were only finding bad companies, one guilty company would also be common. It is not. Only both."
 3. "Fourteen years, 110 million court documents, zero criminal convictions for bid rigging."
 4. "The auditors stopped labelling their reports. We trained a computer to read them and add the labels back. An AI chatbot was not better."
+
+---
+
+© 2026 Mark Crisci. All rights reserved. Proprietary and confidential: no part of this work, including its methods, may be copied, distributed, presented or used without written permission.

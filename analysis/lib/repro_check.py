@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Can someone who clones the repo actually re-run this? Answer per script, from disk.
 
 Written because "I pushed the code and some of the data" is not an answer to "can my

@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """One entry point for every analysis in this project.
 
     py -3.12 analysis/run.py                       list everything

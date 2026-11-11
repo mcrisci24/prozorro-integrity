@@ -192,3 +192,7 @@ box for what was done and why.
 
 Everything is pushed to `mark/audit` on the GitHub repo. Clone, then
 `py -3.12 analysis/run.py --check` tells you what is missing and how to get it.
+
+---
+
+© 2026 Mark Crisci. All rights reserved. Proprietary and confidential: no part of this work, including its methods, may be copied, distributed, presented or used without written permission.

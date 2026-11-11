@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """The headline claim, across every year on disk: is bid rigging ever a crime here?
 
 C11 established on 2021 and 2022 that Ukraine's courts heard 2,495 procurement and

@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Is the SILVER layer missing, or is its job already being done in GOLD?
 
 A medallion warehouse normally goes raw -> cleaned and conformed -> business-level. The

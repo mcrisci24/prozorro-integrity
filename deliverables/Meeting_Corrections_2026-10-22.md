@@ -164,3 +164,7 @@ including `FLAG_BIDDER_SANCTIONED_BY_AMCU` and `SIGNAL_SUPPLIER_DOCUMENT_METADAT
 I had previously told the group that the first of those meant Matt already had AMCU data
 in Snowflake. He does not. **There is no AMCU data in the warehouse at all**, which makes
 the locally rebuilt register the only copy in the project.
+
+---
+
+© 2026 Mark Crisci. All rights reserved. Proprietary and confidential: no part of this work, including its methods, may be copied, distributed, presented or used without written permission.

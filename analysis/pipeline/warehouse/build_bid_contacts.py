@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Build MC_BID_CONTACTS in PROZORRO.DEV: each bidder's phone, email, address and contact person.
 
 Why. Sole traders (ФОП) bid under a 10-digit personal tax number, so no company register

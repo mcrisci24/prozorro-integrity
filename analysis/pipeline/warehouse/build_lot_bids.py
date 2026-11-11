@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Build MC_LOT_BIDS in PROZORRO.DEV: one row per bid on every lot, with the buyer attached.
 
 Every question from the 5 November meeting needs the same thing: who bought, who bid, who

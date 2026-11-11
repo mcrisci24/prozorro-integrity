@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """For each co-bidding pair: how many lots, and how many DIFFERENT tenders, did they meet on?
 
 Why this exists. cobid_rings.csv counts a pair once it has met on 3+ LOTS. But a big

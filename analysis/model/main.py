@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 # This is a sample Python script.
 
 # Press Shift+F10 to execute it or replace it with your code.

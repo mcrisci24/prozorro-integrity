@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Is the LR odds-ratio table interpretable? Three tests say no.
 
 `T9_lr_odds_ratios_F1.csv` and `_F2.csv` report 113 features each with a coefficient, a

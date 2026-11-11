@@ -604,3 +604,7 @@ the figure to quote for the pipeline.
 did that the baseline cannot are naming the 14 inductive categories, tying each to its
 statute, and writing the English rationale that makes a Ukrainian finding reviewable by
 someone who does not read Ukrainian. Those are tens of calls, not tens of thousands.
+
+---
+
+© 2026 Mark Crisci. All rights reserved. Proprietary and confidential: no part of this work, including its methods, may be copied, distributed, presented or used without written permission.

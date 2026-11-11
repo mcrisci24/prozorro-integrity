@@ -127,3 +127,7 @@ contribution 1 rather than after it.
 - Registry party names are used for overlap counting only, never published.
 - Everything AMCU-derived is a *detected* violation, not a conviction, and court annulments exist.
 - Unsanctioned is unlabelled, not innocent.
+
+---
+
+© 2026 Mark Crisci. All rights reserved. Proprietary and confidential: no part of this work, including its methods, may be copied, distributed, presented or used without written permission.

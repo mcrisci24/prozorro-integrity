@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Stage 3: label the uncoded conclusions with an LLM, and measure whether the labels are any good.
 
 The point of this stage is not that an LLM can produce labels. It obviously can. The point is

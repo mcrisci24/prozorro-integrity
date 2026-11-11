@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """The professor's original question, at the officer level: does a procurement officer keep
 picking the same supplier beyond what you would expect, and does that supplier follow the
 officer to a new buyer?

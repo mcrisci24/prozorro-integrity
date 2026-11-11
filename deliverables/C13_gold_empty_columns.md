@@ -83,3 +83,7 @@ appeared in three separate documents.
 py -3.12 analysis/run.py gold_signal_audit
 py -3.12 analysis/run.py gold_signal_audit --all-columns
 ```
+
+---
+
+© 2026 Mark Crisci. All rights reserved. Proprietary and confidential: no part of this work, including its methods, may be copied, distributed, presented or used without written permission.

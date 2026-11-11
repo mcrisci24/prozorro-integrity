@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Recompute the paper's F1-fold headline metrics against the rebuilt AMCU labels.
 
 Paper (v3.4, 144/264 snapshots), test origin 2022-12-31, sanctions to 2026-09-21:

@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """SILVER -> GOLD: which firms appear in procurement-related criminal convictions?
 
 Ukraine does not prosecute bid rigging as a crime (C11), but the people behind it can be

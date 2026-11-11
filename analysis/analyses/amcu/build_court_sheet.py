@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Build the court-outcome annotation sheet, the one job that is now worth Anna's time.
 
 `C1` section 16 withdrew the "34 annulled" figure: my rule-based classifier and the pipeline's

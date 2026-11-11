@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """How many firms genuinely share an officer or owner? Matt says hundreds, we said more.
 
 Matt ran this test himself and found "several hundred", and warned that many of those

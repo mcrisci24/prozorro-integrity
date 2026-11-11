@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Was 14 topics the right number, and is NMF the right method? Checked, not assumed.
 
 Stage 5 ran NMF with `n_components=14` and reported the topics. Nobody chose 14 for a

@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Who bids in Prozorro from outside Ukraine, and do they behave differently?
 
 The question from the meeting was whether we can bring in non-Ukrainian businesses, or

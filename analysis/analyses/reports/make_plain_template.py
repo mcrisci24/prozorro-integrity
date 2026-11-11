@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Build the Word template every document uses: Times New Roman, all black, no colour.
 
 Pandoc's default Word template colours headings blue, uses Calibri and Cambria, and

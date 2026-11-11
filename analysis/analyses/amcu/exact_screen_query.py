@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Adjudicate the 287: replicate the paper's screening rule exactly, in-warehouse.
 
 `C1_register_rebuild.md` section 11 found 287 AMCU-sanctioned firms that bid 3+ times before

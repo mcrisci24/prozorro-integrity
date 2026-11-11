@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Stage 4: a supervised baseline, so we know how hard the task is before paying for an LLM.
 
 The LLM stage is written and cannot run: the OpenAI key on this machine has no credits. That is

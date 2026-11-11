@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Tests for the corrected NLP screens.
 
 Run with the GLOBAL interpreter, not the project venv:

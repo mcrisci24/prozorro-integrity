@@ -534,3 +534,7 @@ rank correlation -0.67), and 279 of the 290 buyers with a favoured supplier are 
 concentrated, so the raw share is a poor screen and the favouritism test is the useful one.
 Tenders won by a buyer's biggest supplier more often carry `corruptionAwarded` when audited
 (Mantel-Haenszel odds ratio 1.32, p = 3e-9).
+
+---
+
+© 2026 Mark Crisci. All rights reserved. Proprietary and confidential: no part of this work, including its methods, may be copied, distributed, presented or used without written permission.

@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Label every sanctioned firm: found liable, cleared on appeal, repeat, still bidding.
 
 The professor asked for the companies in the data to be labelled by what happened to them:

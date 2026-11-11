@@ -988,3 +988,16 @@ with tabs[7]:
     <a href="https://whistleblowers.nazk.gov.ua/" target="_blank">{t('Портал викривачів НАЗК', 'NAZK whistleblower portal')}</a> ·
     <a href="https://amcu.gov.ua/" target="_blank">{t('АМКУ: звільнення від відповідальності', 'AMCU leniency programme')}</a>
     </div>""", unsafe_allow_html=True)
+
+
+# ---------------------------------------------------------------- footer (every page)
+PAGE_FOOTER = t(
+    "© 2026 Марк Крісчі (Mark Crisci). Усі права захищено. Власність автора, конфіденційно. Методи, код, аналіз і "
+    "візуалізації не можна копіювати, поширювати, показувати чи використовувати без письмового дозволу автора. "
+    "Публічні дані Prozorro, ЄДР, АМКУ, ДАСУ, НАЗК і судового реєстру залишаються під власними умовами.",
+    "© 2026 Mark Crisci. All rights reserved. Proprietary and confidential. The methods, code, analysis and "
+    "visualisations may not be copied, distributed, presented or used without the author's written permission. "
+    "Public data from Prozorro, the EDR, AMCU, DASU, NAZK and the court register remains under its own terms.")
+st.markdown(f'<div style="margin-top:40px;padding-top:12px;border-top:1px solid {LINE};color:{MUTED};'
+            f'font-size:.76rem;line-height:1.5">{PAGE_FOOTER}</div>', unsafe_allow_html=True)
+

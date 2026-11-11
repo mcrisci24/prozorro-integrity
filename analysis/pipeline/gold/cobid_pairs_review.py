@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Q7 follow-up: dump the pairs that survive the strictest name cap, for reading by hand.
 
 `cobid_ownership_test.py` established that recurring co-bidders share an owner 24 times

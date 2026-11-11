@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Test for proxy competition: are commonly-owned firms staging the bidding?
 
 The question is whether a group sets up a second company so a lot has two bidders on

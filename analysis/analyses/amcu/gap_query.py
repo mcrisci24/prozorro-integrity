@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Why do 43% of AMCU-sanctioned firms never appear in the screened population?
 
 Recomputing the paper's F1 fold against the rebuilt register found 3,079 firms sanctioned

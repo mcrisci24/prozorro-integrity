@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Apply the pipeline's future-date guard to the independent register and see what it costs.
 
 `labels_amcu.rows_dropped_future_dated = 3198` against `decision_firm_rows = 6320`: the shipped

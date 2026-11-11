@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Parse every AMCU register snapshot into one deduplicated decision x firm table.
 
 Each weekly snapshot shows a rolling window, so the union across snapshots recovers

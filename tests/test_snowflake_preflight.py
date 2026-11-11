@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Offline tests for tools/snowflake_preflight.py.
 
 These exercise configuration handling and secret redaction only. They establish

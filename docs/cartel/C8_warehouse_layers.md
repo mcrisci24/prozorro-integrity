@@ -144,3 +144,7 @@ Several more are thin rather than absent: `COMPOSITE_COLLUSION_SIGNALS` 6.8%,
 So `dasu_amcu_bridge.py` was **not** redundant work, and the apology in section 3 for
 having scanned 97.5 GB was misplaced. Full detail and the other nine empty columns in
 **C13**.
+
+---
+
+© 2026 Mark Crisci. All rights reserved. Proprietary and confidential: no part of this work, including its methods, may be copied, distributed, presented or used without written permission.

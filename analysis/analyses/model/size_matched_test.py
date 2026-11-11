@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Does bidding BEHAVIOUR predict AMCU sanction once firm SIZE is held constant?
 
 Run this in PyCharm. No arguments needed. It prints its findings and saves one figure.

@@ -407,3 +407,7 @@ currently states wrongly. Anna's window opened on 11 October.
   of their own decision; a list to check, not a list of breaches.
 - **Data trap.** Martial-law masking zeroes 4.6% of pre-invasion tenders in this window;
   every new result excludes them.
+
+---
+
+© 2026 Mark Crisci. All rights reserved. Proprietary and confidential: no part of this work, including its methods, may be copied, distributed, presented or used without written permission.

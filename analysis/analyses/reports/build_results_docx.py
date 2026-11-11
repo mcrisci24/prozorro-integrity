@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Render the standing of results as a Word document, in Mark's voice.
 
 This is the "what do I actually have" document. Everything in it is reproducible from the

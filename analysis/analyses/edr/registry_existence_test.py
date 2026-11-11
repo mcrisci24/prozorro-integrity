@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """The professor's registry questions, answered from data already on disk.
 
 From the meeting transcript, on shadow bidding:

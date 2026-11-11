@@ -1,3 +1,4 @@
+# © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
 """Make a finished .docx plain: Times New Roman, black text, no shading, no colour.
 
 The Word documents are built with python-docx, whose built-in template ships blue
@@ -39,8 +40,29 @@ def _clean(name: str, xml: str) -> str:
     return xml
 
 
+NOTICE = ("© 2026 Mark Crisci. All rights reserved. Proprietary and confidential: no part of this work, including its methods, may be copied, distributed, presented or used without written permission.")
+
+
+def _copyright_footer(path: Path) -> None:
+    """Copyright and confidentiality line in the footer of every section, once."""
+    from docx import Document
+    from docx.shared import Pt
+    doc = Document(path)
+    changed = False
+    for sec in doc.sections:
+        if "©" in "".join(par.text for par in sec.footer.paragraphs):
+            continue
+        par = sec.footer.paragraphs[0] if sec.footer.paragraphs else sec.footer.add_paragraph()
+        run = par.add_run(NOTICE)
+        run.font.size = Pt(7)
+        changed = True
+    if changed:
+        doc.save(path)
+
+
 def plainify(path) -> None:
     path = Path(path)
+    _copyright_footer(path)
     tmp = path.with_suffix(".plain.tmp")
     with zipfile.ZipFile(path) as zin, zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as zout:
         for item in zin.infolist():
