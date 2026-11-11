@@ -38,7 +38,8 @@ WAREHOUSE = {
     "build_lot_bids", "buyer_favouritism", "buyer_spread", "subcontract_links",
     "exclusion_window", "check_dev_views", "load_to_dev", "build_bid_contacts",
     "sole_traders", "parse_fop_register", "build_tender_officers", "refresh_live",
-    "officer_favouritism", "court_names",
+    "officer_favouritism", "court_names", "sanction_effect",
+    "critical_industries", "triage_thresholds", "review_score",
 }
 # Scripts that call an external model API.
 NETWORK = {"03_classify", "fetch_amcu", "fetch_edr", "fetch_nazk", "fetch_court"}
@@ -77,6 +78,8 @@ BUILD_ALL = ["build_network_data", "build_pairs_data", "build_visuals",
 
 
 def main() -> None:
+    # descriptions contain Cyrillic; a Windows console or pipe would crash on cp1252
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(add_help=False)
     ap.add_argument("name", nargs="?", help="script name or unambiguous prefix")
     ap.add_argument("--group", choices=GROUPS)

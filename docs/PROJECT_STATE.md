@@ -525,3 +525,21 @@ afresh in 2023-26 data).
 ---
 
 © 2026 Mark Crisci. All rights reserved. Proprietary and confidential: no part of this work, including its methods, may be copied, distributed, presented or used without written permission.
+
+## 2026-11-11: Mark's meeting notes (11/10/26), queued, not started
+
+1. Model: chance of winning bids after an AMCU sanction vs before / vs similar unsanctioned firms.
+2. Find more critical, war-time industries (defence, fuel, food, medical, construction/fortification, energy)
+   and run the screens by industry. Rule 3: defence cohorts are a selected sample (masking).
+3. "How to use this to find corruption": calibrated thresholds, e.g. any dot bigger than X -> look into.
+4. Index: how unusual is a company. Rule 1: a review-priority index, never "probability a company is corrupt".
+Dashboard stays unchanged until Mark says otherwise; new work is analysis-only first.
+
+## 2026-11-11: meeting-notes ideas done (C19), analysis only, dashboard unchanged
+
+`reproduced`: sanction effect (odds 0.76 in window; 797 firms, wins -94% year after); war-critical industries
+(clothing/kit 3.4x, food 2.2x linked; defence 2.6x exclusion-window wins; single-bidder 36.7% -> 51.0%);
+triage tiers (tie 8.6x; 10+ lots + tie 10.3x; shape alone <= 1.7x); review score v1 failed (AUC 0.558 < size 0.634),
+v2 ties-only flag 2.6x / 3.9x, chosen after v1 failed (optimistic; recheck on 2027 decisions).
+Scripts: sanction_effect, critical_industries, triage_thresholds, review_score. Write-up docs/cartel/C19_*.md.
+Next: re-registration test for sanctioned firms; add C19 to the Word documents when Mark wants.

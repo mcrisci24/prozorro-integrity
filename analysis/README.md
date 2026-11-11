@@ -90,6 +90,10 @@ build_tender_officers              [SF]  ->  DEV.MC_TENDER_OFFICERS_V20261107, c
 officer_favouritism                [SF]  ->  favouritism per officer, suppliers following officers (C18)
 court_names                        [SF]  ->  convicted people named via NAZK case numbers (C18)
 refresh_live                       [SF][net] ->  daily: Prozorro feed -> DEV live tables (C18 D)
+sanction_effect                    [SF]  ->  do sanctioned firms keep winning? (C19 A)
+critical_industries                [SF]  ->  signals by war-critical industry (C19 B)
+triage_thresholds                  [SF]  ->  calibrated look-into-it rules (C19 C)
+review_score                       [SF]  ->  company review-priority score, forward-tested (C19 D)
 ```
 
 The two HTML files are built by injecting the JSON into the matching `*_template.html`
