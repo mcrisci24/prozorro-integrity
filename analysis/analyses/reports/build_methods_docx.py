@@ -16,6 +16,7 @@ from lib.plain_docx import plainify  # noqa: E402
 from lib.paths import DELIV  # noqa: E402
 
 import re
+from pathlib import Path
 
 from docx import Document
 from docx.shared import Inches, Pt
@@ -46,14 +47,15 @@ def cells(line: str) -> list[str]:
     return [c.strip() for c in line.strip().strip("|").split("|")]
 
 
-def build() -> None:
+def build(src: Path = None, out: Path = None) -> None:
+    src, out = src or SRC, out or OUT
     doc = Document()
     sec = doc.sections[0]
     sec.left_margin = sec.right_margin = Inches(0.9)
     n = doc.styles["Normal"]
     n.font.name, n.font.size = "Times New Roman", Pt(11)
     n.paragraph_format.space_after = Pt(6)
-    lines = SRC.read_text(encoding="utf-8").splitlines()
+    lines = src.read_text(encoding="utf-8").splitlines()
     i = 0
     while i < len(lines):
         s = lines[i].rstrip()
@@ -82,6 +84,8 @@ def build() -> None:
             runs(doc.add_paragraph(style="List Number"), re.sub(r"^\d+\. ", "", s))
         elif s.startswith("- "):
             runs(doc.add_paragraph(style="List Bullet"), s[2:])
+        elif re.match(r"^\s{2,}- ", s):
+            runs(doc.add_paragraph(style="List Bullet 2"), s.strip()[2:])           # nested bullet
         elif s.startswith("  ") and doc.paragraphs and doc.paragraphs[-1].style.name.startswith("List"):
             runs(doc.paragraphs[-1], " " + s.strip())          # continuation of a list item
         else:
@@ -95,10 +99,10 @@ def build() -> None:
                 i += 1
             runs(doc.add_paragraph(), text)
         i += 1
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    doc.save(OUT)
-    plainify(OUT)   # black Times New Roman, no shading, copyright footer
-    print(f"wrote {OUT}")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    doc.save(out)
+    plainify(out)   # black Times New Roman, no shading, copyright footer
+    print(f"wrote {out}")
 
 
 if __name__ == "__main__":

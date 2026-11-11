@@ -39,13 +39,17 @@ SECTIONS = [
     ]),
     ("The full write-up", [
         ("Mark_Crisci_Results_To_Date.docx", "Results to date",
-         "Seventeen sections, every figure with its provenance and its caveat. Sections "
+         "Nineteen sections, every figure with its provenance and its caveat. Sections "
          "15 to 17 are the patterns, the seven recommendations, and the 5 November work "
-         "on buyers, favouritism and subcontracting."),
+         "on buyers, favouritism and subcontracting; 18 the 10 November meeting work; 19 how well "
+         "every model performs and which became tools."),
         ("Methods_and_Model_Performance.docx", "Methods and model performance",
          "Every method explained: what kind it is (logistic regression, Poisson test, rules), what it predicts, how it was "
          "tested, and its precision, recall, F1, false positive rate, ROC and PR AUC and calibration. The 10 November "
-         "meeting-note methods in most detail."),
+         "meeting-note methods in most detail. Section 4.6: which models became tools, and the surprise-award test that failed."),
+        ("Product_Strategy.docx", "From research to tools",
+         "What oversight bodies could use and might pay for: the audit-finding coder, the Tender X-ray and the "
+         "sanction-evasion monitor, with their evidence, who would use them, what is new, what it would take, and a pilot."),
         ("Prozorro_Findings_Oct2026.pptx", "Presentation, 27 October",
          "The deck as presented. Does not include the 29 October recommendations or the "
          "5 November findings."),
@@ -115,6 +119,9 @@ SECTIONS = [
          "buyer's business is, favouritism beyond what you would expect (lines up with "
          "DASU, not AMCU), cheapest or familiar, subcontracting, exclusion windows, and "
          "the martial-law masking trap."),
+        ("C21_surprise_awards_and_tools.md", "C21 From models to tools",
+         "The winner model fails as a surprise-award detector; the plain rule 'the cheapest bid lost' catches 99% of "
+         "DASU unlawful-rejection findings (2.0x). The Tender X-ray and batch DASU coding built on what works."),
         ("C20_model_diagnostics.md", "C20 Model types and performance",
          "Every model and rule: what kind it is (logistic regression, Poisson test, rules) and its precision, recall, "
          "F1, false positive rate, ROC and PR AUC, calibration, on held-out data."),

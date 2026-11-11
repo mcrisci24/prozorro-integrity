@@ -222,7 +222,9 @@ def build() -> None:
                   "familiar, subcontracting, and wins inside AMCU exclusion windows",
             "*New finding"],
            ["18", "Sanctions, war-critical industries, look-into-it rules and a company "
-                  "review score", "*New finding"]],
+                  "review score", "*New finding"],
+           ["19", "How well the models work: model types, full diagnostics on held-out data, and which "
+                  "models became dashboard tools (Tender X-ray, batch DASU coding)", "*Methods"]],
           [0.35, 4.95, 1.4])
 
     callout(doc, "The seven recommendations in one line each:",
@@ -1499,6 +1501,80 @@ def build() -> None:
          "later sanctioned against 2.77% (2.6x); with two or more, 13.21% (3.9x); within firms of the same "
          "size, 6.54% against 3.04%. It is a flag, not a ranking, and it was chosen after the first version "
          "failed, so a clean check needs decisions from 2027.")
+
+    # ------------------------------------------------------------- model performance
+    doc.add_page_break()
+    h1(doc, "19. How well the models work, and the tools built on them")
+    para(doc, "Every model and rule scored the same way, on data it did not see. Full detail: "
+              "Methods_and_Model_Performance.docx and write-up C20; on the dashboard, tab 9.",
+         italic=True, color=GREY, space_after=9)
+    h2(doc, "What kinds of model these are")
+    table(doc,
+          ["Family", "What it is", "Used for"],
+          [["*Logistic regression", "A generalised linear model, binomial family, logit link; penalised "
+            "maximum likelihood", "DASU violation codes; who AMCU sanctions next; who wins a lot"],
+           ["*Poisson test", "Wins against those expected from the supplier's record elsewhere; "
+            "Benjamini-Hochberg false-discovery control", "favoured suppliers of buyers and officers"],
+           ["*Rules", "Fixed conditions, nothing fitted", "review tiers; company review flag"],
+           ["Compared, not used", "Random forest, gradient-boosted trees, neural networks", "tested on the AMCU "
+            "forecast; none beat logistic regression"]],
+          [1.5, 3.2, 2.0])
+    h2(doc, "The diagnostics")
+    table(doc,
+          ["Model or rule", "ROC AUC", "Precision", "Recall (TPR)", "F1", "False positive rate"],
+          [["*DASU violation codes, full model", "*0.987", "82.1%", "85.6%", "*0.838", "1.6%"],
+           ["DASU codes, dashboard version", "0.984", "77.7%", "86.5%", "0.819", "2.4%"],
+           ["Who wins a lot (price, track record, size, crowding)", "0.841", "73.0%", "73.2%", "0.731", "14.3%"],
+           ["Who AMCU sanctions next (top 10% of firms)", "0.752", "48.5%", "27.6%", "0.352", "6.3%"],
+           ["Company review flag (1+ ties)", "0.590", "7.1%", "33.9%", "0.118", "16.0%"],
+           ["Rule: shared owner, phone or email", "-", "10.4%", "2.8%", "0.044", "0.3%"],
+           ["Rule: 10+ shared lots and a tie", "-", "12.4%", "0.7%", "0.013", "0.06%"],
+           ["Favoured supplier at a buyer (against DASU)", "-", "54.6%", "12.0%", "0.197", "6.4%"],
+           ["Favoured supplier of an officer (against DASU)", "-", "54.5%", "17.6%", "0.266", "11.3%"],
+           ["Winner model as a surprise-award detector (against DASU unlawful rejection, chance under 10%)",
+            "0.769", "9.3%", "19.8%", "0.126", "7.2%"],
+           ["*Rule: the cheapest bid lost (same label)", "0.756", "7.1%", "*99.0%", "0.133", "47.8%"]],
+          [2.9, 0.7, 0.8, 0.9, 0.6, 0.9])
+    bullet(doc, [("The DASU code model is strong; ", True),
+                 ("it is the only one that could fairly be called accurate.", False)])
+    bullet(doc, [("The AMCU forecast mostly ranks firms by size. ", True),
+                 ("Five size features alone reach AUC 0.758. Logistic regression, random forest (0.762), gradient "
+                  "boosting and two neural networks all land within 0.01 of each other: the limit is the label "
+                  "(who AMCU investigates), not the algorithm.", False)])
+    bullet(doc, [("The rules and flags are high precision for a rare event and low recall by design: ", True),
+                 ("they say where to look first, not how much collusion there is.", False)])
+    bullet(doc, [("Two honest notes. ", True),
+                 ("The review flag's tie-only version was chosen after a first version failed the same test, so its "
+                  "numbers are optimistic. A leak was found in the AMCU forecast's saved scores (pairs straddling two "
+                  "splits labelled as test, inflating AUC to 0.792); it is fixed, and 0.752 is the true figure.", False)])
+    bullet(doc, [("A third: the winner model failed as a detector. ", True),
+                 ("Turned into a 'surprise award' flag (the winner had a low predicted chance), it did not find "
+                  "DASU's award findings as first specified (AUC 0.467). The plain rule 'the cheapest bid lost' "
+                  "carries all of the signal for unlawful rejection: 99% of those findings had it, 2.0x the base "
+                  "rate, and within those lots neither the model (0.525) nor the amount at stake (0.468) ranks "
+                  "further. The two DASU award findings are mirror images: when the cheapest bid loses, the risk "
+                  "is an unlawful rejection; when it wins, that it should have been rejected (31.0% vs 20.7%). "
+                  "Write-up C21.", False)])
+
+    h2(doc, "From models to tools")
+    para(doc, "Which models became dashboard tools, and why the others did not.", space_after=6)
+    table(doc,
+          ["Tool", "Built on", "Why it is useful"],
+          [["*Batch DASU coding (tab 4)", "DASU code model (logistic regression; precision 77.7%, recall 86.5%)",
+            "Codes every conclusion DASU has left uncoded since the end of 2024 (9,726 of 10,736 get a code), or "
+            "any uploaded file, with a CSV download. Restores the statistics DASU stopped producing."],
+           ["*Tender X-ray (tab 10)", "Every rule and test in the console",
+            "One tender id, eight checks, each with its own validation number on screen. The question an "
+            "auditor actually starts from is 'what is wrong with this tender?'"],
+           ["*Cheapest-bid-lost queue (tab 10)", "The rule that beat the winner model",
+            "Lots where the cheapest bid lost, ranked by the amount at stake, with an adjustable "
+            "'any dot bigger than this' line. Catches 99% of DASU's unlawful-rejection findings."],
+           ["Favouritism, review priority, tiers (tabs 3, 6, 8)", "Poisson test; rules", "Already on the dashboard"],
+           ["Not built: AMCU forecast", "Logistic regression, AUC 0.752",
+            "Mostly ranks firms by size (size alone 0.758); its useful part, the ties, is in the review flag"],
+           ["Not built: random forest, boosting, neural networks", "C12 comparison",
+            "None beat logistic regression; harder to explain; new infrastructure"]],
+          [1.7, 2.0, 3.0], fontsize=8.5)
 
     # ------------------------------------------------------------- open
     doc.add_page_break()

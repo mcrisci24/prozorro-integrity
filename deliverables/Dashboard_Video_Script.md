@@ -402,11 +402,39 @@ We tested where to draw the line. The shape of a dot alone tells you little. Wha
 
 Last, every company gets a review flag: how many ties it has, out of four. This is not a probability of corruption. We tested it forward in time: using only data from before 2023, companies with at least one tie were later sanctioned by AMCU 2.6 times as often as others, even among companies of the same size.
 
+## Scene 10c. New: the Tender X-ray and batch coding (3 minutes)
+
+*[Click "4 DASU codes" and scroll down to "Code a batch of conclusions".]*
+
+First, back to the DASU coding model, because it is the strongest model we have. Instead of one text at a time, it can now code a whole batch. With no file uploaded, it takes every DASU conclusion that has no code, more than ten thousand of them.
+
+*[Click "Code them". Wait for the bar chart.]*
+
+About nine in ten get at least one suggested code *(read from screen)*. The bar chart shows which violations are most common in the conclusions nobody coded. An office can also upload its own file and download every suggestion as a spreadsheet. These are suggestions for the auditor, not findings.
+
+*[Click "10 Tender X-ray".]*
+
+The last tab brings everything together. The other tools each answer one question. An auditor usually starts with a different one: what is wrong with this tender?
+
+*[Point to the three numbers and the scatter chart.]*
+
+At the top is a queue: lots where the cheapest bid lost. In DASU's audits, 99 percent of the findings that a bid was rejected unlawfully had exactly this sign. Each dot is a lot; higher means a bigger difference to the cheapest bid. This slider is the line from our meeting: any dot bigger than this, look into. Please note, a difference is not a loss. Often the cheaper bid was rejected for a good legal reason.
+
+*[Open a tender from the queue, or type the test tender id 7f4d1620e6b24fe580266f0537d003f3.]*
+
+Now the X-ray. Eight checks, one tile each: green is clear, red is a signal, grey means we have no record. Under every tile is how well that check held up on independent data. For this tender, three of eight checks are raised *(read from screen)*: two bidders share a founder, both have AMCU decisions, and DASU found violations.
+
+*[Scroll down to the bid chart and the link graph.]*
+
+Below are the bids, with the winner in blue and the cheapest losing bid in orange, and a graph of how the bidders are linked. Again: this is a list of reasons to look closer, not a probability of corruption.
+
+One more honest note. We also tried turning our winner model into a detector of "surprise" winners. It did not work better than the simple rule "the cheapest bid lost", so we use the rule, not the model.
+
 ## Scene 11. Closing (1 minute)
 
 *[Click back to the tab "Overview" and scroll to the top.]*
 
-So, to sum up. Seven recommendations, and seven working tools. Each one is checked against independent decisions by AMCU or findings by DASU, and each one shows real cases you can open and check.
+So, to sum up. Seven recommendations, seven working tools, and an X-ray that runs them all on one tender. Each one is checked against independent decisions by AMCU or findings by DASU, and each one shows real cases you can open and check.
 
 Three honest limits. First, some tenders are hidden during the war for security reasons, so we cannot see them, and some of the most serious cases may be among them. Second, everything after the contract is signed, like real subcontracting, is not in the public data. Third, every flag here is a reason to look closer, not a judgement.
 

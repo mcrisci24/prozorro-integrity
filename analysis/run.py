@@ -40,6 +40,7 @@ WAREHOUSE = {
     "sole_traders", "parse_fop_register", "build_tender_officers", "refresh_live",
     "officer_favouritism", "court_names", "sanction_effect",
     "critical_industries", "triage_thresholds", "review_score", "successor_firms",
+    "surprise_awards",
 }
 # Scripts that call an external model API.
 NETWORK = {"03_classify", "fetch_amcu", "fetch_edr", "fetch_nazk", "fetch_court"}
@@ -72,7 +73,7 @@ def catalogue():
 BUILD_ALL = ["build_network_data", "build_pairs_data", "build_visuals",
              "build_methods_tree", "build_brief_docx", "build_results_docx",
              "build_roman_one_pager_docx",
-             "build_dashboard_script_docx", "build_methods_docx",
+             "build_dashboard_script_docx", "build_methods_docx", "build_strategy_docx",
              "build_professor_questions_docx", "build_summary_docx",
              "build_rmd", "build_index"]
 

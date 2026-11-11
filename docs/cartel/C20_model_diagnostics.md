@@ -14,7 +14,7 @@ optimistic and never used as the headline.
 |---|---|---|---|
 | **Logistic regression** | A generalised linear model (GLM), binomial family, logit link. Fitted by penalised maximum likelihood (L2), solved by lbfgs (quasi-Newton) or liblinear (coordinate descent). Outputs a probability. | DASU violation codes (one per code); who AMCU sanctions next; who wins a lot | yes: DASU codes (tab 4) |
 | **Poisson test with false-discovery control** | Expected wins = the supplier's strength at every *other* buyer or officer × the "par" of its lots here; exact Poisson upper-tail probability; Benjamini-Hochberg at 1%. No fitted parameters. | favoured supplier at a buyer or officer | yes: tab 6 |
-| **Rules** | Fixed conditions (a tie; shared lots; only-the-two share). No fitted parameters. | review tiers, company review flag | yes: tabs 1, 3, 8 |
+| **Rules** | Fixed conditions (a tie; shared lots; only-the-two share; the cheapest bid lost). No fitted parameters. | review tiers, company review flag, Tender X-ray | yes: tabs 1, 3, 8, 10 |
 | **Compared, not used** | Random forest (400 trees), gradient-boosted trees (LightGBM, two depths), neural networks (scikit-learn multi-layer perceptrons, 1×32 and 64-32, trained with Adam, a form of stochastic gradient descent) | the AMCU forecast only (C12) | no |
 | Unsupervised | NMF and k-means topic models of DASU texts, judged by split-half stability (ARI) | finding violation types | no |
 | Statistical tests | Fisher exact, Mantel-Haenszel | comparing rates | the results only |
@@ -145,6 +145,15 @@ among audited, coded tenders at the same buyers or officers.
 
 Base rates are high here (39% and 43%), because DASU audits tenders it already suspects. That
 is why the lift is modest even at 54% precision.
+
+### The winner model as a surprise-award detector (C21)
+
+Against DASU's unlawful-rejection finding on 8,328 audited, coded tenders (base rate 3.6%):
+model ROC AUC 0.769; at a winner's chance under 10%, precision 9.3%, recall 19.8%, F1 0.126,
+FPR 7.2%. The plain rule "the cheapest bid lost" does as well: AUC 0.756, precision 7.1%,
+recall 99.0%, F1 0.133, FPR 47.8%, lift 2.0x. Within those lots the model ranks nothing
+further (0.525). As first specified (either award finding) the detector fails, AUC 0.467.
+The rule is on the dashboard (tab 10); the model is not.
 
 ## How to read these numbers
 

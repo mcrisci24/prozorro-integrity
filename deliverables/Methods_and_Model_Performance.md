@@ -94,6 +94,7 @@ The notes asked four things:
 4. a measure of "how unusual is a company".
 
 A fifth test followed from the first: do sanctioned firms come back under a new company code?
+Section 4.6 then asks which models are good enough to become tools.
 
 ### 4.1 Does a sanction change a firm's chance of winning? (C19 A)
 
@@ -295,6 +296,69 @@ measured from Prozorro.
   numbers are optimistic. A clean check needs AMCU decisions from 2027.
 - **It is never a probability of corruption.**
 
+### 4.6 Turning the models into tools: the surprise-award test (C21, 11 November)
+
+**Question.** Can the winner model, which predicts well (AUC 0.841), become a detector? The
+idea: a lot won by a bidder the model gave a low chance should carry DASU's award findings
+more often.
+
+**Method.**
+
+- The winner model (logistic regression on price position, track record, size and
+  crowding) is written as SQL.
+- It scores every bid on 347,259 fully priced competitive lots in Snowflake. A lot's chances
+  sum to 1.
+- The winner's chance is then compared with DASU findings on the 8,328 audited, coded
+  tenders.
+
+**Result: negative.**
+
+| label | base rate | model ROC AUC | rule "cheapest bid lost" | model, within cheapest-lost lots |
+|---|---|---|---|---|
+| either award finding (as first specified) | 28.4% | **0.467** | 0.466 | 0.515 |
+| unlawful rejection of a bid | 3.6% | 0.769 | 0.756 | 0.525 |
+| a bid that should have been rejected won | 25.6% | 0.426 | 0.426 | 0.510 |
+
+| flag, against unlawful rejection | flagged | precision | recall (TPR) | F1 | FPR | lift |
+|---|---|---|---|---|---|---|
+| winner's chance under 10% | 637 | 9.3% | 19.8% | 0.126 | 7.2% | 2.6x |
+| winner's chance under 20% | 3,245 | 7.5% | 81.2% | 0.137 | 37.4% | 2.1x |
+| the cheapest bid lost | 4,133 | 7.1% | **99.0%** | 0.133 | 47.8% | 2.0x |
+
+**What this means.**
+
+- **As specified, the detector fails.** The two findings point opposite ways:
+  - when the cheapest bid loses, DASU finds unlawful rejection;
+  - when it wins, DASU more often finds the winning bid should have been rejected
+    (31.0% vs 20.7%).
+- **The plain rule carries the whole signal.** 99% of unlawful-rejection findings had a
+  cheaper bid that lost. Within those lots, nothing tested ranks findings further:
+  - the model: AUC 0.525;
+  - the price premium: 0.511;
+  - the amount at stake: 0.468.
+- **So the rule is deployed, not the model.** It runs as a queue ranked by amount at stake
+  and labelled as ranking money, not likelihood.
+- **Selection.** DASU audits suspected tenders, so the 2.0x holds among audited tenders,
+  not all tenders.
+
+**The tools built from what works.**
+
+- **Tender X-ray (tab 10).** One tender id runs eight checks, each tile showing its own
+  validation number:
+  - cheapest bid lost;
+  - linked bidders;
+  - AMCU history;
+  - successor firm;
+  - buyer's favoured supplier;
+  - officer's favoured supplier;
+  - review priority;
+  - DASU monitoring.
+- **The cheapest-bid-lost queue (tab 10)** sits above it, ranked by amount at stake, with an
+  adjustable "any dot bigger than this" line.
+- **Batch DASU coding (tab 4).** The DASU code model codes every conclusion left uncoded
+  since the end of 2024 (9,726 of 10,736 get a code at 0.5), or any uploaded CSV, with a
+  download.
+
 ## 5. The work of 5 to 7 November
 
 ### 5.1 Who awards to the 188 pairs, and how spread out buyers are (C16 A, F)
@@ -452,11 +516,12 @@ This is the strongest model in the project.
 | tab 1 Linked bidders | rules: shared owner, phone or email; industry filter | tiers and their precision (tab 3, tab 9) |
 | tab 2 AMCU check | full history lookup; people and contacts behind each bidder; sanction effect; successor list | odds ratio 0.76; 2.4x successor comparison |
 | tab 3 Quiet markets | calibrated tiers | precision, lift per tier |
-| tab 4 DASU codes | logistic regression per code (dashboard version) | full diagnostics on tab 9 |
+| tab 4 DASU codes | logistic regression per code (dashboard version); one text or a batch (the uncoded backlog, or an upload) | full diagnostics on tab 9 |
 | tab 5 Registers | joins; review and successor badges | |
 | tab 6 Favouritism | Poisson test, buyer and officer level | DASU precision and lift |
 | tab 8 Review priority | rule-based flag, forward-tested | AUC, precision, recall, lift |
 | tab 9 Model performance | every model and rule | confusion matrix, all measures, ROC and precision-recall curves, calibration, per-code DASU results, the learner comparison |
+| tab 10 Tender X-ray | every rule and test on one tender; the cheapest-bid-lost queue | each check's validation number on its tile; the queue's 99% recall, 2.0x (C21) |
 
 ## 8. Limits that apply throughout
 

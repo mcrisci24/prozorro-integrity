@@ -120,6 +120,11 @@ mark.k1 {{background:rgba(57,135,229,.45); color:{INK}; border-radius:4px; paddi
 mark.k2 {{background:rgba(57,135,229,.25); color:{INK}; border-radius:4px; padding:0 2px;}}
 .textbox {{background:{SURF}; border:1px solid {LINE}; border-radius:12px; padding:14px 16px; line-height:1.7; color:{INK2};}}
 div[data-baseweb="tab-list"] button {{font-size:.95rem;}}
+.chk {{background:{SURF}; border:1px solid {LINE}; border-radius:14px; padding:12px 14px 10px; height:100%; margin-bottom:10px;}}
+.chk .h {{color:{INK2}; font-size:.8rem; letter-spacing:.04em; text-transform:uppercase;}}
+.chk .st {{font-size:1.15rem; font-weight:700; margin:4px 0 2px;}}
+.chk .d {{color:{INK}; font-size:.86rem; min-height:2.4em;}}
+.chk .e {{color:{MUTED}; font-size:.72rem; margin-top:6px; border-top:1px dashed {LINE}; padding-top:6px;}}
 </style>
 """, unsafe_allow_html=True)
 
@@ -430,6 +435,7 @@ tabs = st.tabs([
     "🧩 " + t("7 Субпідряд", "7 Subcontracting"),
     "🚩 " + t("8 Пріоритет перевірки", "8 Review priority"),
     "📊 " + t("9 Якість моделей", "9 Model performance"),
+    "🔬 " + t("10 Рентген тендера", "10 Tender X-ray"),
 ])
 
 # ================================================================ overview
@@ -954,6 +960,50 @@ with tabs[4]:
             st.caption(t("Аудитор підтверджує код. Словник 2018 року не має кодів для 6 з 14 типів порушень, зокрема Ukraine Facility.",
                          "The auditor confirms the code. The 2018 dictionary has no code for 6 of 14 violation types, including the Ukraine Facility."))
 
+    # ---------- batch coding: the backlog, or an uploaded file
+    st.markdown("---")
+    st.markdown(f"#### {t('Закодувати пакет висновків', 'Code a batch of conclusions')}")
+    why(t("Без завантаження інструмент кодує всі висновки ДАСУ без коду порушення (після кінця 2024). Або завантажте CSV зі "
+          "стовпцем тексту. Поріг 0,5, як у перевірці: точність 77,7%, повнота 86,5% на новіших висновках.",
+          "With no upload, the tool codes every DASU conclusion that has no violation code (since the end of 2024). Or upload a CSV "
+          "with a text column. Threshold 0.5, as tested: precision 77.7%, recall 86.5% on later conclusions."))
+    up = st.file_uploader(t("CSV з текстами висновків", "CSV of conclusion texts"), type=["csv"])
+    if up is not None:
+        src = pd.read_csv(up)
+        txt_col = st.selectbox(t("Стовпець з текстом", "Text column"), list(src.columns))
+    else:
+        src = pd.read_csv(SILVER / "target_redacted.csv",
+                          usecols=["monitoring_id", "tender_id", "conclusion_date", "audit_office", "finding_redacted"])
+        txt_col = "finding_redacted"
+    st.caption(t(f"{len(src):,} висновків готові до кодування.", f"{len(src):,} conclusions ready to code."))
+    if st.button(t("Закодувати", "Code them"), type="primary"):
+        with st.spinner(t("Кодуємо...", "Coding...")):
+            vec, clf, names = code_model()
+            texts = src[txt_col].fillna("").astype(str)
+            P = clf.predict_proba(vec.transform(texts))
+        top = P.argmax(1)
+        out = src.drop(columns=[txt_col]).copy()
+        out["top_code"] = names[top]
+        out["top_score"] = P.max(1).round(3)
+        out["codes_at_0.5"] = [", ".join(names[np.where(r_ >= .5)[0]]) for r_ in P]
+        out["text_start"] = texts.str[:160]
+        n_any = int((P >= .5).any(1).sum())
+        cnt = pd.Series([c for r_ in out["codes_at_0.5"] for c in r_.split(", ") if c]).value_counts().head(12)
+        a, b = st.columns([2, 3])
+        kpi(a, f"{n_any:,}<small> / {len(out):,}</small>", t("отримали хоча б один код", "got at least one code"),
+            t("решта: жоден код не досяг 0,5", "the rest: no code reached 0.5"))
+        if len(cnt):
+            bar = go.Figure(go.Bar(x=cnt.values[::-1], y=list(cnt.index[::-1]), orientation="h",
+                                   marker=dict(color=S1, line=dict(color=SURF, width=2)),
+                                   hovertemplate="%{y}: %{x}<extra></extra>"))
+            b.plotly_chart(fig_base(bar, 60 + 24 * len(cnt)).update_layout(showlegend=False, margin=dict(t=10)),
+                           use_container_width=True, config={"displayModeBar": False})
+        st.dataframe(out.head(500), hide_index=True, use_container_width=True)
+        st.download_button(t("Завантажити всі коди (CSV)", "Download every code (CSV)"),
+                           out.to_csv(index=False).encode("utf-8-sig"), "dasu_suggested_codes.csv", "text/csv")
+        st.caption(t("Пропозиції для аудитора, не висновок. Оцінка = відповідність тексту коду, не ймовірність корупції.",
+                     "Suggestions for an auditor, not findings. The score is a text-to-code match, not a corruption probability."))
+
 # ================================================================ 5 registers
 with tabs[5]:
     st.markdown(f"### {t('Одна особа, усі реєстри', 'One entity, every register')}")
@@ -1408,6 +1458,306 @@ with tabs[9]:
                 "- **Lift**: how many times the precision exceeds the base rate.\n"
                 "- **Threshold**: the score at which a case is flagged. Higher threshold = higher precision, lower recall.\n"
                 "- **'Best F1 on test'** is chosen on the same data it is scored on, so it is optimistic."))
+
+
+# ================================================================ 10 tender x-ray
+def lit(v) -> str:
+    return "'" + str(v).replace("'", "''") + "'"
+
+
+def name_key(s) -> str:
+    return re.sub(r"[^А-ЯІЇЄҐA-Z]", "", str(s).upper().replace(" КЕРІВНИК", ""))
+
+
+def tile(col, state: str, title: str, detail: str, evidence: str):
+    colour = {"raised": CRIT, "watch": WARN, "clear": GOOD, "none": MUTED}[state]
+    word = {"raised": t("сигнал", "raised"), "watch": t("до уваги", "watch"), "clear": t("чисто", "clear"),
+            "none": t("немає даних", "no record")}[state]
+    col.markdown(f'<div class="chk" style="border-top:3px solid {colour}"><div class="h">{title}</div>'
+                 f'<div class="st" style="color:{colour}">{word}</div><div class="d">{detail}</div>'
+                 f'<div class="e">{evidence}</div></div>', unsafe_allow_html=True)
+
+
+@st.cache_data(ttl=900, show_spinner=False)
+def cheapest_lost_queue(days: int, ind: str) -> tuple[pd.DataFrame, pd.Series]:
+    flt = f"AND {IND_SQL[ind]}" if ind in IND_SQL else ""
+    base = f"""
+    WITH l AS (
+      SELECT tid, lot_id, ANY_VALUE(event_date)::DATE AS d, ANY_VALUE(buyer_name) AS buyer, ANY_VALUE(buyer_region) AS region,
+             ANY_VALUE(cpv) AS cpv, ANY_VALUE(n_bidders) AS nb, ANY_VALUE(winner) AS winner,
+             MAX(IFF(edrpou = winner, bidder_name, NULL)) AS winner_name, MAX(IFF(edrpou = winner, amount, NULL)) AS w,
+             MIN(amount) AS m, MIN_BY(bidder_name, amount) AS cheapest_name, MIN_BY(edrpou, amount) AS cheapest,
+             COUNT(amount) AS na
+      FROM {LB} WHERE event_date >= DATEADD(day, -{int(days)}, '{ANCHOR}'::DATE) AND n_bidders >= 2
+           AND winner IS NOT NULL {flt}
+      GROUP BY 1, 2 HAVING na = nb)"""
+    q = sql(base + " SELECT *, w - m AS gap, w / NULLIF(m, 0) - 1 AS prem FROM l WHERE w > m ORDER BY gap DESC LIMIT 400")
+    tot = sql(base + " SELECT COUNT(*) AS lots, COUNT_IF(w > m) AS lost, SUM(IFF(w > m, w - m, 0)) AS gap FROM l").iloc[0]
+    return q, tot
+
+
+with tabs[10]:
+    st.markdown(f"### {t('Рентген тендера: усі перевірки на одному тендері', 'Tender X-ray: every check on one tender')}")
+    why(t("Дев'ять інструментів консолі працюють по одному. Тут вони працюють разом на одному тендері: ціни, зв'язки між "
+          "учасниками, історія АМКУ, фірми-наступники, фаворитизм замовника й уповноваженої особи, пріоритет перевірки та "
+          "результат моніторингу ДАСУ. Під кожною перевіркою подано, наскільки вона підтвердилась на незалежних даних.",
+          "The console's nine tools each answer one question. Here they run together on one tender: prices, links between the "
+          "bidders, AMCU history, successor firms, buyer and officer favouritism, review priority and the DASU monitoring "
+          "result. Under every check is how well it held up on independent data."))
+
+    # ---------- the queue: where the cheapest bid lost
+    st.markdown(f"#### {t('Черга: лоти, де найдешевша пропозиція програла', 'Queue: lots where the cheapest bid lost')}")
+    a, b = st.columns([1, 2])
+    days = a.select_slider(t("За останні днів", "Last days"), [30, 60, 90, 180], value=60)
+    ind_opts = ["all"] + list(IND_SQL)
+    ind = b.selectbox(t("Галузь", "Industry"), ind_opts,
+                      format_func=lambda x: t("усі", "all") if x == "all" else t(IND_UK.get(x, x), x))
+    with st.spinner(t("Шукаємо лоти...", "Finding lots...")):
+        qd, tot = cheapest_lost_queue(days, ind)
+    k1, k2, k3 = st.columns(3)
+    kpi(k1, f"{int(tot['lost'] or 0):,}<small> / {int(tot['lots'] or 0):,}</small>",
+        t("лотів, де переміг не найдешевший", "lots won by a bid that was not the cheapest"),
+        t("лише лоти з цінами всіх учасників", "only lots with every bid priced"))
+    kpi(k2, f"{float(tot['gap'] or 0) / 1e6:,.0f}<small> {t('млн ₴', 'M ₴')}</small>",
+        t("різниця з найдешевшою пропозицією", "difference to the cheapest bid"),
+        t("не збиток і не крадіжка: часто дешевшу відхилено законно", "not a loss or theft: the cheaper bid is often lawfully rejected"))
+    kpi(k3, "99%<small> · 2.0x</small>", t("незаконних відхилень ДАСУ мали цю ознаку", "of DASU unlawful-rejection findings had this sign"),
+        t("7,1% проти 3,6% серед перевірених тендерів", "7.1% vs 3.6% of audited tenders"))
+    if len(qd):
+        qd = qd.copy()
+        qd["gap"] = pd.to_numeric(qd["gap"]); qd["prem"] = pd.to_numeric(qd["prem"])
+        qd["d"] = pd.to_datetime(qd["d"])
+        if EN_DATA:
+            qd["buyer"] = en_names(qd["buyer"].astype(str))
+            qd["winner_name"] = en_names(qd["winner_name"].astype(str))
+            qd["cheapest_name"] = en_names(qd["cheapest_name"].astype(str))
+        line_ = st.slider(t("«Будь-яка точка, більша за цю, варта перевірки»: поріг різниці, тис. ₴",
+                            "'Any dot bigger than this, look into': difference threshold, thousand ₴"),
+                          0, int(max(qd["gap"].quantile(.95) / 1e3, 10)), int(max(qd["gap"].quantile(.5) / 1e3, 1)))
+        over = qd["gap"] >= line_ * 1e3
+        fig = go.Figure()
+        for flag, col_, nm in ((False, "#4a4a46", t("нижче порогу", "below the line")), (True, S2, t("варто перевірити", "look into"))):
+            s_ = qd[over == flag]
+            fig.add_trace(go.Scatter(
+                x=s_["d"], y=s_["gap"], mode="markers", name=nm,
+                marker=dict(size=np.clip(6 + 3 * s_["nb"].astype(float), 8, 26), color=col_, opacity=.85,
+                            line=dict(color=SURF, width=1)),
+                customdata=np.stack([s_["buyer"].map(short), s_["winner_name"].map(short), s_["cheapest_name"].map(short),
+                                     s_["prem"] * 100, s_["nb"]], axis=1),
+                hovertemplate="%{customdata[0]}<br>" + t("переможець", "winner") + ": %{customdata[1]}<br>"
+                              + t("найдешевша", "cheapest") + ": %{customdata[2]}<br>+%{y:,.0f} ₴ (+%{customdata[3]:.1f}%) · "
+                              + "%{customdata[4]} " + t("учасників", "bidders") + "<extra></extra>"))
+        fig.add_hline(y=line_ * 1e3, line=dict(color=S2, dash="dot", width=1))
+        fig.update_yaxes(type="log", title=t("переможна ціна мінус найдешевша, ₴", "winning price minus cheapest, ₴"))
+        st.plotly_chart(fig_base(fig, 380).update_layout(legend=dict(orientation="h", y=1.08)), use_container_width=True)
+        st.caption(t(f"{int(over.sum())} з {len(qd)} найбільших лотів вище порогу. Розмір точки = кількість учасників. "
+                     "Ранжування за сумою показує, де більше грошей, а не де ймовірніше порушення: усередині черги ні сума, ні модель "
+                     "переможця не відрізняють знахідки ДАСУ (AUC 0,47 і 0,53).",
+                     f"{int(over.sum())} of the {len(qd)} largest lots are above the line. Dot size = number of bidders. "
+                     "Ranking by amount shows where the money is, not where a violation is likelier: within the queue neither the "
+                     "amount nor the winner model separates DASU findings (AUC 0.47 and 0.53)."))
+        pick_rows = qd[over].head(60)
+        labels = {r.tid: f"{r.d:%Y-%m-%d} · {short(r.buyer)} · +{r.gap / 1e3:,.0f}k ₴" for r in pick_rows.itertuples()}
+        pick = st.selectbox(t("Відкрити тендер із черги", "Open a tender from the queue"), [""] + list(labels),
+                            format_func=lambda x: labels.get(x, "—"))
+    else:
+        pick = ""
+
+    # ---------- the x-ray of one tender
+    st.markdown("---")
+    tid_in = st.text_input(t("ID тендера (32 символи з адреси API Prozorro)", "Tender ID (the 32-character id in the Prozorro API address)"),
+                           value=pick or "")
+    tid = (re.search(r"[0-9a-f]{32}", tid_in.lower()) or [None])[0] if tid_in else None
+    if tid_in and not tid:
+        st.warning(t("Потрібен 32-символьний ID (напр. з адреси public-api.prozorro.gov.ua/api/2.5/tenders/...).",
+                     "Needs the 32-character id (e.g. from public-api.prozorro.gov.ua/api/2.5/tenders/...)."))
+    if tid:
+        with st.spinner(t("Робимо рентген...", "Running every check...")):
+            bids = sql(f"""SELECT lot_id, event_date::DATE::STRING AS d, method, buyer_id, buyer_name, buyer_region, cpv,
+                                  edrpou, bidder_name, amount, n_bidders, winner, award_amount
+                           FROM {LB} WHERE tid = '{tid}' ORDER BY lot_id, amount""")
+        if not len(bids):
+            st.info(t("Цього тендера немає в даних про конкурентні лоти (можливо, без пропозицій або ще не оновлено).",
+                      "This tender is not in the competitive-lot data (it may have no bids, or not be refreshed yet)."))
+        else:
+            bids["amount"] = pd.to_numeric(bids["amount"])
+            firms = sorted(set(bids["edrpou"].dropna()))
+            inl = ", ".join(repr(x) for x in firms) or "''"
+            hd = bids.iloc[0]
+            buyer_lbl = en_name(hd["buyer_name"]) if EN_DATA else hd["buyer_name"]
+            st.markdown(f"#### {html.escape(str(buyer_lbl))}")
+            st.markdown("".join([
+                f'<span class="badge">{hd["d"]}</span>',
+                f'<span class="badge">{html.escape(en_region(hd["buyer_region"]) if EN_DATA else str(hd["buyer_region"]))}</span>',
+                f'<span class="badge">CPV {hd["cpv"]}</span>', f'<span class="badge">{hd["method"]}</span>',
+                f'<span class="badge">{bids["lot_id"].nunique()} {t("лот(и)", "lot(s)")} · {len(firms)} {t("учасників", "bidders")}</span>',
+                f'<a class="badge" href="{API}{tid}" target="_blank">Prozorro API ↗</a>']), unsafe_allow_html=True)
+
+            # every lookup, bounded to this tender's bidders
+            am = sql(f"SELECT code AS edrpou, COUNT(*) AS n, MAX(decision_date)::DATE::STRING AS last FROM {AMCU} "
+                     f"WHERE code IN ({inl}) GROUP BY 1")
+            own = sql(f"SELECT DISTINCT edrpou, party_norm, {PKEY} AS k FROM {OWN} WHERE edrpou IN ({inl})")
+            own = own[own["k"].str.len() > 12] if len(own) else own
+            kc = sql(f"SELECT {PKEY} AS k, COUNT(DISTINCT edrpou) AS n FROM {OWN} WHERE {PKEY} IN "
+                     f"({', '.join(repr(k) for k in own['k'].unique()) or repr('')}) GROUP BY 1") if len(own) else pd.DataFrame(columns=["k", "n"])
+            con = sql(f"SELECT DISTINCT edrpou, phone9, LOWER(email) AS email FROM {CON} WHERE tid = '{tid}'")
+            vals = [v for v in set(con["phone9"].dropna()) | set(con["email"].dropna()) if str(v).strip()] if len(con) else []
+            cu = sql(f"""SELECT v, COUNT(DISTINCT edrpou) AS n FROM (
+                           SELECT phone9 AS v, edrpou FROM {CON} WHERE phone9 IN ({', '.join(lit(v) for v in vals)})
+                           UNION ALL SELECT LOWER(email), edrpou FROM {CON} WHERE LOWER(email) IN ({', '.join(lit(v) for v in vals)}))
+                         GROUP BY 1""") if vals else pd.DataFrame(columns=["v", "n"])
+            pr = sql(f"SELECT firm_a, firm_b FROM {PAIRS} WHERE firm_a IN ({inl}) AND firm_b IN ({inl})")
+            offi = sql(f"SELECT DISTINCT officer_name, officer_key FROM {OFF} WHERE tid = '{tid}'")
+            mon = sql(f"""SELECT RAW_DATA:status::STRING AS status, RAW_DATA:dateCreated::DATE::STRING AS d,
+                                 ARRAY_TO_STRING(COALESCE(RAW_DATA:conclusion:violationType, ARRAY_CONSTRUCT()), ', ') AS codes
+                          FROM PROZORRO.BRONZE.INCOMPLETE_RAW_DOZORRO_MONITORINGS WHERE RAW_DATA:tender_id::STRING = '{tid}'""")
+
+            # links between bidders on this tender
+            links = []
+            kn = dict(zip(kc["k"], pd.to_numeric(kc["n"]))) if len(kc) else {}
+            if len(own):
+                for k, g in own.groupby("k"):
+                    fs = sorted(set(g["edrpou"]))
+                    if len(fs) >= 2 and kn.get(k, 99) <= 25:
+                        links += [(x, y, "owner", g["party_norm"].iloc[0]) for i, x in enumerate(fs) for y in fs[i + 1:]]
+            agents = set(cu.loc[pd.to_numeric(cu["n"]) > 5, "v"]) if len(cu) else set()
+            if len(con):
+                long_ = pd.concat([con[["edrpou", "phone9"]].rename(columns={"phone9": "v"}),
+                                   con[["edrpou", "email"]].rename(columns={"email": "v"})]).dropna()
+                long_ = long_[(long_["v"].astype(str).str.strip() != "") & ~long_["v"].isin(agents)]
+                for v, g in long_.groupby("v"):
+                    fs = sorted(set(g["edrpou"]))
+                    links += [(x, y, "contact", v) for i, x in enumerate(fs) for y in fs[i + 1:]]
+            for x, y in zip(pr["firm_a"], pr["firm_b"]):
+                links.append((x, y, "pair", ""))
+            stl = pd.read_csv(GOLD / "sole_trader_links.csv", dtype=str)
+            stl = stl[stl["ea"].isin(firms) & stl["eb"].isin(firms)]
+            links += [(x, y, "contact", "C17") for x, y in zip(stl["ea"], stl["eb"])]
+            pairs_linked = {tuple(sorted((x, y))) for x, y, *_ in links}
+
+            # successors, review priority, favouritism
+            sf = successors()
+            succ_of = {}
+            if len(sf):
+                for _, r_ in sf[sf["has_succ"].astype(str).str.lower() == "true"].iterrows():
+                    for s_ in str(r_["successors"]).split(","):
+                        if s_ in firms:
+                            succ_of[s_] = r_["edrpou"]
+            rs = review_scores()
+            ties = {f_: int(round(rs.at[f_, "score"] / 25)) for f_ in firms if f_ in rs.index}
+            bsf = pd.read_csv(GOLD / "buyer_supplier_favouritism.csv", dtype={"buyer_id": str, "edrpou": str},
+                              usecols=["buyer_id", "edrpou", "favoured", "wins", "expected"])
+            fav_b = bsf[(bsf["buyer_id"] == str(hd["buyer_id"])) & bsf["edrpou"].isin(firms)
+                        & (bsf["favoured"].astype(str).str.lower() == "true")]
+            ofv = pd.read_csv(GOLD / "officer_favoured.csv", dtype={"edrpou": str})
+            okeys = {name_key(x) for x in offi["officer_name"]} if len(offi) else set()
+            fav_o = ofv[ofv["officer_name"].map(name_key).isin(okeys) & ofv["edrpou"].isin(firms)]
+
+            # cheapest bid lost, lot by lot (only lots where every bid is priced)
+            lot_rows = []
+            for lot, g in bids.groupby("lot_id"):
+                w = g["winner"].dropna().iloc[0] if g["winner"].notna().any() else None
+                priced = g["amount"].notna().sum() == len(g) and len(g) >= 2
+                if w and priced and w in set(g["edrpou"]):
+                    wa = float(g.loc[g["edrpou"] == w, "amount"].iloc[0]); mn = float(g["amount"].min())
+                    lot_rows.append((lot, w, wa, mn, wa > mn))
+            lost = [r_ for r_ in lot_rows if r_[4]]
+            single = int((bids.groupby("lot_id")["n_bidders"].max() == 1).sum())
+
+            c1, c2, c3, c4 = st.columns(4)
+            tile(c1, "raised" if lost else ("clear" if lot_rows else "none"), t("Найдешевша програла", "Cheapest bid lost"),
+                 t(f"{len(lost)} з {len(lot_rows)} лотів; +{sum(r_[2] - r_[3] for r_ in lost):,.0f} ₴",
+                   f"{len(lost)} of {len(lot_rows)} lots; +{sum(r_[2] - r_[3] for r_ in lost):,.0f} ₴") if lot_rows
+                 else t("немає лотів з цінами всіх учасників", "no lot with every bid priced"),
+                 t("ДАСУ: незаконне відхилення 7,1% проти 3,6%; 99% таких знахідок мали цю ознаку",
+                   "DASU: unlawful rejection 7.1% vs 3.6%; 99% of such findings had this sign"))
+            tile(c2, "raised" if pairs_linked else "clear", t("Пов'язані учасники", "Linked bidders"),
+                 t(f"{len(pairs_linked)} пар(и): спільний власник, телефон або e-mail",
+                   f"{len(pairs_linked)} pair(s): shared owner, phone or email") if pairs_linked
+                 else t("спільних власників і контактів немає", "no shared owner or contact"),
+                 t("спільний телефон: обидві покарані АМКУ 20,4% проти 1,1%", "shared phone: both sanctioned by AMCU 20.4% vs 1.1%"))
+            tile(c3, "raised" if len(am) else "clear", t("Історія АМКУ", "AMCU history"),
+                 t(f"{len(am)} учасник(и) з рішеннями АМКУ", f"{len(am)} bidder(s) with AMCU decisions") if len(am)
+                 else t("рішень АМКУ щодо учасників немає", "no AMCU decision against any bidder"),
+                 t("після рішення перемоги падають на 94%; 29% продовжують подаватися",
+                   "after a decision wins fall 94%; 29% keep bidding"))
+            tile(c4, "raised" if succ_of else "clear", t("Фірма-наступник", "Successor firm"),
+                 t(f"{len(succ_of)} учасник(и) пов'язані з покараною фірмою", f"{len(succ_of)} bidder(s) linked to a sanctioned firm")
+                 if succ_of else t("наступників покараних фірм немає", "no successor of a sanctioned firm"),
+                 t("покарані фірми відкривають нову 19,3% проти 8,2% (2,4x)", "sanctioned firms reopen under a new code 19.3% vs 8.2% (2.4x)"))
+            c5, c6, c7, c8 = st.columns(4)
+            tile(c5, "raised" if len(fav_b) else "clear", t("Фаворит замовника", "Buyer's favoured supplier"),
+                 t(f"{len(fav_b)} учасник(и) виграють у цього замовника понад очікування", f"{len(fav_b)} bidder(s) win here beyond expectation")
+                 if len(fav_b) else t("немає", "none"),
+                 t("ДАСУ: пропозицію слід було відхилити 54,6% проти 37,6%", "DASU: bid should have been rejected 54.6% vs 37.6%"))
+            tile(c6, "raised" if len(fav_o) else ("clear" if len(offi) else "none"), t("Фаворит уповноваженої особи", "Officer's favoured supplier"),
+                 (t(f"{len(fav_o)} учасник(и)", f"{len(fav_o)} bidder(s)") if len(fav_o) else t("немає", "none"))
+                 + f" · {', '.join(en_people(offi['officer_name'].astype(str))[:2]) if len(offi) else t('особу не вказано', 'no officer listed')}",
+                 t("ДАСУ: 54,5% проти 41,7%", "DASU: 54.5% vs 41.7%"))
+            mt = max(ties.values()) if ties else 0
+            tile(c7, "raised" if mt >= 2 else ("watch" if mt == 1 else "clear"), t("Пріоритет перевірки", "Review priority"),
+                 t(f"найвищий: {mt} з 4 зв'язків", f"highest: {mt} of 4 ties"),
+                 t("2+ зв'язки: згодом покарані 13,2% проти 3,4% (3,9x)", "2+ ties: later sanctioned 13.2% vs 3.4% (3.9x)"))
+            if len(mon):
+                cod = ", ".join(x for x in mon["codes"] if x)
+                tile(c8, "raised" if cod else "watch", t("Моніторинг ДАСУ", "DASU monitoring"),
+                     f"{mon['d'].iloc[0]} · {mon['status'].iloc[0]}" + (f" · {cod}" if cod else ""),
+                     t("встановлено ДАСУ, не вирок", "found by DASU, not a conviction"))
+            else:
+                tile(c8, "none", t("Моніторинг ДАСУ", "DASU monitoring"), t("не перевірявся", "not audited"),
+                     t("неперевірене не означає чисте", "unaudited is not the same as clean"))
+            n_raised = sum([bool(lost), bool(pairs_linked), bool(len(am)), bool(succ_of), bool(len(fav_b)), bool(len(fav_o)), mt >= 2,
+                            bool(len(mon) and any(mon["codes"]))])
+            why(t(f"Сигналів: {n_raised} з 8. Це перелік причин придивитися, а не ймовірність корупції. "
+                  + (f"{single} лот(и) з однією пропозицією: обмежена участь, а не доказ." if single else ""),
+                  f"Checks raised: {n_raised} of 8. A list of reasons to look closer, not a probability of corruption. "
+                  + (f"{single} lot(s) had a single bid: restricted participation, not proof." if single else "")))
+
+            # bids, lot by lot
+            bb = bids.copy()
+            bb["name"] = en_names(bb["bidder_name"].astype(str)) if EN_DATA else bb["bidder_name"].astype(str)
+            bb["lowest"] = bb.groupby("lot_id")["amount"].transform("min") == bb["amount"]
+            bb["won"] = bb["edrpou"] == bb["winner"]
+            lots_ = list(dict.fromkeys(bb["lot_id"]))[:8]
+            bb = bb[bb["lot_id"].isin(lots_)]
+            bb["row"] = [f"{short(n)} · {e}" + (f"  [{t('лот', 'lot')} {lots_.index(l_) + 1}]" if len(lots_) > 1 else "")
+                         for n, e, l_ in zip(bb["name"], bb["edrpou"], bb["lot_id"])]
+            colr = [S1 if w_ else (S2 if lo else "#4a4a46") for w_, lo in zip(bb["won"], bb["lowest"])]
+            tags = [", ".join(x for x in [t("переможець", "winner") if w_ else "", t("найдешевша", "cheapest") if lo else "",
+                                          t("АМКУ", "AMCU") if e in set(am["edrpou"]) else "", t("наступник", "successor") if e in succ_of else "",
+                                          t("ФОП", "sole trader") if len(str(e)) == 10 else ""] if x)
+                    for w_, lo, e in zip(bb["won"], bb["lowest"], bb["edrpou"])]
+            fig = go.Figure(go.Bar(x=bb["amount"], y=bb["row"], orientation="h", marker=dict(color=colr, line=dict(color=SURF, width=2)),
+                                   text=tags, textposition="outside", textfont=dict(color=INK2, size=11),
+                                   hovertemplate="%{y}<br>%{x:,.0f} ₴<extra></extra>"))
+            fig.update_yaxes(autorange="reversed")
+            fig.update_xaxes(title=t("пропозиція, ₴ (синій = переможець, помаранчевий = найдешевша, що програла)",
+                                     "bid, ₴ (blue = winner, orange = cheapest that lost)"))
+            st.plotly_chart(fig_base(fig, 120 + 34 * len(bb)).update_layout(showlegend=False), use_container_width=True,
+                            config={"displayModeBar": False})
+
+            # the links as a graph
+            if links:
+                nm = dict(zip(bids["edrpou"], bids["bidder_name"])) | dict(zip(bb["edrpou"], bb["name"]))
+                nodes = [{"id": f_, "label": f"{short(nm.get(f_, f_))} · {f_}", "person": len(str(f_)) == 10,
+                          "amcu": f_ in set(am["edrpou"])} for f_ in firms]
+                edges = []
+                for x, y, kind, via in links:
+                    if kind == "owner":
+                        pid = "p:" + name_key(via)
+                        nodes.append({"id": pid, "label": en_people([str(via).replace(" КЕРІВНИК", "")])[0], "person": True, "amcu": False})
+                        edges += [{"a": x, "b": pid, "kind": "owner"}, {"a": y, "b": pid, "kind": "owner"}]
+                    else:
+                        edges.append({"a": x, "b": y, "kind": kind})
+                st.plotly_chart(network(pd.DataFrame(nodes).drop_duplicates("id"), pd.DataFrame(edges).drop_duplicates(),
+                                        {"owner": (t("спільний засновник / керівник", "shared founder / director"), S1),
+                                         "contact": (t("спільний телефон / e-mail", "shared phone / email"), S2),
+                                         "pair": (t("пара з однією особою за реєстром", "register pair"), S3)}, 420),
+                                use_container_width=True)
+            with st.expander(t("Усі пропозиції", "Every bid")):
+                en_b = dict(zip(bb["edrpou"], bb["name"]))
+                st.dataframe(bids.assign(bidder_name=[en_b.get(e, n) for e, n in zip(bids["edrpou"], bids["bidder_name"])]
+                                         if EN_DATA else bids["bidder_name"]), hide_index=True, use_container_width=True)
 
 
 # ---------------------------------------------------------------- footer (every page)
