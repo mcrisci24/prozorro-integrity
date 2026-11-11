@@ -122,8 +122,8 @@ def build():
          "The pairs bid together most in Zhytomyr region (4.3 times its normal share). "
          "Most buyers spread their contracts over many companies. When one company wins "
          "far more often from a buyer than it does elsewhere, DASU "
-         "finds a wrong choice of winner 1.45 times as often. The cheapest newcomer loses "
-         "one time in three.")
+         "finds a wrong choice of winner 1.45 times as often. Punished companies mostly stop "
+         "bidding, except in defence.")
 
     heading(doc, "What we recommend")
     para(doc, "Each tool gives a reason to look closer. None of them declares anyone guilty.",

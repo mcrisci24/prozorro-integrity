@@ -220,7 +220,9 @@ def build() -> None:
            ["17", "Buyers: who awards to the pairs, how spread out each buyer's awards "
                   "are, who favours suppliers, cheapest or "
                   "familiar, subcontracting, and wins inside AMCU exclusion windows",
-            "*New finding"]],
+            "*New finding"],
+           ["18", "Sanctions, war-critical industries, look-into-it rules and a company "
+                  "review score", "*New finding"]],
           [0.35, 4.95, 1.4])
 
     callout(doc, "The seven recommendations in one line each:",
@@ -1432,6 +1434,65 @@ def build() -> None:
          "every such win is a breach (a firm can show it has \"self-cleaned\", and "
          "simplified purchases do not apply the full grounds), so it is a list to check, "
          "and the reason for recommendation 2.")
+
+    # ------------------------------------------------------------- 10 November
+    doc.add_page_break()
+    h1(doc, "18. Sanctions, war-critical industries, look-into-it rules, and a company score")
+    para(doc, "New findings from the 10 November meeting notes. Research tables only; masked tenders "
+              "excluded. Write-up C19.", italic=True, color=GREY, space_after=9)
+
+    h2(doc, "Does an AMCU sanction change a firm's chance of winning?")
+    table(doc,
+          ["Bidder's status on the day of the bid", "Bids", "Wins when cheapest"],
+          [["Never sanctioned", "915,148", "74.7%"],
+           ["A firm later sanctioned, before its decision", "65,237", "71.6%"],
+           ["*Within 3 years after a decision", "*753", "*47.3%"],
+           ["More than 3 years after", "4,068", "62.9%"]],
+          [3.6, 1.2, 1.6])
+    bullet(doc, [("A sanction costs a firm wins. ", True),
+                 ("With price, crowding, firm size and period held fixed, the odds of winning inside the "
+                  "three-year window are 0.76 times those of a never-sanctioned firm. Buyers do reject some "
+                  "of these firms.", False)])
+    bullet(doc, [("Most sanctioned firms leave Prozorro. ", True),
+                 ("Of 797 firms first sanctioned from 2021 to April 2025, 29% still bid the year after and "
+                  "17% still won; their wins fell by 94%. Some may have re-registered under new codes; "
+                  "not yet tested.", False)])
+
+    h2(doc, "War-critical industries")
+    table(doc,
+          ["Wartime industry", "Linked-bidder lots", "Exclusion-window wins"],
+          [["*Clothing, kit and supplies", "*3.4x the all-industry rate", "1.6x"],
+           ["Food and agriculture", "2.2x", "1.1x"],
+           ["Medical", "1.2x", "2.0x"],
+           ["*Defence and security", "0.3x", "*2.6x"]],
+          [2.6, 2.1, 1.8])
+    bullet(doc, [("Single-bidder awards rose from 36.7% of awarded lots before the war to 51.0% in "
+                  "wartime. ", False),
+                 ("Results are for what is visible: ", True),
+                 ("sensitive wartime defence purchases are not published, so that gap cannot be "
+                  "measured.", False)])
+
+    h2(doc, "Where to draw the line: calibrated look-into-it rules")
+    table(doc,
+          ["Rule (pairs that met on 3+ lots)", "Pairs", "Both sanctioned", "Against the 1.21% base"],
+          [["Met on 20+ lots", "12,170", "2.1%", "1.7x"],
+           ["Alone together on 40%+ of shared lots", "26,883", "1.8%", "1.5x"],
+           ["*A shared owner, phone or email", "*492", "*10.4%", "*8.6x"],
+           ["*Met on 10+ lots and a shared owner, phone or email", "*105", "*12.4%", "*10.3x"]],
+          [3.2, 0.8, 1.2, 1.3])
+    bullet(doc, [("The shape of the dots alone is weak; the tie is what matters. ", True),
+                 ("Tiers: investigate first, 10+ lots with a tie; investigate, any tie; watch, 10+ lots "
+                  "alone together on 40%+ of them (5,706 pairs, 2.5x).", False)])
+
+    h2(doc, "How unusual is a company? A review-priority score")
+    para(doc,
+         "Not a probability of corruption. Tested forward: signals from bids before 2023, outcome a first "
+         "AMCU decision from 2023 on, 46,562 firms. The first version, which also used winning far above "
+         "par and the share of wins with no rival, failed: AUC 0.558, below firm size alone (0.634). The "
+         "ties work. With one or more ties (shared owner, shared phone or email, quiet pair), 7.12% were "
+         "later sanctioned against 2.77% (2.6x); with two or more, 13.21% (3.9x); within firms of the same "
+         "size, 6.54% against 3.04%. It is a flag, not a ranking, and it was chosen after the first version "
+         "failed, so a clean check needs decisions from 2027.")
 
     # ------------------------------------------------------------- open
     doc.add_page_break()

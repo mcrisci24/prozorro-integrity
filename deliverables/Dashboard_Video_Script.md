@@ -384,6 +384,24 @@ And because small companies see the middleman first, this box links to the two c
 
 ---
 
+## Scene 10b. New: sanctions, war industries, where to draw the line, review priority (3 minutes)
+
+*[Click "Overview" and scroll to the chart "War-critical industries".]*
+
+This chart shows where connected bidders appear, industry by industry, before the war in grey and during the war in orange. In wartime they concentrate in army supply: clothing and kit, at 3.4 times the normal rate, and food, at 2.2 times *(read from screen)*. Secret wartime defence purchases are not published, so this is only what we can see.
+
+*[Click "2 AMCU check" and scroll to "Do sanctions work?".]*
+
+Do sanctions work? Mostly yes. When a sanctioned company is the cheapest bidder inside its three-year ban, it wins only 47 percent of the time, against 75 percent for other companies. A year after the decision, their wins have fallen by 94 percent. But in defence, sanctioned companies still win inside their ban 2.6 times more often than in other industries.
+
+*[Click "3 Quiet markets" and scroll to "Where to draw the line".]*
+
+We tested where to draw the line. The shape of a dot alone tells you little. What matters is a tie: a shared owner, phone number or email. Pairs that met on ten or more lots and share such a tie: investigate first. Any tie: investigate. Pairs often alone together without a known tie: watch.
+
+*[Click "8 Review priority".]*
+
+Last, every company gets a review flag: how many ties it has, out of four. This is not a probability of corruption. We tested it forward in time: using only data from before 2023, companies with at least one tie were later sanctioned by AMCU 2.6 times as often as others, even among companies of the same size.
+
 ## Scene 11. Closing (1 minute)
 
 *[Click back to the tab "Overview" and scroll to the top.]*

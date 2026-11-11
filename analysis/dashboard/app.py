@@ -176,6 +176,14 @@ def en_region(v):
     return region_en(v) if EN_DATA else v
 
 
+@st.cache_data(show_spinner=False)
+def review_scores() -> pd.DataFrame:
+    p = GOLD / "review_score.csv"
+    if not p.exists():
+        return pd.DataFrame(columns=["score"])
+    return pd.read_csv(p, dtype={"edrpou": str, "first_d": str}).set_index("edrpou")
+
+
 def codes(text: str) -> list[str]:
     return sorted(set(re.findall(r"\b\d{8}(?:\d{2})?\b", text or "")))
 
@@ -398,6 +406,7 @@ tabs = st.tabs([
     "🗂️ " + t("5 Реєстри", "5 Registers"),
     "🎯 " + t("6 Фаворитизм", "6 Favouritism"),
     "🧩 " + t("7 Субпідряд", "7 Subcontracting"),
+    "🚩 " + t("8 Пріоритет перевірки", "8 Review priority"),
 ])
 
 # ================================================================ overview
@@ -493,6 +502,32 @@ with tabs[0]:
         st.plotly_chart(fig_base(hm, 300), use_container_width=True, config={"displayModeBar": False})
         why(t("Найдешевший новачок програє приблизно кожен третій раз; найдешевший знайомий: лише 5-7%.",
               "The cheapest newcomer loses about one time in three; the cheapest familiar firm only 5-7%."))
+
+    st.markdown(f"#### {t('Воєнні галузі: де зосереджені сигнали', 'War-critical industries: where the signals concentrate')}")
+    ci = pd.read_csv(GOLD / "critical_industries.csv")
+    CAT_UK = {"clothing, kit and supplies": "одяг, спорядження, приладдя", "food and agriculture": "продукти, агро",
+              "medical": "медицина", "defence and security": "оборона і безпека", "fuel and energy": "пальне, енергія",
+              "construction and fortification": "будівництво, фортифікації", "vehicles, repair and transport": "транспорт, ремонт",
+              "communications and IT": "зв'язок, ІТ", "other": "інше"}
+    ci["vis"] = ci["lots"] - ci["masked"]
+    ci["linked_k"] = 1000 * ci["linked"] / ci["vis"].clip(lower=1)
+    ci = ci[ci["cat"] != "other"]
+    order_c = ci[ci["period"] == "war"].sort_values("linked_k")["cat"].tolist()
+    figc = go.Figure()
+    for per, col, lab in (("prewar", MUTED, t("до війни", "pre-war")), ("war", S2, t("війна", "wartime"))):
+        g = ci[ci["period"] == per].set_index("cat").reindex(order_c)
+        figc.add_trace(go.Bar(y=[t(CAT_UK.get(c, c), c) for c in order_c], x=g["linked_k"], orientation="h", name=lab,
+                              marker=dict(color=col, line=dict(color=SURF, width=2)),
+                              hovertemplate="%{y}: %{x:.1f} " + t("на 1000 лотів", "per 1,000 lots") + "<extra></extra>"))
+    figc.update_xaxes(title=t("лоти, де змагалися пов'язані учасники, на 1000 лотів", "lots contested by linked bidders, per 1,000 lots"))
+    st.plotly_chart(fig_base(figc, 380).update_layout(barmode="group", legend=dict(orientation="h", y=1.08)),
+                    use_container_width=True, config={"displayModeBar": False})
+    why(t("У війну пов'язані учасники зосереджені в постачанні для армії: одяг і спорядження (3,4x норми) та продукти (2,2x). "
+          "Санкціоновані фірми найчастіше виграють у межах заборони в обороні (2,6x). Результати стосуються лише "
+          "оприлюдненого: секретні оборонні закупівлі воєнного часу в Prozorro не публікуються.",
+          "In wartime, linked bidders concentrate in army supply: clothing and kit (3.4x normal) and food (2.2x). "
+          "Sanctioned firms win inside their ban most often in defence (2.6x). Results cover only what is published: "
+          "secret wartime defence purchases do not appear in Prozorro."))
 
 # ================================================================ 1 linked bidders
 with tabs[1]:
@@ -619,6 +654,30 @@ with tabs[2]:
     else:
         st.success(t("✓ Рішень АМКУ щодо цих кодів не знайдено.", "✓ No AMCU decisions for these codes."))
 
+    st.markdown("---")
+    st.markdown(f"#### {t('Чи працюють санкції?', 'Do sanctions work?')}")
+    se = pd.read_csv(GOLD / "sanction_effect_cells.csv")
+    order_s = ["never sanctioned", "before its decision", "within 3 years after", "over 3 years after"]
+    lab_s = {"never sanctioned": t("ніколи не покарана", "never sanctioned"),
+             "before its decision": t("до рішення АМКУ", "before its decision"),
+             "within 3 years after": t("до 3 років після рішення", "within 3 years after"),
+             "over 3 years after": t("понад 3 роки після", "over 3 years after")}
+    g = se[se["lowest"] == 1].groupby("status")[["bids", "wins"]].sum().reindex(order_s)
+    figs = go.Figure(go.Bar(x=[lab_s[s] for s in order_s], y=g["wins"] / g["bids"],
+                            marker=dict(color=[MUTED, MUTED, CRIT, MUTED], line=dict(color=SURF, width=2)),
+                            text=[f"{v:.0%}" for v in g["wins"] / g["bids"]], textposition="outside", textfont=dict(color=INK2),
+                            hovertemplate="%{x}: %{y:.1%}<extra></extra>"))
+    figs.update_yaxes(tickformat=".0%", range=[0, 1], title=t("виграш, коли пропозиція найдешевша", "win rate when the cheapest bid"))
+    sl, sr = st.columns([3, 2])
+    sl.plotly_chart(fig_base(figs, 320).update_layout(showlegend=False), use_container_width=True, config={"displayModeBar": False})
+    with sr:
+        kpi(st, "0.76", t("шанси виграти в межах заборони", "odds of winning inside the ban"),
+            t("проти схожої непокараної фірми", "vs a similar unsanctioned firm"))
+        kpi(st, "−94%", t("перемог через рік після рішення", "wins in the year after the decision"),
+            t("797 фірм; 29% ще подають заявки", "797 firms; 29% still bid"))
+        kpi(st, "2.6x", t("перемоги в межах заборони в обороні", "wins inside the ban in defence"),
+            t("порівняно з усіма галузями", "vs all industries"))
+
 # ================================================================ 3 quiet markets
 with tabs[3]:
     st.markdown(f"### {t('Тихі ринки: інсценована конкуренція без жодної скарги', 'Quiet markets: staged competition nobody complains about')}")
@@ -687,8 +746,23 @@ with tabs[3]:
     kpi(a, f"{len(zone):,}", t("пов'язаних пар у зоні", "tied pairs in the zone"), t("пріоритет для перевірки", "priority for review"))
     kpi(b, f"{zone['both_amcu'].mean():.0%}" if len(zone) else "–", t("з них обидві вже покарані АМКУ", "of them both already sanctioned"))
     kpi(c_, f"{inzone_all['both_amcu'].mean():.0%}" if len(inzone_all) else "–", t("серед решти пар у зоні", "among other pairs in the zone"))
+    zone = zone.assign(tier=np.where(zone["n_shared"] >= 10, t("перевірити першими", "investigate first"),
+                                     t("перевірити", "investigate")))
     st.dataframe(zone, use_container_width=True, hide_index=True)
     st.download_button("⬇ CSV", zone.to_csv(index=False).encode("utf-8"), "quiet_markets.csv")
+    st.markdown(f"#### {t('Де провести межу: перевірені правила', 'Where to draw the line: calibrated rules')}")
+    a3, b3, c3 = st.columns(3)
+    kpi(a3, "10.3x", t("ПЕРЕВІРИТИ ПЕРШИМИ", "INVESTIGATE FIRST"),
+        t("10+ спільних лотів і спільний власник, телефон або e-mail: 105 пар, 12,4% обидві покарані",
+          "10+ shared lots and a shared owner, phone or email: 105 pairs, 12.4% both sanctioned"))
+    kpi(b3, "8.6x", t("ПЕРЕВІРИТИ", "INVESTIGATE"),
+        t("будь-який такий зв'язок: 492 пари, 10,4%", "any such tie: 492 pairs, 10.4%"))
+    kpi(c3, "2.5x", t("СТЕЖИТИ", "WATCH"),
+        t("10+ лотів і вдвох на 40%+ із них: 5 706 пар", "10+ lots, alone together on 40%+ of them: 5,706 pairs"))
+    why(t("Форма точки сама по собі слабка: часті зустрічі, лише вдвох чи однобокі перемоги дають щонайбільше 1,7x. "
+          "Сигнал дає зв'язок. Тож правило не «будь-яка велика точка», а «будь-яка точка зі зв'язком, і спершу великі».",
+          "The shape of a dot alone is weak: meeting often, being alone together or lopsided wins give at most 1.7x. "
+          "The tie is the signal. So the rule is not 'any big dot', but 'any dot with a tie, and the big ones first'."))
 
 # ================================================================ 4 DASU codes
 with tabs[4]:
@@ -798,6 +872,11 @@ with tabs[5]:
                       f'<span class="badge">{ent["stan"].iloc[0] if len(ent) else ""}</span>']
             if int(am["n"]):
                 badges.append(f'<span class="badge crit">⚠ АМКУ: {int(am["n"])} · {str(am["last"])[:10]}</span>')
+            rs = review_scores()
+            if c in rs.index:
+                ties = int(round(rs.at[c, "score"] / 25))
+                badges.append(f'<span class="badge {"crit" if ties >= 2 else "warn" if ties else ""}">🚩 '
+                              + t(f"пріоритет перевірки: {ties} з 4 зв'язків", f"review priority: {ties} of 4 ties") + '</span>')
             st.markdown("".join(badges), unsafe_allow_html=True)
             a, b, c_, d_ = st.columns(4)
             kpi(a, f"{int(bids['bids'] or 0):,}", t("заявок", "bids"))
@@ -988,6 +1067,44 @@ with tabs[7]:
     <a href="https://whistleblowers.nazk.gov.ua/" target="_blank">{t('Портал викривачів НАЗК', 'NAZK whistleblower portal')}</a> ·
     <a href="https://amcu.gov.ua/" target="_blank">{t('АМКУ: звільнення від відповідальності', 'AMCU leniency programme')}</a>
     </div>""", unsafe_allow_html=True)
+
+
+# ================================================================ 8 review priority
+with tabs[8]:
+    st.markdown(f"### {t('Наскільки незвичайна компанія? Пріоритет перевірки', 'How unusual is a company? Review priority')}")
+    why(t("Не ймовірність корупції. Позначка рахує зв'язки: спільний власник, спільний телефон/e-mail з конкурентом, "
+          "«тиха пара», обраний постачальник. Перевірено наперед: ознаки до 2023 р., рішення АМКУ з 2023 р. "
+          "Перша версія (з «силою» і часткою перемог без конкурентів) не пройшла перевірку й показана в C19.",
+          "Not a probability of corruption. The flag counts ties: a shared owner, a shared phone or email with a rival, "
+          "a quiet pair, a favoured supplier. Tested forward: signals before 2023, AMCU decisions from 2023. A first "
+          "version (with strength and the share of wins without a rival) failed the test and is reported in C19."))
+    a8, b8, c8 = st.columns(3)
+    kpi(a8, "2.6x", t("1+ зв'язок: пізніше покарані", "1+ tie: later sanctioned"), "7.12% vs 2.77%")
+    kpi(b8, "3.9x", t("2+ зв'язки: пізніше покарані", "2+ ties: later sanctioned"), "13.21% vs 3.42%")
+    kpi(c8, "6.5%<small> vs 3.0%</small>", t("за однакового розміру фірми", "at the same firm size"),
+        t("не просто великі фірми", "not just big firms"))
+    rs = review_scores().reset_index()
+    rs["ties"] = (rs["score"] / 25).round().astype(int)
+    mt = st.select_slider(t("Мінімум зв'язків", "Minimum ties"), options=[1, 2, 3], value=2)
+    show = rs[rs["ties"] >= mt].sort_values(["ties", "bids"], ascending=False)
+    cnt = rs["ties"].value_counts().reindex([1, 2, 3, 4], fill_value=0)
+    figr = go.Figure(go.Bar(x=[f"{k} " + t("зв.", "ties") for k in cnt.index], y=cnt.values,
+                            marker=dict(color=[WARN, SERIOUS, CRIT, CRIT], line=dict(color=SURF, width=2)),
+                            text=[f"{v:,}" for v in cnt.values], textposition="outside", textfont=dict(color=INK2)))
+    figr.update_yaxes(type="log", title=t("компаній (лог. шкала)", "companies (log scale)"))
+    l8, r8 = st.columns([2, 3])
+    l8.plotly_chart(fig_base(figr, 300).update_layout(showlegend=False), use_container_width=True,
+                    config={"displayModeBar": False})
+    with r8:
+        if EN_DATA and len(show):
+            show = show.assign(name=en_names(show["name"]))
+        st.dataframe(show[["ties", "name", "edrpou", "bids", "wins", "buyers", "contact_partners", "owner_tie",
+                           "quiet_pair", "favoured", "first_d"]].head(1000), use_container_width=True, hide_index=True, height=300)
+    st.download_button("⬇ CSV", show.to_csv(index=False).encode("utf-8"), "review_priority.csv")
+    st.caption(t("Версію 2 обрано після невдачі версії 1 на тій самій перевірці, тож її цифри оптимістичні; чиста перевірка "
+                 "потребує рішень АМКУ 2027 року. «Обраний постачальник» не входив до перевірки наперед.",
+                 "Version 2 was chosen after version 1 failed the same test, so its numbers are optimistic; a clean check "
+                 "needs AMCU decisions from 2027. 'Favoured supplier' was not part of the forward test."))
 
 
 # ---------------------------------------------------------------- footer (every page)

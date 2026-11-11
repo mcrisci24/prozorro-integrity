@@ -306,7 +306,11 @@ def build():
            ["11", "*Shared phone or email, sole traders included (6 November).",
             "*Company pairs on 3+ lots that file the same phone or email: both found guilty "
             "by AMCU 20.4% vs 1.1% (p = 3e-28); mostly not the 188 ownership pairs. Holds "
-            "for sole traders (13.3% and 9.5% vs under 1%)."]],
+            "for sole traders (13.3% and 9.5% vs under 1%)."],
+           ["12", "*Sanctions, war industries, triage, company flag (10 November).",
+            "*Sanctioned firms win less (odds 0.76) and 71% stop bidding, but in defence they still "
+            "win 2.6x the normal rate. Linked bidders cluster in army clothing and food. A tie, not the "
+            "shape of a pair, is the signal: 8.6x. Company flag tested forward: 2.6x."]],
           [0.22, 3.2, 3.48])
 
     h1(doc, "Negative results, each closing a line of enquiry")

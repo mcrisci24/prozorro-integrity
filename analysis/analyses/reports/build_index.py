@@ -111,6 +111,9 @@ SECTIONS = [
          "buyer's business is, favouritism beyond what you would expect (lines up with "
          "DASU, not AMCU), cheapest or familiar, subcontracting, exclusion windows, and "
          "the martial-law masking trap."),
+        ("C19_sanctions_industries_triage_score.md", "C19 Sanctions, war industries, triage, company score",
+         "Sanctioned firms win less and most leave, except in defence (2.6x). Linked bidders cluster in army "
+         "clothing and food. A tie is the signal (8.6x), not the shape. A company flag tested forward (2.6x)."),
         ("C18_officers_court_names_refresh.md", "C18 Officers, named convictions, live refresh",
          "Favouritism per named procurement officer (161 pairs, DASU 54.5% vs 41.7%); "
          "suppliers follow a moving officer (17.7% vs 12.5%); 288 procurement convictions "

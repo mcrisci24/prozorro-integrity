@@ -543,3 +543,4 @@ triage tiers (tie 8.6x; 10+ lots + tie 10.3x; shape alone <= 1.7x); review score
 v2 ties-only flag 2.6x / 3.9x, chosen after v1 failed (optimistic; recheck on 2027 decisions).
 Scripts: sanction_effect, critical_industries, triage_thresholds, review_score. Write-up docs/cartel/C19_*.md.
 Next: re-registration test for sanctioned firms; add C19 to the Word documents when Mark wants.
+- 2026-11-11: C19 woven in: results section 18, brief row 12, one-pager line (still 1 page), index C19; dashboard: overview war-industries chart, AMCU 'do sanctions work', quiet-markets tiers + tier column, registers review badge, new tab 8 Review priority. Verified in browser, no errors.
