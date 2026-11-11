@@ -223,7 +223,9 @@ def build():
          "would return every AMCU decision for an EDRPOU and the date its exclusion ends. "
          "Answers N4 and P3. Data built: the rebuilt register, 2018 to 2026, 4,859 firms "
          "with exclusion end dates, loaded to Snowflake. 221 sanctioned firms won 1,700 "
-         "lots within three years of their own decision, a floor and a list to check. AMCU should publish the "
+         "lots within three years of their own decision, a floor and a list to check. The check must "
+         "also cover founders, directors and contacts: 14.2% of sanctioned firms reappear under a linked "
+         "new code, 2.4x the rate of other firms that stop bidding. AMCU should publish the "
          "full history with EDRPOU, fines and decision texts."),
         ("3. Give AMCU a proactive screen for the quiet markets.  ",
          "A monthly list per regional office of markets where the staged shape repeats: two "
@@ -309,8 +311,9 @@ def build():
             "for sole traders (13.3% and 9.5% vs under 1%)."],
            ["12", "*Sanctions, war industries, triage, company flag (10 November).",
             "*Sanctioned firms win less (odds 0.76) and 71% stop bidding, but in defence they still "
-            "win 2.6x the normal rate. Linked bidders cluster in army clothing and food. A tie, not the "
-            "shape of a pair, is the signal: 8.6x. Company flag tested forward: 2.6x."]],
+            "win 2.6x the normal rate. 14.2% come back under a linked new code (2.4x other exiting firms), "
+            "winning back a fifth of the lost business. Linked bidders cluster in army clothing and food. "
+            "A tie, not the shape of a pair, is the signal: 8.6x. Company flag tested forward: 2.6x."]],
           [0.22, 3.2, 3.48])
 
     h1(doc, "Negative results, each closing a line of enquiry")

@@ -199,6 +199,10 @@ def main() -> None:
             say(f"    weighted by sanctioned firms: {np.average([r[0] for r in rs], weights=w):.1%} vs "
                 f"{np.average([r[1] for r in rs], weights=w):.1%}")
 
+    if len(s_) and len(n_):
+        comp = (b[b["grp"] != "other"].groupby(["size", "grp"], observed=True)
+                .agg(firms=("has_succ", "size"), with_successor=("has_succ", "mean")).reset_index())
+        comp.to_csv(GOLD / "successor_comparison.csv", index=False)
     a["successors"] = a["successors"].astype(str).str.replace(r'[\[\]"\s]', "", regex=True)
     a.drop(columns=["cohort", "grp"]).sort_values("succ_wins_after", ascending=False).to_csv(
         GOLD / "successor_firms.csv", index=False, encoding="utf-8")

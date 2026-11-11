@@ -177,11 +177,33 @@ def en_region(v):
 
 
 @st.cache_data(show_spinner=False)
+def successors() -> pd.DataFrame:
+    p = GOLD / "successor_firms.csv"
+    return pd.read_csv(p, dtype={"edrpou": str, "successors": str}) if p.exists() else pd.DataFrame()
+
+
+@st.cache_data(show_spinner=False)
 def review_scores() -> pd.DataFrame:
     p = GOLD / "review_score.csv"
     if not p.exists():
         return pd.DataFrame(columns=["score"])
     return pd.read_csv(p, dtype={"edrpou": str, "first_d": str}).set_index("edrpou")
+
+
+IND_SQL = {  # war-critical industries by CPV, as in critical_industries.py
+    "defence and security": "(LEFT(cpv, 2) = '35' OR LEFT(cpv, 4) IN ('7971', '7972'))",
+    "fuel and energy": "(LEFT(cpv, 2) IN ('09', '65') OR LEFT(cpv, 3) = '311')",
+    "food and agriculture": "LEFT(cpv, 2) IN ('15', '03')",
+    "medical": "LEFT(cpv, 2) IN ('33', '85')",
+    "construction and fortification": "LEFT(cpv, 2) IN ('45', '44', '71')",
+    "vehicles, repair and transport": "LEFT(cpv, 2) IN ('34', '50', '60', '63')",
+    "communications and IT": "LEFT(cpv, 2) IN ('32', '30', '48', '64', '72')",
+    "clothing, kit and supplies": "LEFT(cpv, 2) IN ('18', '39')",
+}
+IND_UK = {"defence and security": "оборона і безпека", "fuel and energy": "пальне, енергія",
+          "food and agriculture": "продукти, агро", "medical": "медицина",
+          "construction and fortification": "будівництво, фортифікації", "vehicles, repair and transport": "транспорт, ремонт",
+          "communications and IT": "зв'язок, ІТ", "clothing, kit and supplies": "одяг, спорядження, приладдя"}
 
 
 def codes(text: str) -> list[str]:
@@ -538,8 +560,11 @@ with tabs[1]:
           "Contacts used by more than 5 bidders (tender agents, accountants) are ignored."))
     days = st.select_slider(t("Період", "Window"), options=[30, 60, 90, 180, 365, 730], value=180,
                             format_func=lambda d: t(f"останні {d} днів", f"last {d} days"))
+    ind = st.selectbox(t("Галузь", "Industry"), ["all"] + list(IND_SQL),
+                       format_func=lambda k: t("усі галузі", "all industries") if k == "all" else t(IND_UK[k], k))
+    ind_where = "" if ind == "all" else f" AND {IND_SQL[ind]}"
     q = f"""
-    WITH l AS (SELECT * FROM {LB} WHERE event_date >= DATEADD('day', -{days}, '{ANCHOR}'::DATE)),
+    WITH l AS (SELECT * FROM {LB} WHERE event_date >= DATEADD('day', -{days}, '{ANCHOR}'::DATE){ind_where}),
     svc_p AS (SELECT phone9 FROM {CON} WHERE phone9 IS NOT NULL GROUP BY 1 HAVING COUNT(DISTINCT edrpou) > 5),
     svc_e AS (SELECT email FROM {CON} WHERE email IS NOT NULL GROUP BY 1 HAVING COUNT(DISTINCT edrpou) > 5),
     c AS (SELECT c.tid, c.edrpou, IFF(p.phone9 IS NULL, c.phone9, NULL) AS phone9, IFF(e.email IS NULL, c.email, NULL) AS email
@@ -654,6 +679,45 @@ with tabs[2]:
     else:
         st.success(t("✓ Рішень АМКУ щодо цих кодів не знайдено.", "✓ No AMCU decisions for these codes."))
 
+    if codes(txt):
+        st.markdown(f"#### {t('Люди та контакти за учасниками', 'The people and contacts behind the bidders')}")
+        vals2 = ", ".join(f"'{c}'" for c in codes(txt))
+        with st.spinner(t("Перевіряємо засновників, керівників і контакти...", "Checking founders, directors and contacts...")):
+            ppl = sql(f"""
+            WITH allown AS (SELECT DISTINCT edrpou, {PKEY} AS k FROM {OWN}),
+            ok AS (SELECT k FROM allown WHERE LENGTH(k) > 12 GROUP BY k HAVING COUNT(DISTINCT edrpou) <= 25),
+            byown AS (SELECT DISTINCT m.edrpou AS bidder, o.edrpou AS linked, 'founder/director' AS via
+                      FROM allown m JOIN allown o ON o.k = m.k AND o.edrpou <> m.edrpou
+                      WHERE m.edrpou IN ({vals2}) AND m.k IN (SELECT k FROM ok)),
+            cv AS (SELECT DISTINCT edrpou, phone9 AS v FROM {CON} WHERE phone9 IS NOT NULL
+                   UNION SELECT DISTINCT edrpou, email FROM {CON} WHERE email IS NOT NULL),
+            cvok AS (SELECT v FROM cv GROUP BY 1 HAVING COUNT(DISTINCT edrpou) BETWEEN 2 AND 5),
+            bycon AS (SELECT DISTINCT a.edrpou AS bidder, b.edrpou AS linked, 'phone/email' AS via
+                      FROM cv a JOIN cv b ON b.v = a.v AND b.edrpou <> a.edrpou
+                      WHERE a.edrpou IN ({vals2}) AND a.v IN (SELECT v FROM cvok)),
+            bypair AS (SELECT firm_a AS bidder, firm_b AS linked, 'shared-owner pair' AS via FROM {PAIRS} WHERE firm_a IN ({vals2})
+                       UNION ALL SELECT firm_b, firm_a, 'shared-owner pair' FROM {PAIRS} WHERE firm_b IN ({vals2})),
+            k AS (SELECT * FROM byown UNION ALL SELECT * FROM bycon UNION ALL SELECT * FROM bypair)
+            SELECT k.bidder, k.linked, ANY_VALUE(e.name) AS linked_name, LISTAGG(DISTINCT k.via, ', ') AS via,
+                   MAX(d.decision_date)::DATE AS last_decision, DATEADD('year', 3, MAX(d.decision_date))::DATE AS until
+            FROM k JOIN {AMCU} d ON d.code = k.linked LEFT JOIN {ENT} e ON e.edrpou = k.linked
+            GROUP BY 1, 2 ORDER BY last_decision DESC""")
+        if len(ppl):
+            ppl["inside_window"] = pd.to_datetime(ppl["until"]) >= pd.Timestamp(ANCHOR)
+            if EN_DATA:
+                ppl = ppl.assign(linked_name=en_names(ppl["linked_name"]))
+            n_in = int(ppl.loc[ppl["inside_window"], "bidder"].nunique())
+            st.markdown(f'<span class="badge crit">⚠ ' + t(f"{ppl['bidder'].nunique()} учасник(и) пов'язані з покараними фірмами; "
+                        f"{n_in} — з фірмою, що ще в межах заборони", f"{ppl['bidder'].nunique()} bidder(s) linked to sanctioned firms; "
+                        f"{n_in} to a firm still inside its ban") + '</span>', unsafe_allow_html=True)
+            st.dataframe(ppl, use_container_width=True, hide_index=True)
+        else:
+            st.success(t("✓ Жодного зв'язку з покараними фірмами через засновників, керівників чи контакти.",
+                         "✓ No link to a sanctioned firm through founders, directors or contacts."))
+        st.caption(t("Як радить C19 E: перевірка за ст. 17 має охоплювати людей і контакти, а не лише код. Зв'язок не є доказом.",
+                     "As C19 E recommends: the Article 17 check should cover people and contacts, not only the code. "
+                     "A link is not proof."))
+
     st.markdown("---")
     st.markdown(f"#### {t('Чи працюють санкції?', 'Do sanctions work?')}")
     se = pd.read_csv(GOLD / "sanction_effect_cells.csv")
@@ -677,6 +741,54 @@ with tabs[2]:
             t("797 фірм; 29% ще подають заявки", "797 firms; 29% still bid"))
         kpi(st, "2.6x", t("перемоги в межах заборони в обороні", "wins inside the ban in defence"),
             t("порівняно з усіма галузями", "vs all industries"))
+
+    st.markdown(f"#### {t('Чи повертаються під новим кодом?', 'Do they come back under a new code?')}")
+    sc_path = GOLD / "successor_comparison.csv"
+    if sc_path.exists():
+        sc = pd.read_csv(sc_path)
+        size_lab = {"smallest": t("найменші", "smallest"), "small": t("малі", "small"),
+                    "large": t("великі", "large"), "largest": t("найбільші", "largest")}
+        figu = go.Figure()
+        for grp, col, lab in (("never sanctioned", MUTED, t("ніколи не покарані", "never sanctioned")),
+                              ("sanctioned at exit", CRIT, t("покарані", "sanctioned"))):
+            g = sc[sc["grp"] == grp].set_index("size").reindex(list(size_lab))
+            figu.add_trace(go.Bar(x=[size_lab[s] for s in size_lab], y=g["with_successor"], name=lab,
+                                  marker=dict(color=col, line=dict(color=SURF, width=2)), customdata=g["firms"],
+                                  text=[f"{v:.0%}" for v in g["with_successor"]], textposition="outside",
+                                  textfont=dict(color=INK2),
+                                  hovertemplate="%{x}: %{y:.1%} (%{customdata:,} " + t("фірм", "firms") + ")<extra></extra>"))
+        figu.update_yaxes(tickformat=".0%", range=[0, .3],
+                          title=t("фірм, що припинили участь, мають наступника", "firms that stopped bidding with a successor"))
+        figu.update_xaxes(title=t("розмір фірми (перемоги за останній рік)", "firm size (wins in its last year)"))
+        ul, ur = st.columns([3, 2])
+        ul.plotly_chart(fig_base(figu, 330).update_layout(barmode="group", legend=dict(orientation="h", y=1.1)),
+                        use_container_width=True, config={"displayModeBar": False})
+        with ur:
+            kpi(st, "2.4x", t("наступник у покараних фірм частіше", "more often a successor for sanctioned firms"),
+                t("19,3% проти 8,2%; 19,3% проти 9,0% за розміром", "19.3% vs 8.2%; 19.3% vs 9.0% at equal size"))
+            kpi(st, "14%", t("покараних фірм мають наступника", "of sanctioned firms have a successor"),
+                t("той самий засновник, телефон або назва", "same founder, phone or name"))
+            kpi(st, "23.5%", t("перемог повернуто з наступниками", "of wins recovered with successors"),
+                t("проти 5,6% власними силами", "vs 5.6% on their own"))
+        why(t("Наступник: нова в Prozorro фірма, пов'язана з покараною тим самим засновником чи керівником, телефоном/e-mail "
+              "або назвою. Це узгоджується з обходом заборони, але не доводить його. Тому перевірка за ст. 17 має "
+              "охоплювати засновників, керівників і контакти, а не лише код. Це нижня межа: номінальні власники невидимі.",
+              "A successor: a firm new to Prozorro linked to the sanctioned one by the same founder or director, phone or "
+              "email, or name. Consistent with evading the ban, not proof of it. So the Article 17 check should cover "
+              "founders, directors and contacts, not only the code. A floor: nominee owners are invisible."))
+        sfl = successors()
+        if len(sfl):
+            sfl = sfl[sfl["successors"].fillna("").str.strip().ne("") & sfl["successors"].ne("nan")]
+            with st.expander(t(f"Список: {len(sfl)} покараних фірм і їхні наступники", f"The list: {len(sfl)} sanctioned firms and their successors")):
+                q2 = st.text_input(t("Пошук (назва або код)", "Search (name or code)"), key="succ_q")
+                view = sfl[["edrpou", "name", "anchor", "wins_before", "wins_after", "n_succ", "successors",
+                            "succ_wins_after", "succ_wins_old_buyers", "by_owner", "by_contact", "by_name"]].copy()
+                if EN_DATA:
+                    view["name"] = en_names(view["name"])
+                if q2:
+                    view = view[view.astype(str).apply(lambda r: r.str.contains(q2, case=False)).any(axis=1)]
+                st.dataframe(view, use_container_width=True, hide_index=True)
+                st.download_button("⬇ CSV", view.to_csv(index=False).encode("utf-8"), "successor_firms.csv")
 
 # ================================================================ 3 quiet markets
 with tabs[3]:
@@ -872,6 +984,17 @@ with tabs[5]:
                       f'<span class="badge">{ent["stan"].iloc[0] if len(ent) else ""}</span>']
             if int(am["n"]):
                 badges.append(f'<span class="badge crit">⚠ АМКУ: {int(am["n"])} · {str(am["last"])[:10]}</span>')
+            sf = successors()
+            if len(sf):
+                mine = sf[sf["edrpou"] == c]
+                if len(mine) and str(mine.iloc[0]["successors"]).strip() not in ("", "nan", "None"):
+                    codes_ = [x for x in str(mine.iloc[0]["successors"]).split(",") if x]
+                    badges.append(f'<span class="badge crit">↪ ' + t(f"наступники після рішення АМКУ: {len(codes_)}",
+                                  f"successor firms after its AMCU decision: {len(codes_)}") + f' · {", ".join(codes_[:4])}</span>')
+                parents = sf[sf["successors"].fillna("").str.split(",").apply(lambda xs: c in xs)]
+                if len(parents):
+                    badges.append(f'<span class="badge crit">↩ ' + t("наступник покараної фірми", "successor of a sanctioned firm")
+                                  + f' · {", ".join(parents["edrpou"].head(4))}</span>')
             rs = review_scores()
             if c in rs.index:
                 ties = int(round(rs.at[c, "score"] / 25))

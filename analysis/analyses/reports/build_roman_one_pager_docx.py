@@ -116,14 +116,14 @@ def build():
          "reports about the EU's Ukraine Facility.")
     item(doc, "AMCU mostly catches big companies. ",
          "A model that predicts who AMCU will punish next mostly finds big, active "
-         "companies. They meet real competitors, and real competitors complain. In fake "
+         "companies. In fake "
          "competition the losing bidder belongs to the same owner, so nobody complains.")
     item(doc, "Where and who. ",
          "The pairs bid together most in Zhytomyr region (4.3 times its normal share). "
          "Most buyers spread their contracts over many companies. When one company wins "
          "far more often from a buyer than it does elsewhere, DASU "
-         "finds a wrong choice of winner 1.45 times as often. Punished companies mostly stop "
-         "bidding, except in defence.")
+         "finds a wrong choice of winner 1.45 times as often. Most punished companies stop "
+         "bidding; 1 in 7 comes back as a new company.")
 
     heading(doc, "What we recommend")
     para(doc, "Each tool gives a reason to look closer. None of them declares anyone guilty.",
@@ -131,8 +131,8 @@ def build():
     for lead, text in [
         ("Start a review automatically ", "when two bidders on the same lot share an "
                                           "owner, phone or email. (Mostly built.)"),
-        ("Check every bidder automatically ", "against AMCU's full history, as Article 17 "
-                                              "already requires. (Data built.)"),
+        ("Check every bidder automatically ", "against AMCU's history and the people behind it. "
+                                              "(Data built.)"),
         ("Give AMCU a regular list of quiet markets ", "that show signs of fake "
                                                        "competition, so its cases do not "
                                                        "depend only on complaints."),
