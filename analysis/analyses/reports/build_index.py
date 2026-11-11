@@ -42,6 +42,10 @@ SECTIONS = [
          "Seventeen sections, every figure with its provenance and its caveat. Sections "
          "15 to 17 are the patterns, the seven recommendations, and the 5 November work "
          "on buyers, favouritism and subcontracting."),
+        ("Methods_and_Model_Performance.docx", "Methods and model performance",
+         "Every method explained: what kind it is (logistic regression, Poisson test, rules), what it predicts, how it was "
+         "tested, and its precision, recall, F1, false positive rate, ROC and PR AUC and calibration. The 10 November "
+         "meeting-note methods in most detail."),
         ("Prozorro_Findings_Oct2026.pptx", "Presentation, 27 October",
          "The deck as presented. Does not include the 29 October recommendations or the "
          "5 November findings."),
