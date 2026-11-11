@@ -129,6 +129,8 @@ def main() -> None:
     v = v[v["first_d"].isna() | (v["first_d"] >= "2023-01-01")].copy()
     v["y"] = v["first_d"].notna().astype(int)
     v["size_decile"] = pd.qcut(v["bids"].rank(method="first"), 10, labels=False)
+    v[["edrpou", "score", "score_v1", "bids", "y", "size_decile"]].to_csv(
+        GOLD / "review_score_validation.csv", index=False)   # the forward test, for model_diagnostics.py
     say("=" * 78)
     say("HOW UNUSUAL IS A COMPANY? A REVIEW-PRIORITY SCORE, TESTED FORWARD IN TIME")
     say("=" * 78)

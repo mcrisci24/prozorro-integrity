@@ -95,6 +95,7 @@ critical_industries                [SF]  ->  signals by war-critical industry (C
 triage_thresholds                  [SF]  ->  calibrated look-into-it rules (C19 C)
 review_score                       [SF]  ->  company review-priority score, forward-tested (C19 D)
 successor_firms                    [SF]  ->  do sanctioned firms come back under a new code? (C19 E)
+model_diagnostics                        ->  every model and rule scored on held-out data (C20, dashboard tab 9)
 ```
 
 The two HTML files are built by injecting the JSON into the matching `*_template.html`

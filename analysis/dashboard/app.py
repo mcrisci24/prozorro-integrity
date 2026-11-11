@@ -429,6 +429,7 @@ tabs = st.tabs([
     "🎯 " + t("6 Фаворитизм", "6 Favouritism"),
     "🧩 " + t("7 Субпідряд", "7 Subcontracting"),
     "🚩 " + t("8 Пріоритет перевірки", "8 Review priority"),
+    "📊 " + t("9 Якість моделей", "9 Model performance"),
 ])
 
 # ================================================================ overview
@@ -1228,6 +1229,185 @@ with tabs[8]:
                  "потребує рішень АМКУ 2027 року. «Обраний постачальник» не входив до перевірки наперед.",
                  "Version 2 was chosen after version 1 failed the same test, so its numbers are optimistic; a clean check "
                  "needs AMCU decisions from 2027. 'Favoured supplier' was not part of the forward test."))
+
+
+# ================================================================ 9 model performance
+with tabs[9]:
+    st.markdown(f"### {t('Наскільки добре працюють моделі', 'How well the models work')}")
+    why(t("Кожну модель і правило перевірено на даних, яких вони не бачили: пізніший період, інші фірми або незалежна "
+          "мітка (рішення АМКУ, висновки ДАСУ). Нижче всі показники: точність, повнота (частка істинно позитивних), F1, "
+          "частка хибно позитивних, ROC AUC, PR AUC, калібрування.",
+          "Every model and rule is tested on data it did not see: a later period, other firms, or an outside label "
+          "(AMCU decisions, DASU findings). Below are all the measures: precision, recall (true positive rate), F1, "
+          "false positive rate, ROC AUC, PR AUC, calibration."))
+    mc_path = GOLD / "model_cards.csv"
+    if not mc_path.exists():
+        st.warning("model_cards.csv missing: run py -3.12 analysis/run.py model_diagnostics")
+    else:
+        mc = pd.read_csv(mc_path)
+        mth = pd.read_csv(GOLD / "model_thresholds.csv")
+        mcv = pd.read_csv(GOLD / "model_curves.csv")
+
+        st.markdown(f"#### {t('Які це моделі', 'What kind of models these are')}")
+        f1c, f2c, f3c, f4c = st.columns(4)
+        kpi(f1c, "GLM", t("логістична регресія (біноміальна, логіт)", "logistic regression (binomial, logit link)"),
+            t("коди ДАСУ, прогноз АМКУ, хто виграє. Метод максимальної правдоподібності, L2.",
+              "DASU codes, AMCU forecast, who wins. Maximum likelihood, L2 penalty."))
+        kpi(f2c, "Poisson", t("тест Пуассона + контроль FDR", "Poisson test + false-discovery control"),
+            t("фаворитизм: очікувані перемоги з поведінки постачальника деінде", "favouritism: expected wins from the supplier's record elsewhere"))
+        kpi(f3c, t("Правила", "Rules"), t("без навчених параметрів", "no fitted parameters"),
+            t("рівні перевірки, позначка пріоритету: прозорі, легко пояснити", "review tiers, priority flag: transparent, easy to explain"))
+        kpi(f4c, t("Порівняно", "Compared"), t("ліс, бустинг, нейромережі", "forest, boosting, neural nets"),
+            t("перевірено в C12: не кращі за логістичну регресію; у дашборді не використовуються",
+              "tested in C12: no better than logistic regression; not used in the dashboard"))
+
+        main = mc[~mc["key"].str.startswith("amcu_cmp_")].copy()
+        st.markdown(f"#### {t('Усі показники', 'All the measures')}")
+        tbl = main[["name", "family", "test_design", "n_test", "base_rate", "roc_auc", "pr_auc", "operating_point",
+                    "precision", "recall_tpr", "f1", "fpr", "specificity", "mcc", "brier", "on_dashboard"]]
+        st.dataframe(tbl, use_container_width=True, hide_index=True, column_config={
+            "n_test": st.column_config.NumberColumn(t("тест, n", "test n"), format="%d"),
+            "base_rate": st.column_config.NumberColumn(t("частка позитивних", "base rate"), format="percent"),
+            "roc_auc": st.column_config.NumberColumn("ROC AUC", format="%.3f"),
+            "pr_auc": st.column_config.NumberColumn("PR AUC", format="%.3f"),
+            "precision": st.column_config.NumberColumn(t("точність", "precision"), format="percent"),
+            "recall_tpr": st.column_config.NumberColumn(t("повнота (TPR)", "recall (TPR)"), format="percent"),
+            "f1": st.column_config.NumberColumn("F1", format="%.3f"),
+            "fpr": st.column_config.NumberColumn("FPR", format="percent"),
+            "specificity": st.column_config.NumberColumn(t("специфічність", "specificity"), format="percent"),
+            "mcc": st.column_config.NumberColumn("MCC", format="%.3f"),
+            "brier": st.column_config.NumberColumn("Brier", format="%.3f")})
+        st.download_button("⬇ CSV", main.to_csv(index=False).encode("utf-8"), "model_cards.csv")
+
+        st.markdown(f"#### {t('Розібрати одну модель', 'Inspect one model')}")
+        pick = st.selectbox(t("Модель", "Model"), main["key"].tolist(),
+                            format_func=lambda k: main.set_index("key").at[k, "name"])
+        row = main.set_index("key").loc[pick]
+        st.caption(f"{row['family']} · {row.get('fitting', '') if isinstance(row.get('fitting', ''), str) else ''} · "
+                   f"{t('мітка', 'label')}: {row['label']} · {row['test_design']}")
+        th = mth[mth["model"] == pick].sort_values("threshold")
+        if len(th):
+            opts = th["threshold"].round(6).tolist()
+            default = min(opts, key=lambda v: abs(v - float(row["threshold"]))) if row["threshold"] == row["threshold"] else opts[len(opts) // 2]
+            thr = st.select_slider(t("Поріг (вище порогу = позначено)", "Threshold (at or above = flagged)"), options=opts,
+                                   value=default, format_func=lambda v: f"{v:.3g}")
+            m = th[th["threshold"].round(6) == thr].iloc[0]
+        else:
+            m = row
+            st.caption(t("Правило без порогу: показано один стан.", "A rule with no threshold: one operating point shown."))
+        k1, k2, k3, k4, k5 = st.columns(5)
+        kpi(k1, f"{m['precision']:.1%}", t("точність", "precision"), t("з позначених, справді позитивні", "of those flagged, truly positive"))
+        kpi(k2, f"{m['recall_tpr']:.1%}", t("повнота / TPR", "recall / TPR"), t("з усіх позитивних, знайдено", "of all positives, found"))
+        kpi(k3, f"{m['f1']:.3f}", "F1", t("баланс точності й повноти", "balance of precision and recall"))
+        kpi(k4, f"{m['fpr']:.2%}", "FPR", t("з негативних, хибно позначено", "of negatives, wrongly flagged"))
+        kpi(k5, f"{m['lift']:.1f}x" if m['lift'] == m['lift'] else "-", t("підйом", "lift"), t("точність / базова частка", "precision / base rate"))
+        c1, c2, c3 = st.columns(3)
+        cm = go.Figure(go.Heatmap(
+            z=[[m["tp"], m["fn"]], [m["fp"], m["tn"]]],
+            x=[t("позначено", "flagged"), t("не позначено", "not flagged")],
+            y=[t("справді позитивні", "actually positive"), t("справді негативні", "actually negative")],
+            colorscale=[[0, "#1f2a38"], [1, S1]], showscale=False, xgap=3, ygap=3,
+            text=[[f"TP<br>{m['tp']:,.0f}", f"FN<br>{m['fn']:,.0f}"], [f"FP<br>{m['fp']:,.0f}", f"TN<br>{m['tn']:,.0f}"]],
+            texttemplate="%{text}", textfont=dict(color=INK, size=15), hoverinfo="skip"))
+        cm.update_yaxes(autorange="reversed")
+        c1.markdown(f"**{t('Матриця помилок', 'Confusion matrix')}**")
+        c1.plotly_chart(fig_base(cm, 300), use_container_width=True, config={"displayModeBar": False})
+        roc = mcv[(mcv["model"] == pick) & (mcv["curve"] == "roc")]
+        prc = mcv[(mcv["model"] == pick) & (mcv["curve"] == "pr")]
+        cal = mcv[(mcv["model"] == pick) & (mcv["curve"] == "calibration")]
+        if len(roc):
+            fr = go.Figure()
+            fr.add_trace(go.Scatter(x=[0, 1], y=[0, 1], mode="lines", line=dict(color=MUTED, dash="dot"), name=t("випадково", "chance")))
+            fr.add_trace(go.Scatter(x=roc["x"], y=roc["y"], mode="lines", line=dict(color=S1, width=2),
+                                    name=f"AUC {row['roc_auc']:.3f}"))
+            fr.add_trace(go.Scatter(x=[m["fpr"]], y=[m["recall_tpr"]], mode="markers", marker=dict(size=11, color=S2),
+                                    name=t("обраний поріг", "chosen threshold")))
+            fr.update_xaxes(title="FPR", range=[0, 1]); fr.update_yaxes(title="TPR", range=[0, 1])
+            c2.markdown(f"**ROC**")
+            c2.plotly_chart(fig_base(fr, 300).update_layout(legend=dict(orientation="h", y=-.25)), use_container_width=True,
+                            config={"displayModeBar": False})
+            fp_ = go.Figure()
+            fp_.add_trace(go.Scatter(x=[0, 1], y=[row["base_rate"]] * 2, mode="lines", line=dict(color=MUTED, dash="dot"),
+                                     name=t("базова частка", "base rate")))
+            fp_.add_trace(go.Scatter(x=prc["x"], y=prc["y"], mode="lines", line=dict(color=S3, width=2),
+                                     name=f"PR AUC {row['pr_auc']:.3f}"))
+            fp_.add_trace(go.Scatter(x=[m["recall_tpr"]], y=[m["precision"]], mode="markers", marker=dict(size=11, color=S2),
+                                     name=t("обраний поріг", "chosen threshold")))
+            fp_.update_xaxes(title=t("повнота", "recall"), range=[0, 1]); fp_.update_yaxes(title=t("точність", "precision"), range=[0, 1])
+            c3.markdown(f"**{t('Точність-повнота', 'Precision-recall')}**")
+            c3.plotly_chart(fig_base(fp_, 300).update_layout(legend=dict(orientation="h", y=-.25)), use_container_width=True,
+                            config={"displayModeBar": False})
+        else:
+            c2.info(t("Для правил немає кривих: є лише одна точка (вище).", "Rules have no curves: they have one operating point (above)."))
+        if len(cal):
+            fc = go.Figure()
+            fc.add_trace(go.Scatter(x=[0, 1], y=[0, 1], mode="lines", line=dict(color=MUTED, dash="dot"), name=t("ідеально", "perfect")))
+            fc.add_trace(go.Scatter(x=cal["x"], y=cal["y"], mode="lines+markers", line=dict(color=S1, width=2),
+                                    marker=dict(size=8), name=f"Brier {row['brier']:.3f}"))
+            fc.update_xaxes(title=t("передбачена ймовірність", "predicted probability"), range=[0, 1])
+            fc.update_yaxes(title=t("фактична частка", "observed rate"), range=[0, 1])
+            st.markdown(f"**{t('Калібрування: чи відповідають ймовірності дійсності', 'Calibration: do the probabilities match reality')}**")
+            st.plotly_chart(fig_base(fc, 300), use_container_width=True, config={"displayModeBar": False})
+        st.caption(f"{t('Примітка', 'Note')}: {row['notes']}")
+
+        dcm_path = GOLD / "dasu_code_metrics.csv"
+        if dcm_path.exists():
+            st.markdown(f"#### {t('Коди ДАСУ, кожен окремо', 'DASU codes, one by one')}")
+            dcm = pd.read_csv(dcm_path)
+            var = st.radio(t("Версія", "Version"), ["dasu_dashboard", "dasu_full"], horizontal=True,
+                           format_func=lambda k: t("у дашборді", "in the dashboard") if k == "dasu_dashboard" else t("повна (C6)", "full (C6)"))
+            st.dataframe(dcm[dcm["model"] == var][["code", "n_test", "prevalence", "roc_auc", "pr_auc", "precision",
+                                                     "recall_tpr", "f1", "fpr"]].sort_values("n_test", ascending=False),
+                         use_container_width=True, hide_index=True, column_config={
+                             "prevalence": st.column_config.NumberColumn(format="percent"),
+                             "precision": st.column_config.NumberColumn(format="percent"),
+                             "recall_tpr": st.column_config.NumberColumn(format="percent"),
+                             "fpr": st.column_config.NumberColumn(format="percent"),
+                             "roc_auc": st.column_config.NumberColumn(format="%.3f"),
+                             "pr_auc": st.column_config.NumberColumn(format="%.3f"),
+                             "f1": st.column_config.NumberColumn(format="%.3f")})
+
+        cmp_ = mc[mc["key"].str.startswith("amcu_cmp_")]
+        if len(cmp_):
+            st.markdown(f"#### {t('Сім алгоритмів на одній задачі (C12)', 'Seven learners on one task (C12)')}")
+            figm = go.Figure(go.Bar(x=cmp_["roc_auc"], y=cmp_["name"].str.replace("AMCU forecast comparison: ", ""),
+                                    orientation="h", marker=dict(color=S1, line=dict(color=SURF, width=2)),
+                                    text=[f"{v:.3f}" for v in cmp_["roc_auc"]], textposition="outside", textfont=dict(color=INK2),
+                                    customdata=cmp_["family"], hovertemplate="%{y}<br>%{customdata}<br>firm AUC %{x:.3f}<extra></extra>"))
+            figm.update_xaxes(range=[.5, .85], title=t("AUC на рівні фірми (тест)", "firm-level AUC (test)"))
+            st.plotly_chart(fig_base(figm, 320).update_layout(showlegend=False), use_container_width=True,
+                            config={"displayModeBar": False})
+            why(t("Логістична регресія, випадковий ліс, градієнтний бустинг і дві нейромережі в межах 0,01 AUC одне від одного. "
+                  "Обмеження не в алгоритмі, а в мітці: рішення АМКУ значною мірою передбачає розмір фірми.",
+                  "Logistic regression, random forest, gradient boosting and two neural networks land within 0.01 AUC of each "
+                  "other. The limit is not the algorithm but the label: AMCU decisions are largely predicted by firm size."))
+
+        with st.expander(t("Що означає кожен показник", "What each measure means")):
+            st.markdown(t(
+                "- **Точність (precision)**: з позначених випадків яка частка справді позитивна.\n"
+                "- **Повнота (recall) = частка істинно позитивних (TPR)**: з усіх справжніх позитивних яку частку знайдено.\n"
+                "- **F1**: середнє гармонійне точності й повноти (0 до 1).\n"
+                "- **Частка хибно позитивних (FPR)**: з усіх негативних яку частку помилково позначено.\n"
+                "- **Специфічність** = 1 − FPR.\n"
+                "- **ROC AUC**: імовірність, що випадковий позитивний отримає вищу оцінку, ніж випадковий негативний (0,5 = випадково).\n"
+                "- **PR AUC (середня точність)**: площа під кривою точність-повнота; порівнювати з базовою часткою.\n"
+                "- **Brier**: середня квадратична помилка ймовірності (менше = краще); лише для моделей, що дають ймовірності.\n"
+                "- **MCC**: кореляція між позначками й мітками (−1 до 1), стійка до рідкісних позитивних.\n"
+                "- **Підйом (lift)**: у скільки разів точність вища за базову частку.\n"
+                "- **Поріг**: оцінка, від якої випадок позначається. Вищий поріг = вища точність, нижча повнота.\n"
+                "- **Позначка «найкращий F1 на тесті»** обрана на тих самих даних, тому оптимістична.",
+                "- **Precision**: of the cases flagged, the share that are truly positive.\n"
+                "- **Recall = true positive rate (TPR)**: of all the true positives, the share found.\n"
+                "- **F1**: the harmonic mean of precision and recall (0 to 1).\n"
+                "- **False positive rate (FPR)**: of all the negatives, the share wrongly flagged.\n"
+                "- **Specificity** = 1 − FPR.\n"
+                "- **ROC AUC**: the chance a random positive gets a higher score than a random negative (0.5 = chance).\n"
+                "- **PR AUC (average precision)**: area under the precision-recall curve; compare it with the base rate.\n"
+                "- **Brier score**: mean squared error of the probabilities (lower is better); only for models that output probabilities.\n"
+                "- **MCC**: correlation between flags and labels (−1 to 1), robust when positives are rare.\n"
+                "- **Lift**: how many times the precision exceeds the base rate.\n"
+                "- **Threshold**: the score at which a case is flagged. Higher threshold = higher precision, lower recall.\n"
+                "- **'Best F1 on test'** is chosen on the same data it is scored on, so it is optimistic."))
 
 
 # ---------------------------------------------------------------- footer (every page)

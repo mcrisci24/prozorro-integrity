@@ -111,6 +111,9 @@ SECTIONS = [
          "buyer's business is, favouritism beyond what you would expect (lines up with "
          "DASU, not AMCU), cheapest or familiar, subcontracting, exclusion windows, and "
          "the martial-law masking trap."),
+        ("C20_model_diagnostics.md", "C20 Model types and performance",
+         "Every model and rule: what kind it is (logistic regression, Poisson test, rules) and its precision, recall, "
+         "F1, false positive rate, ROC and PR AUC, calibration, on held-out data."),
         ("C19_sanctions_industries_triage_score.md", "C19 Sanctions, war industries, triage, company score",
          "Sanctioned firms win less and most leave, except in defence (2.6x). Linked bidders cluster in army "
          "clothing and food. A tie is the signal (8.6x), not the shape. A company flag tested forward (2.6x)."),

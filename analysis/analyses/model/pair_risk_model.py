@@ -407,9 +407,10 @@ def main() -> None:
     say("   they look behaviourally like the sanctioned ones, they are either misses")
     say("   by AMCU or false positives, and only a case file separates the two.")
 
-    d.assign(score=scores[best], split=np.where(tr, "train",
-                                                np.where(va, "validation", "test"))
-             )[["firm_a", "firm_b", "score", "y", "split", "share_just_two",
+    d.assign(score=scores[best], score_logistic=scores.get("logistic", scores[best]),
+             split=np.where(tr, "train", np.where(va, "validation",
+                            np.where(te, "test", "dropped (straddles splits)")))
+             )[["firm_a", "firm_b", "score", "score_logistic", "y", "split", "share_just_two",
                 "asymmetry", "has_shared_owner", "n_shared"]] \
         .sort_values("score", ascending=False) \
         .to_csv(AMCU / "pair_risk_scores.csv", index=False)
