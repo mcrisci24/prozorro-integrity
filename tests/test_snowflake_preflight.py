@@ -1,5 +1,5 @@
 # © 2026 Mark Crisci. All rights reserved. Proprietary and confidential; see LICENSE.
-"""Offline tests for tools/snowflake_preflight.py.
+"""Offline tests for analysis/analyses/reports/snowflake_preflight.py.
 
 These exercise configuration handling and secret redaction only. They establish
 nothing about authentication, role grants, object access, or query execution --
@@ -14,7 +14,7 @@ import os
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "analysis" / "analyses" / "reports"))
 
 import snowflake_preflight as sp  # noqa: E402
 
