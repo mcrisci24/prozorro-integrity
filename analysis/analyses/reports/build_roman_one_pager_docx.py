@@ -116,8 +116,7 @@ def build():
          "reports about the EU's Ukraine Facility.")
     item(doc, "AMCU mostly catches big companies. ",
          "A model that predicts who AMCU will punish next mostly finds big, active "
-         "companies. In fake "
-         "competition the losing bidder belongs to the same owner, so nobody complains.")
+         "companies. In fake competition nobody complains.")
     item(doc, "Where and who. ",
          "The pairs bid together most in Zhytomyr region (4.3 times its normal share). "
          "Most buyers spread their contracts over many companies. When one company wins "
@@ -126,7 +125,8 @@ def build():
          "bidding; 1 in 7 comes back as a new company.")
 
     heading(doc, "What we recommend")
-    para(doc, "Each tool gives a reason to look closer. None of them declares anyone guilty.",
+    para(doc, "Each tool is a reason to look closer, not proof of guilt. A new Tender X-ray runs "
+              "them all on one tender.",
          after=2)
     for lead, text in [
         ("Start a review automatically ", "when two bidders on the same lot share an "

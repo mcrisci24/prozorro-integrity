@@ -238,7 +238,8 @@ def build():
          "Back-fill the 10,736 uncoded conclusions. Add codes for the seven categories the "
          "2018 dictionary lacks, including Ukraine Facility conditions (546 findings now "
          "invisible to the EU). Answers N3 and P3. Built: 0.836 micro F1 on unseen later "
-         "documents, 87.1% of uncoded conclusions recovered."),
+         "documents, 87.1% of uncoded conclusions recovered. The dashboard now codes the whole "
+         "backlog, or any uploaded file, in one step."),
         ("5. Connect the registers.  ",
          "Company codes, never private persons: NAZK records the employing body's EDRPOU; "
          "AMCU decisions carry tender numbers and firm EDRPOUs; the court register puts "
@@ -261,7 +262,8 @@ def build():
     ]:
         rich(doc, [(title, True), (body, False)], after=6)
     callout(doc, "Most ready to show:",
-            "1, 2, 4 and 6. Questions for Roman: should bidders have to declare common "
+            "1, 2, 4 and 6, now run together on any single tender by the Tender X-ray: eight checks, "
+            "each with its validation number. Questions for Roman: should bidders have to declare common "
             "ownership, is there a Ukrainian equivalent of EU Directive 2014/24 Article "
             "57(4)(d), and is there a referral duty between DASU, AMCU and NABU?", GREEN)
 
@@ -313,7 +315,13 @@ def build():
             "*Sanctioned firms win less (odds 0.76) and 71% stop bidding, but in defence they still "
             "win 2.6x the normal rate. 14.2% come back under a linked new code (2.4x other exiting firms), "
             "winning back a fifth of the lost business. Linked bidders cluster in army clothing and food. "
-            "A tie, not the shape of a pair, is the signal: 8.6x. Company flag tested forward: 2.6x."]],
+            "A tie, not the shape of a pair, is the signal: 8.6x. Company flag tested forward: 2.6x."],
+           ["13", "*Every check on one tender: the Tender X-ray (11-12 November).",
+            "*One tender id runs eight checks (cheapest bid lost, linked bidders, AMCU history, successor "
+            "firm, buyer's and officer's favoured supplier, review priority, DASU result), each shown with "
+            "its own validation number. A queue lists lots where the cheapest bid lost: 99% of DASU's "
+            "unlawful-rejection findings had that sign (2.0x). The winner model did no better than this "
+            "plain rule, so the rule is used."]],
           [0.22, 3.2, 3.48])
 
     h1(doc, "Negative results, each closing a line of enquiry")
@@ -325,6 +333,9 @@ def build():
          " 0.88x within the same person, p = 0.044."),
         ("A bigger model does not help.",
          " Neural networks and boosting land within 0.01 AUC of logistic regression."),
+        ("A model of who should win does not find bad awards.",
+         " As a 'surprise award' flag it scores AUC 0.467 against DASU findings; the plain rule "
+         "'the cheapest bid lost' does as well."),
         ("Synchronised bid timing is not a collusion signal.",
          " The 38 always-synchronised pairs include no pair with both firms sanctioned."),
         ("Criminal convictions do not mark our pairs, and the corruption register cannot "
