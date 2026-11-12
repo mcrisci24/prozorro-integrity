@@ -8,7 +8,7 @@ pattern to review, not a finding of wrongdoing.
 
 `analysis/pipeline/warehouse/build_tender_officers.py` -> `PROZORRO.DEV.MC_TENDER_OFFICERS_V20261107`
 (query `01c84102`, 1,485s): the contact person on each of 2,430,896 tenders. On 1,194,916
-(50.1%) it is a named person; 37,564 officers. `analysis/analyses/amcu/officer_favouritism.py`
+(50.1%) it is a named person; 37,564 officers. `analysis/studies/7_buyers_officers_contacts/officer_favouritism.py`
 -> `data/gold/officer_favouritism.txt`, `officer_supplier_favouritism.csv`,
 `officer_favoured.csv` (names, buyers), `officer_follow_cases.csv`.
 
@@ -41,7 +41,7 @@ moves, 1.4 times as often.** 276 cases listed for review.
 
 ## C. Naming the convicted, lawfully
 
-`analysis/analyses/court/court_names.py` -> `data/gold/court_named_convictions.csv`. NAZK's
+`analysis/studies/5_courts_and_nazk/court_names.py` -> `data/gold/court_named_convictions.csv`. NAZK's
 register publishes convicted people's names with the court case number (61,395 records with
 a case number, 58,059 people). Joined on case number: 12,723 of 43,477 verdicts named
 (29.3%); **288 of the 1,157 procurement convictions (24.9%)**. Of the 393 people named in

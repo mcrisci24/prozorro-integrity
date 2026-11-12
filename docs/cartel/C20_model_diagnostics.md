@@ -1,6 +1,6 @@
 # C20. Every model, what kind it is, and how well it performs
 
-`reproduced`, 2026-11-12. Script: `analysis/analyses/model/model_diagnostics.py`. Outputs in
+`reproduced`, 2026-11-12. Script: `analysis/studies/6_models/model_diagnostics.py`. Outputs in
 `data/gold/`: `model_cards.csv`, `model_thresholds.csv`, `model_curves.csv`,
 `dasu_code_metrics.csv`. On the dashboard: tab **9 Model performance**.
 

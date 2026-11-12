@@ -2,7 +2,7 @@
 
 `reproduced`, 2026-11-11, from Mark's meeting notes of 10 November. Research tables only (the
 dated `MC_V_LOT_BIDS_UNMASKED` built from the April snapshot, never the live tables). Masked
-tenders are excluded. Scripts are in `analysis/analyses/amcu/`, outputs in `data/gold/`.
+tenders are excluded. Scripts are in `analysis/studies/8_sanctions_and_triage/`, outputs in `data/gold/`.
 
 ## A. Does an AMCU sanction change a firm's chance of winning?
 

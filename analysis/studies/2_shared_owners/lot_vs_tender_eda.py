@@ -14,7 +14,7 @@ What this checks, in order:
 
 Needs data/gold/pair_tender_spread.csv from pipeline/gold/pair_tender_spread.py.
 
-    py -3.12 analysis/analyses/amcu/lot_vs_tender_eda.py
+    py -3.12 analysis/studies/2_shared_owners/lot_vs_tender_eda.py
     -> deliverables/figures/lot_vs_tender_eda.png
 """
 from __future__ import annotations

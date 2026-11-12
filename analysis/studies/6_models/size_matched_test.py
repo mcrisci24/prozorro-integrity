@@ -3,7 +3,7 @@
 
 Run this in PyCharm. No arguments needed. It prints its findings and saves one figure.
 
-    py -3.12 analysis/model/size_matched_test.py
+    py -3.12 analysis/studies/6_models/size_matched_test.py
 
 WHY THIS EXISTS
 

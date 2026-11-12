@@ -28,8 +28,9 @@ same vocabulary works whether you are talking about Snowflake or the local files
 
 WHY THE ANALYSES ARE NOT A LAYER. Roughly 69 of the 90 scripts in this project are
 tests, audits and write-up builders. They read gold and produce findings; they are not
-transformations and do not belong in a medallion layer. They live in analysis/analyses/
-and the layers describe only the data pipeline that feeds them.
+transformations and do not belong in a medallion layer. They live in analysis/studies/,
+one folder per study numbered like the write-ups, and analysis/reports/ (the document
+builders). The layers describe only the data pipeline that feeds them.
 
 BACKWARD COMPATIBILITY. The per-source names AMCU, EDR, DASU, NAZK, COURT and REF still
 work. They are not plain directories any more: each is a Layered object that resolves a
@@ -62,6 +63,10 @@ DOCS = ROOT / "docs" / "cartel"       # the C1 to C14 write-ups
 REF = ROOT / "docs" / "reference"     # dictionaries and inventories
 DELIV = ROOT / "deliverables"         # everything a human opens
 SCRATCH = ROOT / "scratch"            # not a result; safe to delete
+# Matt's repo copies and paper, moved out of the project on 2026-11-12. Only the October
+# audit of his paper (studies/1_paper_audit) and lib/repro_check.py read them.
+ARCHIVE = ROOT.parent / "ukraine_archive_2026-11-12"
+MATT = ARCHIVE / "matt"
 
 LAYERS = (GOLD, SILVER)
 

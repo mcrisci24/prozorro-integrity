@@ -13,7 +13,7 @@ matched by full name); the company owner register (founders and directors by nam
 (query `01c83c12`, 1,470s; 5,273,299 tender-bidder rows; phone 99.7%, email 99.99%, street
 95.5%, contact person 98.9%). `analysis/pipeline/silver/parse_fop_register.py` ->
 `data/silver/fop_register_match.csv` and `PROZORRO.DEV.MC_FOP_REGISTER_V20261106` (query
-`01c83c15`). `analysis/analyses/amcu/sole_traders.py` (queries `01c83c2b-*`) ->
+`01c83c15`). `analysis/studies/7_buyers_officers_contacts/sole_traders.py` (queries `01c83c2b-*`) ->
 `data/gold/sole_traders.txt`, `sole_trader_links.csv`.
 
 ## A. Who the sole traders are

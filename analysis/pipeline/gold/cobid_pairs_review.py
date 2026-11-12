@@ -46,7 +46,7 @@ import pandas as pd
 # withdrawn in C2. At a cap of 10 we get 188 pairs; uncapped we get 308 and most of
 # the extras are Ukrainian equivalents of John Smith.
 #
-# Run analyses/edr/shared_officer_count.py to see the count at eight different caps
+# Run studies/2_shared_owners/shared_officer_count.py to see the count at eight different caps
 # before you change this.
 CAP = 10
 # Company statuses meaning the firm is dead or dying: terminated, in termination,

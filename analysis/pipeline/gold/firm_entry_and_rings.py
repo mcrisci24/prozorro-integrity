@@ -62,7 +62,7 @@ OUT_PAIRS = GOLD / "cobid_rings.csv"
 # LO and T bracket the tenders we count. December 2019 to December 2022 is the window
 # where Prozorro coverage is complete and consistent, and crucially it ENDS before the
 # AMCU decisions we later try to predict (2023 onward). That separation is what makes
-# the forecasting model in analyses/model/ honest: when these firms were bidding, the
+# the forecasting model in studies/6_models/ honest: when these firms were bidding, the
 # decision we are predicting did not exist yet.
 T = "2022-12-31"        # last tender we look at
 LO = "2019-12-31"       # first tender we look at

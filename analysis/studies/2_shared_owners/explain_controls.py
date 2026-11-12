@@ -6,7 +6,7 @@ word of that depends on what "should" means, and the two controls are two differ
 answers to that question. This draws both, side by side, so the logic is visible rather
 than described.
 
-    py -3.12 analysis/analyses/amcu/explain_controls.py
+    py -3.12 analysis/studies/2_shared_owners/explain_controls.py
     -> deliverables/figures/controls_explained.png
 """
 from __future__ import annotations

@@ -26,3 +26,6 @@ variables.
 `CLAUDE.md` deliverable rules say to preserve the supplied manuscript. Do not edit this PDF. A
 correction memo goes in `docs/audit/`; edits to manuscript source happen only if the source
 document (LaTeX/Word) is supplied separately.
+
+On 2026-11-12 Matt's paper PDF and his two message files were moved out of the project to
+`C:/Users/markc/Downloads/ukraine_archive_2026-11-12/matt/`, with his repo copies.

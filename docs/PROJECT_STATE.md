@@ -425,12 +425,12 @@ C1-C15. Corrected an error: "either firm sanctioned" is 1.2x (20.21% vs 16.63%),
 1.5x; fixed in the script and deck. Brief was open in Word, so it was built to
 deliverables/Mark_Crisci_Results_Brief_2026-10-29.docx.
 
-Next: close Word, then py -3.12 analysis/analyses/reports/build_brief_docx.py
+Next: close Word, then py -3.12 analysis/reports/build_brief_docx.py
 
 ## 2026-11-03: one-page summary for Roman, and a bullet bug in every built document
 
 `deliverables/Roman_One_Page_Summary.docx`, built by
-`analysis/analyses/reports/build_roman_one_pager_docx.py` (in run.py BUILD_ALL and the
+`analysis/reports/build_roman_one_pager_docx.py` (in run.py BUILD_ALL and the
 analysis README). Plain English for a non-data reader: what we did, eight findings, the
 five recommendations, limits, two legal questions. Checked in Word: one page at 10.5pt.
 
@@ -465,7 +465,7 @@ afresh in 2023-26 data).
 
 ## 2026-11-06: document currency pass + professor's spread distribution
 
-- **New result** `reproduced`: `analysis/analyses/amcu/buyer_spread.py` (queries `01c838da-0203-dfad`
+- **New result** `reproduced`: `analysis/studies/7_buyers_officers_contacts/buyer_spread.py` (queries `01c838da-0203-dfad`
   7.2s, `01c838da-0203-dfe6` 3.1s) -> `data/gold/buyer_spread.{csv,txt}`; written up as C16 section F.
   Median top-supplier share 11.5% (10,096 buyers, 20+ contested lots); 81 at 50%+; tracks market size
   (rho -0.67); 279/290 favoured buyers not concentrated; DASU corruptionAwarded higher on top-supplier
@@ -551,3 +551,5 @@ Next: re-registration test for sanctioned firms; add C19 to the Word documents w
 - 2026-11-12: results doc section 19 (model families, diagnostics, "from models to tools"). Surprise-award test (C21, surprise_awards.py, DEV table MC_SURPRISE_AWARDS_V20261112, qid 01c8591c-0203-f7d4-001b-805b01e59d76): NEGATIVE. Winner model as detector AUC 0.467 on either DASU award finding; for unlawful rejection the rule "cheapest bid lost" carries all signal (99.0% recall, 2.0x, AUC 0.756) and nothing ranks further within those lots (model 0.525, premium 0.511, amount 0.468). The two DASU award codes are mirror images (cheapest wins -> should-have-rejected 31.0% vs 20.7%).
 - 2026-11-12: dashboard tab 10 Tender X-ray (8 checks on one tender, each with its validation number; cheapest-bid-lost queue with "any dot bigger than this" line) and batch DASU coding in tab 4 (backlog of 10,736 uncoded: 9,726 get a code at 0.5; CSV upload + download). Verified in browser, no console or server errors. Product strategy doc deliverables/Product_Strategy.{md,docx}; video script scene 10c; methods doc 4.6 (+ nested bullets now render in Word).
 Next: commit; Mark to give the private GitHub URL; DASU pilot proposal if Mark wants to pursue the strategy.
+- 2026-11-12: Tender X-ray added to the brief (row 13, callout, negative result) and one-pager (1 page, Word-checked).
+- 2026-11-12: CLEANUP AND REORGANISATION. Code now by study: analysis/studies/{1_paper_audit, 2_shared_owners, 3_dasu_findings, 4_warehouse_checks, 5_courts_and_nazk, 6_models, 7_buyers_officers_contacts, 8_sanctions_and_triage}, analysis/reports/ (builders), pipeline/ and dashboard/ unchanged. Removed one-off helpers (PyCharm sample main.py, build_court_sheet, make_plain_template, build_rmd, Matt-code NLP test, four uncited early EDR tests); empty tools/ and scratch/; 18 __pycache__. Matt's repo copies (3.3 GB), his paper PDF and message files moved OUT to C:/Users/markc/Downloads/ukraine_archive_2026-11-12/matt/ (paths.MATT; read only by studies/1_paper_audit and lib/repro_check). October deliverables -> deliverables/archive/; 15 Oct docx copies and professor v1-v4 -> docs/archive/; recordings/notes -> meetings/ (not in git). Verified 146/147 (only miss: old paths inside archived docs, by design): compile, 7/7 tests, run.py lists 112 in 13 folders, --check ok, imports and parents[] resolve, pipeline.py paths exist, index 35 linked 0 missing, table_consistency runs from the archive, dashboard loads with no errors.

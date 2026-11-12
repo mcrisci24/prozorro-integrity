@@ -120,7 +120,7 @@ STEPS = [
     ),
     dict(
         name="Test shared ownership against chance",
-        script="analyses/amcu/cobid_ownership_test.py",
+        script="studies/2_shared_owners/cobid_ownership_test.py",
         output=GOLD / "cobid_ownership_results.csv",
         warehouse=False,
         note="The 24x result. Recurring co-bidders share an owner far more often than "
@@ -137,7 +137,7 @@ STEPS = [
     ),
     dict(
         name="Check the names are really the same people",
-        script="analyses/edr/name_collision_audit.py",
+        script="studies/2_shared_owners/name_collision_audit.py",
         output=GOLD / "name_collision_audit.csv",
         warehouse=False,
         note="The obvious objection: Ukrainian surnames are concentrated, so are "
@@ -157,13 +157,13 @@ STEPS = [
 # Optional extras. Not part of the spine because the conclusions are negative, but
 # they are what you run if you want to see for yourself.
 EXTRAS = [
-    ("analyses/model/pair_risk_model.py", "the forecasting model: 2019-22 behaviour predicting "
+    ("studies/6_models/pair_risk_model.py", "the forecasting model: 2019-22 behaviour predicting "
                                  "2023-26 AMCU decisions"),
-    ("analyses/model/size_matched_test.py", "does behaviour still matter once firm size is "
+    ("studies/6_models/size_matched_test.py", "does behaviour still matter once firm size is "
                                    "held constant? Mostly not"),
-    ("analyses/model/model_capacity_sweep.py", "seven learners including neural nets, all "
+    ("studies/6_models/model_capacity_sweep.py", "seven learners including neural nets, all "
                                       "within 0.01 of each other"),
-    ("analyses/reports/gold_signal_audit.py", "[SF] which GOLD columns actually contain data. "
+    ("studies/4_warehouse_checks/gold_signal_audit.py", "[SF] which GOLD columns actually contain data. "
                                      "Twelve are empty"),
     ("pipeline/bronze/fetch_nazk.py", "the national corruption-offenders register"),
     ("pipeline/bronze/fetch_court.py", "court decisions, one archive per year"),

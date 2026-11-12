@@ -2,7 +2,7 @@
 """One entry point for every analysis in this project.
 
     py -3.12 analysis/run.py                       list everything
-    py -3.12 analysis/run.py --group dasu          list one group
+    py -3.12 analysis/run.py --group studies/3_dasu_findings    list one folder
     py -3.12 analysis/run.py --warehouse           list the ones that hit Snowflake
     py -3.12 analysis/run.py base_rates            run one, by any unambiguous prefix
     py -3.12 analysis/run.py 11_topics --seed 7    anything after the name is passed on
@@ -24,12 +24,12 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from lib.paths import AMCU, DASU, EDR, GOLD, SILVER, describe  # noqa: E402
 
-# The tree is now medallion: pipeline/<layer> moves data between layers, and
-# analyses/<source> consumes gold. Both are listed, layers first, because that is
-# the order you would run them in.
+# pipeline/<layer> moves data between layers; studies/<n_study> holds one folder per
+# study, numbered like the write-ups (C1, C2, ...); reports/ builds the documents.
+# Listed in that order, because that is the order you would run them in.
 PIPELINE_LAYERS = ["bronze", "silver", "gold", "warehouse"]   # warehouse = PROZORRO.DEV builds
-ANALYSIS_GROUPS = ["amcu", "dasu", "edr", "nazk", "court", "model", "reports"]
-GROUPS = [f"pipeline/{x}" for x in PIPELINE_LAYERS] + ANALYSIS_GROUPS
+STUDIES = sorted(d.name for d in (HERE / "studies").iterdir() if d.is_dir() and not d.name.startswith("__"))
+GROUPS = [f"pipeline/{x}" for x in PIPELINE_LAYERS] + [f"studies/{x}" for x in STUDIES] + ["reports"]
 
 # Scripts that open a Snowflake connection. Everything else is local and offline.
 WAREHOUSE = {
@@ -59,7 +59,7 @@ def summary(p: Path) -> str:
 def catalogue():
     out = []
     for g in GROUPS:
-        d = HERE / g if g.startswith("pipeline/") else HERE / "analyses" / g
+        d = HERE / g
         if not d.exists():
             continue
         for f in sorted(d.glob("*.py")):
@@ -75,7 +75,7 @@ BUILD_ALL = ["build_network_data", "build_pairs_data", "build_visuals",
              "build_roman_one_pager_docx",
              "build_dashboard_script_docx", "build_methods_docx", "build_strategy_docx",
              "build_professor_questions_docx", "build_summary_docx",
-             "build_rmd", "build_index"]
+             "build_index"]
 
 
 def main() -> None:

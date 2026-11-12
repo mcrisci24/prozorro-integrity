@@ -1,6 +1,6 @@
 # C12. A forward-looking model of AMCU adjudication, and what it is really predicting
 
-`reproduced`, `analysis/model/pair_risk_model.py`, 2026-10-22.
+`reproduced`, `analysis/studies/6_models/pair_risk_model.py`, 2026-10-22.
 
 The forecasting model the project set out to build. It works, in the narrow sense that
 it ranks better than chance out of time. **It is mostly predicting firm size and
@@ -133,7 +133,7 @@ seed first: if the ranking moves materially, it was not a result.
 
 ## Addendum: would a bigger model help? No.
 
-`reproduced`, `analysis/model/model_capacity_sweep.py`, 2026-10-22. Asked directly:
+`reproduced`, `analysis/studies/6_models/model_capacity_sweep.py`, 2026-10-22. Asked directly:
 what about a neural network, XGBoost, or gradient boosting?
 
 Worth separating two things first. **LightGBM is gradient boosting and it was already

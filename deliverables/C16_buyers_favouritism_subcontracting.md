@@ -3,7 +3,7 @@
 `reproduced`, 2026-11-05. Warehouse table `PROZORRO.DEV.MC_LOT_BIDS_V20261105` built by
 `analysis/pipeline/warehouse/build_lot_bids.py` (query `01c8379d`, 2,817s): 5,467,933 bids
 on 2,430,896 tenders from 31,832 buyers, tenders ending 2019-12-31 to 2026-04-17. Analyses:
-`analysis/analyses/amcu/buyer_favouritism.py`, `subcontract_links.py`. Outputs in
+`analysis/studies/7_buyers_officers_contacts/buyer_favouritism.py`, `subcontract_links.py`. Outputs in
 `data/gold/` (`buyer_*.csv`, `buyer_favouritism.txt`, `subcontract_links.*`).
 
 The meeting asked four things: which buyers award to the 188 pairs; whether a buyer favours
@@ -113,7 +113,7 @@ bidders" as a bid-rigging warning sign, because it is how a cover bidder is paid
 
 ## E. Sanctioned firms winning inside their exclusion window
 
-`analysis/analyses/amcu/exclusion_window.py`. Article 17 makes an AMCU finding in the
+`analysis/studies/7_buyers_officers_contacts/exclusion_window.py`. Article 17 makes an AMCU finding in the
 previous three years a ground for refusing a bidder. With bids now running to April 2026,
 the test for recommendation 2 is possible: **221 sanctioned firms won 1,700 lots within
 three years after one of their own decisions** (183 + 681 lots in open procedures before
@@ -124,7 +124,7 @@ full grounds. The list is for checking, not a list of violations.
 
 ## F. How spread out is each buyer's business? (the professor's distribution)
 
-`reproduced`, 2026-11-06. `analysis/analyses/amcu/buyer_spread.py` (queries `01c838da-0203-dfad`
+`reproduced`, 2026-11-06. `analysis/studies/7_buyers_officers_contacts/buyer_spread.py` (queries `01c838da-0203-dfad`
 7.2s and `01c838da-0203-dfe6` 3.1s; outputs `data/gold/buyer_spread.csv`, `buyer_spread.txt`).
 Added after the first pass: section B answers "beyond what you would expect", but the
 professor also asked for the plain distribution, from every contract to a different firm

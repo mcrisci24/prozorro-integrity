@@ -1,6 +1,6 @@
 # C21. From models to tools: the surprise-award test, the Tender X-ray and batch DASU coding
 
-`reproduced`, 2026-11-12. Script: `analysis/analyses/amcu/surprise_awards.py`. Outputs:
+`reproduced`, 2026-11-12. Script: `analysis/studies/6_models/surprise_awards.py`. Outputs:
 `PROZORRO.DEV.MC_SURPRISE_AWARDS_V20261112` (query `01c8591c-0203-f7d4-001b-805b01e59d76`),
 `data/gold/surprise_awards.txt`, `surprise_validation.csv`, `surprise_operating_points.csv`.
 On the dashboard: tab **10 Tender X-ray** (new) and the batch coder in tab **4 DASU codes**.

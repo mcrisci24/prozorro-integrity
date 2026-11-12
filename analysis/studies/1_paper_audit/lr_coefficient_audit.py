@@ -28,14 +28,14 @@ from __future__ import annotations
 import sys as _sys
 from pathlib import Path as _Path
 _sys.path.insert(0, str(_Path(__file__).resolve().parents[2]))
-from lib.paths import AMCU, DASU, DOCS, EDR, REF, ROOT  # noqa: E402
+from lib.paths import AMCU, DASU, DOCS, EDR, MATT, REF, ROOT  # noqa: E402
 
 
 from pathlib import Path
 
 import pandas as pd
 
-REPO = ROOT / "prozorro-research-master-main (1)" / "prozorro-research-master-main"
+REPO = MATT / "prozorro-research-master-main (1)" / "prozorro-research-master-main"
 TAB = REPO / "papers" / "cartel-screening" / "results" / "tables"
 
 

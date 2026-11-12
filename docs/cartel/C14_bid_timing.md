@@ -1,7 +1,7 @@
 # C14. Bid submission timing: a real pattern that does not predict enforcement
 
 `reproduced`, `analysis/amcu/bid_timing.py` (query `01c7e79d`, 1,768s, 531,536 pairs)
-and `analysis/model/size_matched_test.py`, 2026-10-22.
+and `analysis/studies/6_models/size_matched_test.py`, 2026-10-22.
 
 Timing was the best remaining idea. Every behavioural feature tried so far turned out
 to be a size proxy or to point the wrong way (C12). Two firms filing their bids minutes
@@ -101,7 +101,7 @@ with an adjudicated outcome rather than trying to forecast it.
 
 ```
 py -3.12 analysis/run.py bid_timing          # [SF], 1,768s, rebuilds the pair file
-py -3.12 analysis/model/size_matched_test.py # local, includes the timing features
+py -3.12 analysis/studies/6_models/size_matched_test.py # local, includes the timing features
 ```
 
 ---

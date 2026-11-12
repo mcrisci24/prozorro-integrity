@@ -23,7 +23,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 ANALYSIS = HERE.parent
 ROOT = ANALYSIS.parent
-REPO = ROOT / "Prozorro-Research-Project"
+from lib.paths import MATT  # noqa: E402  (Matt's copies live outside the project now)
+REPO = MATT / "Prozorro-Research-Project"
 TRACKED_PREFIX = "cartel-screening-audit/"
 
 # Where each constant resolves to on disk, now that the data is in medallion layers.
