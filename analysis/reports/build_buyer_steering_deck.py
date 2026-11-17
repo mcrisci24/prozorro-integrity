@@ -105,6 +105,64 @@ CASES = {
         "interval, which treats every lot as independent, is too narrow. "
         "The point to take away: when staged competition happens it is strongly tied to enforcement. It is worth "
         "checking on every tender, and it is cheap to check."),
+    "m_map": [
+        ("Reading text (NLP)", TEAL, [
+            ("Text classification:", "TF-IDF and one logistic regression per code. F1 0.838, AUC 0.987."),
+            ("Prevalence correction:", "adjusted classify-and-count. Disclosure failures 23% raw, 32.6% corrected."),
+            ("Topic modelling (NMF):", "found 546 Ukraine Facility findings that no 2018 code covers."),
+            ("Clustering (k-means):", "best fit is 10 groups, split-half agreement 0.794."),
+            ("Entity extraction:", "rules for names, firms and codes; 68.4% of audits name a company."),
+            ("LLM benchmark:", "micro F1 0.857 against 0.878 for TF-IDF. Not worth paying for.")]),
+        ("Predicting outcomes", SEA, [
+            ("Logistic regression:", "who wins a lot, AUC 0.841; who AMCU sanctions next, 0.752."),
+            ("Random forest (400 trees):", "0.762, the best learner, within 0.01 of logistic regression."),
+            ("Gradient boosting:", "0.730 deep, 0.662 shallow; it stopped after 1 to 4 trees."),
+            ("Neural networks:", "0.754 and 0.751, with one and two hidden layers."),
+            ("Firm size alone:", "0.758. Matched on size, behaviour still predicts (0.680), but 5 of 7 signals "
+                                 "point the wrong way.")]),
+        ("No fitted model", INK, [
+            ("Poisson test, 1% false discovery:", "favoured suppliers; DASU precision 54.6%, 1.4x."),
+            ("Fisher and Mantel-Haenszel tests:", "every 'X% vs Y%', within strata; shared owners 8.4x, p = 3e-12."),
+            ("Network components:", "172 of 179 shared-owner groups are single pairs."),
+            ("Calibrated rules:", "10+ lots and a tie, 10.3x; cheapest bid lost, 99% recall."),
+            ("Exact joins:", "court case numbers name convicted people (C18).")]),
+    ],
+    "m_map_notes": (
+        "Before the details, here is every model in the project, grouped by family, because each one was chosen "
+        "by testing it against something simpler or more complex. "
+        "On the left, reading text. A classifier recovers DASU's violation codes; a prevalence correction stops its "
+        "mistakes from biasing the counts; topic modelling and k-means clustering look for categories the official "
+        "list does not have; rule-based extraction pulls people and companies out of the text; and a benchmark "
+        "checks whether a large language model would do better. "
+        "In the middle, prediction. Logistic regression does most of the work. For the AMCU forecast I also tried a "
+        "random forest of 400 trees, gradient boosting and two neural networks. They all land within about 0.01 of "
+        "each other, and firm size alone does as well, which tells us the limit is the label. Matched on size, "
+        "behaviour still predicts, at 0.680, but five of seven signals point the wrong way. "
+        "On the right, the tools with no fitted model: statistical tests, network components, calibrated rules and "
+        "exact joins. Nothing there can overfit, and every flag can be explained in one sentence."),
+    "m_text_notes": (
+        "Two things the text model showed. "
+        "In late 2024 DASU stopped coding its findings: 81 percent were coded in the third quarter, 3 percent in the "
+        "fourth, and none by 2025. The conclusions kept coming, so the model reads them. "
+        "But a classifier makes mistakes, and if you just count its labels the mix is biased. Adjusted "
+        "classify-and-count corrects for the model's known error rates. Corrected, disclosure failures are 32.6 "
+        "percent of findings after the break, against 23 percent if you count raw. Four codes move more than five "
+        "points, and the rank correlation between before and after is only 0.636. So the violation mix genuinely "
+        "changed, from document defects towards disclosure failures, not just the record-keeping. "
+        "Second, topic modelling with no labels found 546 findings about the EU's 2024 Ukraine Facility. No code "
+        "on the 2018 list covers more than 31 percent of them: a whole category the official list could never hold."),
+    "m_ent_notes": (
+        "Two more text methods. "
+        "On the left, who the audits name. Rule-based extraction looks for Ukrainian full names, initials, company "
+        "legal forms and 8-digit company codes across all 22,038 conclusions, and links them to the 6.26-million-row "
+        "owner register. 68 percent of conclusions name a company, 22 percent a person, and 17 percent quote a "
+        "company code. There are 7,585 distinct people; 1,039 appear in two or more audits, and 858 of those hold "
+        "a registered company position. Companies are named three times as often as people, so the useful path is "
+        "from the finding to the company, its owners and their other companies. The first version missed the "
+        "initials form, and adding it doubled every count. "
+        "On the right, is an LLM worth paying for? On the same 60 held-out audits with the codes hidden, a large "
+        "language model scored 0.857 micro F1 and 0.639 macro F1. Our TF-IDF model scored 0.878 and 0.719. The "
+        "LLM was no better, so we did not pay for 10,736 API calls. The classical model was a tested choice."),
     "m_dasu": (
         "Now the models I built, starting with the strongest. Along the top is how to read the scores: precision is "
         "how often a flag is right, recall or true positive rate is how much of the real thing we find, the false "
@@ -295,6 +353,7 @@ CASES = {
         "Thank you. We are happy to take questions."),
 }
 SCRIPT: list[tuple[int, str, str]] = []
+_NOTES_BODY = None   # set by insert_nlp_slides
 
 
 def rgb(h):
@@ -351,6 +410,8 @@ def title(slide, t):
 
 
 def footer(slide, n, source=None):
+    """Off: Mark removed the footer and the source line from every slide (17 Nov). Sources stay in the notes and P6."""
+    return
     text(slide, 0.7, 6.98, 9.5, 0.3, FOOT, size=10, color=MUTED, name="Footer")
     text(slide, 12.0, 6.98, 0.63, 0.3, str(n), size=10, color=MUTED, align=PP_ALIGN.RIGHT, name="Slide number")
     if source:
@@ -359,7 +420,12 @@ def footer(slide, n, source=None):
 
 def notes(slide, t, heading=None):
     """Speaker notes, also collected into the word-for-word script."""
-    slide.notes_slide.notes_text_frame.text = t
+    ns = slide.notes_slide
+    if ns.notes_placeholder is None and _NOTES_BODY is not None:
+        # the hand-edited deck's notes master has no body placeholder; reuse one from an existing notes page
+        from copy import deepcopy
+        ns.shapes._spTree.append(deepcopy(_NOTES_BODY))
+    ns.notes_text_frame.text = t
     head = heading
     if head is None:
         for sh in slide.shapes:
@@ -390,11 +456,11 @@ def tag(slide, x, y, label, color):
     text(slide, x, y + 0.035, 1.25, 0.25, label, size=10, color=color, bold=True, align=PP_ALIGN.CENTER)
 
 
-def tiles(slide, x, y, items, w=2.1, h=1.0, gap=0.12, per_row=3, big=24, lab=10.5):
+def tiles(slide, x, y, items, w=2.1, h=1.0, gap=0.12, per_row=3, big=24, lab=10.5, fill=CARD):
     """Metric tiles: (value, label, colour)."""
     for k, (v, l, col) in enumerate(items):
         xx, yy = x + (k % per_row) * (w + gap), y + (k // per_row) * (h + gap)
-        box(slide, xx, yy, w, h, CARD, MSO_SHAPE.ROUNDED_RECTANGLE)
+        box(slide, xx, yy, w, h, fill, MSO_SHAPE.ROUNDED_RECTANGLE)
         text(slide, xx + 0.16, yy + 0.08, w - 0.25, h * 0.5, v, size=big, color=col, font=HEAD, bold=True)
         text(slide, xx + 0.16, yy + h * 0.56, w - 0.25, h * 0.42, l, size=lab, color=BODY)
 
@@ -477,6 +543,140 @@ def grid(slide, x, y, widths, header, rows, size=12, row_h=0.36, strong=()):
 def why_how(slide, x, y, w, h, why, how):
     text(slide, x, y, w, h, [[("Why", {"bold": True, "color": TEAL, "size": 12})], why,
                              [("How", {"bold": True, "color": TEAL, "size": 12})], how], size=13.5, space_after=3)
+
+
+def cbar(slide, x, y, w, h, cats, series, colours, title_text, fmt="0.0", legend=True):
+    """Native clustered column chart with several series."""
+    cd = CategoryChartData()
+    cd.categories = cats
+    for name, vals in series:
+        cd.add_series(name, vals)
+    ch = slide.shapes.add_chart(XL_CHART_TYPE.COLUMN_CLUSTERED, Inches(x), Inches(y), Inches(w), Inches(h), cd).chart
+    ch.has_title = True
+    ch.chart_title.text_frame.text = title_text
+    f = ch.chart_title.text_frame.paragraphs[0].runs[0].font
+    f.size, f.bold, f.name = Pt(12.5), True, TEXT
+    f.color.rgb = rgb(INK)
+    ch.has_legend = legend
+    if legend:
+        from pptx.enum.chart import XL_LEGEND_POSITION
+        ch.legend.position = XL_LEGEND_POSITION.BOTTOM
+        ch.legend.include_in_layout = False
+        ch.legend.font.size = Pt(11)
+    pl = ch.plots[0]
+    pl.gap_width, pl.overlap = 60, -10
+    pl.has_data_labels = True
+    pl.data_labels.number_format, pl.data_labels.number_format_is_linked = fmt, False
+    pl.data_labels.position = XL_LABEL_POSITION.OUTSIDE_END
+    pl.data_labels.font.size = Pt(10.5)
+    for ser, col in zip(pl.series, colours):
+        ser.format.fill.solid()
+        ser.format.fill.fore_color.rgb = rgb(col)
+    ch.value_axis.visible = False
+    ch.value_axis.has_major_gridlines = False
+    ch.category_axis.tick_labels.font.size = Pt(11)
+    ch.category_axis.tick_labels.font.color.rgb = rgb(BODY)
+    return ch
+
+
+def slide_model_map(s):
+    """Every model in the project by family, so nothing from the October model section is missing."""
+    title(s, "Every model we used, by family")
+    text(s, 0.7, 1.22, 11.9, 0.3, "Each was tested against something simpler or more complex, on data it had not seen.",
+         size=13, color=MUTED, italic=True)
+    for i, (head, col, rows) in enumerate(CASES["m_map"]):
+        x = 0.7 + i * 4.04
+        box(s, x, 1.7, 3.85, 4.8, CARD, MSO_SHAPE.ROUNDED_RECTANGLE)
+        text(s, x + 0.25, 1.85, 3.4, 0.45, head, size=17, color=col, font=HEAD, bold=True)
+        for j, (name, res) in enumerate(rows):
+            text(s, x + 0.25, 2.42 + j * 0.68, 3.4, 0.66, [[(name + " ", {"bold": True, "color": INK}), (res, {})]],
+                 size=11.5)
+    notes(s, CASES["m_map_notes"])
+
+
+def slide_text_findings(s):
+    title(s, "What the text model revealed")
+    text(s, 0.7, 1.22, 11.9, 0.3, "DASU stopped coding its findings in late 2024: 81.1% coded in Q3, 3.4% in Q4, none by 2025. "
+         "The model reads the text instead.", size=13, color=MUTED, italic=True)
+    cbar(s, 0.55, 1.7, 7.0, 4.8, ["Cancellations", "Document form", "Public disclosure", "Awarded wrongly", "Bidding documents"],
+         [("Before the break", (13.9, 14.4, 20.1, 39.4, 42.4)), ("After, corrected for model error", (2.0, 4.4, 32.6, 36.7, 21.4))],
+         [MUTED, TEAL], "Share of DASU findings by violation type (%)")
+    box(s, 7.85, 1.7, 4.78, 2.25, CARD, MSO_SHAPE.ROUNDED_RECTANGLE)
+    text(s, 8.1, 1.85, 4.3, 0.4, "Corrected, not raw", size=17, color=INK, font=HEAD, bold=True)
+    text(s, 8.1, 2.3, 4.3, 1.6, "A classifier misses some findings, so raw counts are biased. Adjusted classify-and-count "
+         "corrects for the model's error: disclosure failures are 23% raw, 32.6% corrected. Four codes move more than "
+         "5 points (rank correlation before vs after 0.636, p = 0.035).", size=12.5, color=BODY)
+    box(s, 7.85, 4.1, 4.78, 2.4, CARD, MSO_SHAPE.ROUNDED_RECTANGLE)
+    text(s, 8.1, 4.25, 4.3, 0.4, "A category the 2018 list cannot hold", size=17, color=INK, font=HEAD, bold=True)
+    text(s, 8.1, 4.7, 4.3, 0.6, "546", size=30, color=TEAL, font=HEAD, bold=True)
+    text(s, 8.1, 5.35, 4.3, 1.1, "findings on the EU's 2024 Ukraine Facility, found by topic modelling (NMF). No 2018 "
+         "code covers more than 31% of them.", size=12.5, color=BODY)
+    notes(s, CASES["m_text_notes"])
+
+
+def slide_entities_llm(s):
+    title(s, "Names in the text, and is an LLM worth it?")
+    box(s, 0.7, 1.45, 5.81, 5.05, CARD, MSO_SHAPE.ROUNDED_RECTANGLE)
+    text(s, 1.0, 1.6, 5.2, 0.45, "Who the audits name", size=18, color=INK, font=HEAD, bold=True)
+    text(s, 1.0, 2.05, 5.2, 0.8, "Rule-based extraction of Ukrainian full names, initials, company legal forms and 8-digit "
+         "codes over all 22,038 conclusions, linked to the 6.26M-row owner register.", size=12, color=MUTED, italic=True)
+    tiles(s, 1.0, 2.95, [("68.4%", "name a company", TEAL), ("22.3%", "name a person", TEAL), ("17.0%", "quote a company code", TEAL),
+                         ("7,585", "distinct people", TEAL), ("1,039", "in 2+ audits", TEAL), ("858", "of them hold a company post", TEAL)],
+          w=1.65, h=0.95, gap=0.12, big=20, lab=10, fill=WHITE)
+    text(s, 1.0, 5.2, 5.2, 1.2, "Companies are named three times as often as people, so the useful link is finding, then "
+         "company, then owners, then their other companies. Adding the initials form doubled every count.", size=12.5, color=BODY)
+    box(s, 6.82, 1.45, 5.81, 5.05, CARD, MSO_SHAPE.ROUNDED_RECTANGLE)
+    text(s, 7.12, 1.6, 5.2, 0.45, "Is an LLM worth paying for?", size=18, color=INK, font=HEAD, bold=True)
+    text(s, 7.12, 2.05, 5.2, 0.6, "Same 60 held-out audits, codes hidden: a large language model against our TF-IDF model.",
+         size=12, color=MUTED, italic=True)
+    cbar(s, 6.95, 2.6, 5.55, 2.85, ["micro F1", "macro F1"], [("LLM", (0.857, 0.639)), ("TF-IDF model", (0.878, 0.719))],
+         [MUTED, TEAL], "F1 on the same 60 audits", fmt="0.000")
+    text(s, 7.12, 5.55, 5.2, 0.9, "The LLM scored lower on both, so we did not pay for 10,736 API calls. The classical model "
+         "was a tested choice.", size=12.5, color=BODY)
+    notes(s, CASES["m_ent_notes"])
+
+
+def _first_text(sl):
+    for sh in sl.shapes:
+        if sh.has_text_frame and sh.text_frame.text.strip():
+            return sh.text_frame.text.strip().split("\n")[0]
+    return ""
+
+
+def insert_nlp_slides() -> None:
+    """Add the three model slides to the hand-edited deck without touching any existing slide."""
+    prs = Presentation(OUT)
+    heads = [_first_text(sl) for sl in prs.slides]
+    if any(h.startswith("Every model we used") for h in heads):
+        print("model-map slides already in the deck; nothing inserted")
+        return
+    idx = next(i for i, h in enumerate(heads) if h.startswith("Reading DASU"))
+    global _NOTES_BODY
+    for sl in prs.slides:
+        if sl.has_notes_slide and sl.notes_slide.notes_placeholder is not None:
+            _NOTES_BODY = sl.notes_slide.notes_placeholder._element
+            break
+    blank = prs.slide_layouts[6]
+    for fn in (slide_model_map, slide_text_findings, slide_entities_llm):
+        fn(prs.slides.add_slide(blank))
+    lst = prs.slides._sldIdLst
+    a, b, c = list(lst)[-3:]
+    for e in (a, b, c):
+        lst.remove(e)
+    lst.insert(idx, a)        # the map goes before the DASU coder
+    lst.insert(idx + 2, b)    # the text findings and the entities/LLM slide after it
+    lst.insert(idx + 3, c)
+    prs.save(OUT)
+    print(f"inserted 3 slides at {idx + 1}, {idx + 3}, {idx + 4}; deck now {len(prs.slides)} slides")
+
+
+def script_from_deck() -> None:
+    """The script from the deck as it stands (Mark edits the notes by hand)."""
+    SCRIPT.clear()
+    for i, sl in enumerate(Presentation(OUT).slides, 1):
+        t = sl.notes_slide.notes_text_frame.text.strip() if sl.has_notes_slide else ""
+        SCRIPT.append((i, _first_text(sl), t))
+    write_script()
 
 
 def build() -> None:
@@ -700,6 +900,8 @@ def build() -> None:
 
     # 9 to 14 ------------------------------------------------------- Mark's models: why, how, how well
     # Figures: data/gold/model_diagnostics.txt and docs C6, C7, C5, C12, C14, C16, C18 to C21.
+    slide_model_map(new())
+
     s = new()
     title(s, "Reading DASU's audits: the strongest model")
     text(s, 0.7, 1.22, 11.9, 0.3, "How to read the scores: precision = of what is flagged, the share that is right.  Recall (true "
@@ -720,6 +922,8 @@ def build() -> None:
     confusion(s, 6.0, 4.05, 2461, 414, 538, 33271, "On the test set: 36,684 audit-by-code decisions, threshold 0.5")
     footer(s, n, "Sources: Mark, C6 and C20; data/gold/model_diagnostics.txt (reproduced)")
     notes(s, CASES["m_dasu"])
+    slide_text_findings(new())
+    slide_entities_llm(new())
 
     s = new()
     title(s, "Who wins a lot: price first, then familiarity")
@@ -873,4 +1077,12 @@ def write_script() -> None:
 
 
 if __name__ == "__main__":
-    build()
+    # Mark edits the deck by hand (animations on two slides, titles, footers removed). A plain run must not
+    # overwrite that: it only rebuilds the script from the deck's notes. --force rebuilds from scratch.
+    if OUT.exists() and "--force" not in _sys.argv:
+        if "--insert-nlp" in _sys.argv:
+            insert_nlp_slides()
+        print(f"{OUT.name} exists and is hand-edited: not rebuilt (use --force). Script rebuilt from its notes.")
+        script_from_deck()
+    else:
+        build()
