@@ -2,7 +2,7 @@
 
 Mark Crisci and Peter · 17 November 2026 · goes with `Buyer_Steering_Joint_Nov2026.pptx`
 
-About 1,291 words, roughly 10 minutes at a steady pace with pauses, before questions. Each section is one slide; read it as written. The same text is in the slide notes. Sections marked [Peter] are his to say; the rest are Mark's.
+About 1,302 words, roughly 10 minutes at a steady pace with pauses, before questions. Each section is one slide; read it as written. The same text is in the slide notes. Sections marked [Peter] are his to say; the rest are Mark's.
 
 Peter's figures are as he reported them. Where we checked them in the warehouse, the slide says so. The rebuild of Peter's favoured list (slides 3 and 5) is a first pass made on 17 November and has not been double-checked.
 
@@ -10,11 +10,11 @@ Peter's figures are as he reported them. Where we checked them in the warehouse,
 
 ## Slide 1. Who steers public money, and how
 
-Good afternoon. Peter and I are presenting two studies of Ukraine's public procurement system, Prozorro, from opposite sides. Peter looks at buyers: who gets their money. I look at bidders: who bids against whom, and whether they are really rivals. One rule for the whole talk: every flag is a reason to look closer, never proof that anyone did anything wrong.
+[Peter] Good afternoon. Mark and I are presenting two studies of Ukraine's public procurement system, Prozorro, from opposite sides. I look at buyers: who gets their money. Mark looks at bidders: who bids against whom, and whether they are really rivals. One rule for the whole talk: every flag is a reason to look closer, never proof that anyone did anything wrong.
 
 ## Slide 2. The Buyer 
 
-[Peter] Thanks, Mark. My study, Study A, looks at buyers: does a public body send far more of its money to one supplier than neighboring buyers in the same sector do? I use every award, including direct awards, 27.75 million of them. I compare each buyer with its regional peers, adjust for how much it buys, and call a vendor favored when it takes at least five times its peer market share. Mark works from the other side: competitive lots with bids, the company register, and the phones and emails in the bids. Along the bottom are my numbers for the whole market: the median buyer's HHI is 2,067, and 39.5 percent of buyer-years are above the 2,500 antitrust line. But concentration alone is not a red flag, and Mark's data agrees: 279 of the 290 buyers where he finds a favored supplier are not concentrated at all. So we both test against an expectation.
+[Peter] My study, Study A, looks at buyers: does a public body send far more of its money to one supplier than neighboring buyers in the same sector do? I use every award, including direct awards, 27.75 million of them. I compare each buyer with its regional peers, adjust for how much it buys, and call a vendor favored when it takes at least five times its peer market share. Mark works from the other side: competitive lots with bids, the company register, and the phones and emails in the bids. Along the bottom are my numbers for the whole market: the median buyer's HHI is 2,067, and 39.5 percent of buyer-years are above the 2,500 antitrust line. But concentration alone is not a red flag, and Mark's data agrees: 279 of the 290 buyers where he finds a favored supplier are not concentrated at all. So we both test against an expectation.
 
 ## Slide 3. How do buyers steer?
 
@@ -30,15 +30,15 @@ Here the two studies agree most strongly. Pairs of firms that keep bidding again
 
 ## Slide 6. Where: local buyers, Zhytomyr, army supply
 
-[Peter] Where does it happen? Both studies point local. In my data, city councils and municipal departments show 3.4 times the excess concentration of central ministries, which face more media scrutiny. Mark's data points the same way: lots contested by commonly owned pairs are 4.3 times over-represented in Zhytomyr region, in wartime linked bidders concentrate in army clothing and food, and sanctioned firms keep winning in defense 2.6 times as often. One limit for both of us: secret wartime defense purchases are not published, so none of this covers them. Mark checked my two case studies in the warehouse, and he'll take you through them.
+[Peter] Where does it happen? Both studies point local. In my data, city councils and municipal departments show 3.4 times the excess concentration of central ministries, which face more media scrutiny. Mark's data points the same way: lots contested by commonly owned pairs are 4.3 times over-represented in Zhytomyr region, in wartime linked bidders concentrate in army clothing and food, and sanctioned firms keep winning in defense 2.6 times as often. One limit for both of us: secret wartime defense purchases are not published, so none of this covers them. Mark checked my two case studies in the warehouse; here is what he found.
 
 ## Slide 7. Case A is Marhanets, driven by one contract
 
-Peter's Case A has the right code and the wrong city: 02142359 is the education department of Marhanets, not Mykolaiv. His headline holds: about 84 percent of its money went without a competitive tender. But more than half of everything it spent comes from one direct contract, 233 million hryvnia in December 2023, to repair a lyceum. The same construction firm got 190 million more in emergency contracts from the town's water utility that year, and nothing since. DASU audited the lyceum contract and found a pricing violation, since corrected. Wartime rules allowed emergency works to be bought directly, so this is a lead for an auditor, not a finding.
+[Peter] Case A: I had the right code and the wrong city. 02142359 is the education department of Marhanets, not Mykolaiv. The headline holds: about 84 percent of its money went without a competitive tender. But more than half of everything it spent comes from one direct contract, 233 million hryvnia in December 2023, to repair a lyceum. The same construction firm got 190 million more in emergency contracts from the town's water utility that year, and nothing since. DASU audited the lyceum contract and found a pricing violation, since corrected. Wartime rules allowed emergency works to be bought directly, so this is a lead for an auditor, not a finding.
 
 ## Slide 8. Case B: one linked pair, about 24x, not 100x
 
-Case B is Oliivka, a village council near Zhytomyr. Peter reports that 5.77 percent of its two-bidder contests had linked rivals, about 100 times normal. We tested twelve versions of that definition and none reproduces it. The signal is one pair of firms that share a signatory: they met on 7 of the council's 90 contested lots, about 24 times the national rate. They also bid together at 17 buyers, 16 in Zhytomyr region, so it is a pair to look at across the region. And the council is not 100 percent open tenders: 92 percent of its procedures were direct or negotiated.
+[Peter] Case B is Oliivka, a village council near Zhytomyr. I reported that 5.77 percent of its two-bidder contests had linked rivals, about 100 times normal. Mark tested twelve versions of that definition and none reproduces it, so I am correcting it. The signal is one pair of firms that share a signatory: they met on 7 of the council's 90 contested lots, about 24 times the national rate. They bid together at 17 buyers, 16 in Zhytomyr region, so it is a pair to look at across the region. And the council is not 100 percent open tenders: 92 percent of its procedures were direct or negotiated. Mark will take you through the models.
 
 ## Slide 9. Every model we used, by family
 
