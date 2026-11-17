@@ -424,6 +424,59 @@ if len(mon):
                     annotation_text=t("вторгнення", "invasion"), annotation_font_color=MUTED)
     st.plotly_chart(spark, use_container_width=True, config={"displayModeBar": False})
 
+# ---------------------------------------------------------------- Study A (Peter): the buyer's side
+GOLD_T = "PROZORRO.GOLD.GOLD_FEATURE_ENRICHED_TENDERS"
+AMT = "COALESCE(NULLIF(TOTAL_CONTRACT_AMOUNT, 0), WINNING_AWARD_AMOUNT)"
+STUDY_A_HHI, STUDY_A_TOP1 = 2067, 0.35   # Peter's national medians (reported; real Dec-2021 UAH, 5+ awards)
+
+
+@st.cache_data(ttl=3600, show_spinner=False)
+def buyer_spend(buyer: str) -> pd.DataFrame:
+    """One buyer's awarded money by supplier, 2018 to 2025, nominal UAH; direct = reporting or negotiation.
+    Checked on 17 Nov 2026 against Case A (02142359): 419.58M, 84.7% direct, top supplier 55.6%, top two 66.0%."""
+    if not re.fullmatch(r"\d{8}", str(buyer or "")):
+        return pd.DataFrame(columns=["sup", "v", "d", "n", "share"])
+    df = sql(f"""SELECT WINNING_SUPPLIER_EDRPOU AS sup, SUM({AMT}) AS v,
+                        SUM(IFF(PROCUREMENT_METHOD_TYPE IN ('reporting', 'negotiation', 'negotiation.quick'), {AMT}, 0)) AS d,
+                        COUNT(*) AS n
+                 FROM {GOLD_T}
+                 WHERE PROCURER_EDRPOU = '{buyer}' AND WINNING_SUPPLIER_EDRPOU IS NOT NULL
+                   AND STATUS NOT IN ('cancelled', 'unsuccessful') AND YEAR(DATE_CREATED) BETWEEN 2018 AND 2025
+                 GROUP BY 1""")
+    for c in ("v", "d"):
+        df[c] = pd.to_numeric(df[c]).fillna(0.0)
+    df = df[df["v"] > 0].sort_values("v", ascending=False).reset_index(drop=True)
+    tot = df["v"].sum()
+    df["share"] = df["v"] / tot if tot else 0.0
+    return df
+
+
+def buyer_lens(cols, df: pd.DataFrame, winners=()):
+    """Peter's buyer numbers as KPIs: concentration, largest supplier, direct awards, and where this winner ranks."""
+    tot = df["v"].sum()
+    hhi = float(((df["share"] * 100) ** 2).sum())
+    top1 = float(df["share"].iloc[0]) if len(df) else 0.0
+    direct = float(df["d"].sum() / tot) if tot else 0.0
+    kpi(cols[0], f"{hhi:,.0f}<small> vs {STUDY_A_HHI:,}</small>", t("HHI замовника", "Buyer HHI"),
+        t("медіана по Україні (Пітер); понад 2 500 = висока концентрація",
+          "national median (Peter); above 2,500 = highly concentrated"))
+    kpi(cols[1], f"{top1:.0%}<small> vs {STUDY_A_TOP1:.0%}</small>", t("частка найбільшого постачальника", "largest supplier's share"),
+        t("медіана по Україні (Пітер)", "national median (Peter)"))
+    kpi(cols[2], f"{direct:.0%}", t("без конкурентних торгів", "awarded without a competitive tender"),
+        t(f"з {tot / 1e6:,.1f} млн ₴, 2018-2025, номінально", f"of {tot / 1e6:,.1f}M UAH, 2018 to 2025, nominal"))
+    if len(cols) > 3:
+        hit = df.index[df["sup"].isin(list(winners))]
+        if len(hit):
+            r = int(hit[0])
+            sh = float(df.at[r, "share"])
+            kpi(cols[3], f"#{r + 1}<small> · {sh:.0%}</small>" if sh >= 0.1 else f"#{r + 1}<small> · {sh:.1%}</small>",
+                t("місце переможця серед постачальників замовника", "winner's rank among the buyer's suppliers"),
+                t("за сумою, 2018-2025", "by money, 2018 to 2025"))
+        else:
+            kpi(cols[3], t("немає", "none"), t("місце переможця серед постачальників", "winner's rank among suppliers"),
+                t("переможець не має договорів 2018-2025", "the winner has no contracts here, 2018 to 2025"))
+
+
 tabs = st.tabs([
     "🗺️ " + t("Огляд", "Overview"),
     "🔗 " + t("1 Пов'язані учасники", "1 Linked bidders"),
@@ -1186,6 +1239,94 @@ with tabs[6]:
     with st.expander(t("Усі позначені зв'язки", "All flagged relationships")):
         st.dataframe(f, use_container_width=True, hide_index=True)
 
+    # ---- the buyer's side: Peter's Study A, with our checks alongside
+    st.markdown("---")
+    st.markdown("### " + t("Бік замовника: концентрація понад регіональних колег",
+                           "The buyer's side: concentration beyond regional peers"))
+    why(t("Дослідження A (Пітер) дивиться з іншого боку: чи віддає замовник значно більше грошей одному постачальнику, ніж "
+          "сусідні замовники того ж сектору, з поправкою на обсяг закупівель. Фаворит: щонайменше 5x частки серед колег "
+          "(FDR q < 0,05). Його цифри подано як повідомлені; де ми перевірили їх у сховищі, це зазначено.",
+          "Study A (Peter) looks from the other side: does a buyer send far more money to one supplier than neighbouring "
+          "buyers in the same sector, after adjusting for how much it buys? Favoured = at least 5x the peer market share "
+          "(FDR q < 0.05). His figures are shown as reported; where we checked them in the warehouse, it says so."))
+    a, b, c_ = st.columns(3)
+    kpi(a, "2,067", t("медіана HHI замовника", "median buyer HHI"), t("Пітер, усі канали", "Peter, all channels"))
+    kpi(b, "39.5%", t("замовнико-років понад 2 500", "of buyer-years above 2,500"),
+        t("поріг антимонопольних органів США", "the US antitrust line"))
+    kpi(c_, "279 / 290", t("замовників з фаворитом не сконцентровані", "buyers with a favoured supplier are not concentrated"),
+        t("тому концентрація сама по собі не сигнал", "so concentration alone is not the signal"))
+    if True:   # stacked: the bar labels need the full width
+        gx = [365, 1181, 1228]
+        fig = go.Figure(go.Bar(x=gx, y=[t("Центральні міністерства", "Central ministries"),
+                                        t("Комунальні підприємства, лікарні", "Municipal enterprises, hospitals"),
+                                        t("Міські ради, департаменти", "City councils, municipal depts")],
+                               orientation="h", marker_color=[MUTED, S2, S2],
+                               text=[f"+{v:,}" for v in gx], textposition="outside", hoverinfo="skip"))
+        fig.update_xaxes(title=t("надлишковий HHI понад колег (Пітер)", "excess HHI above peers (Peter)"), range=[0, 1500])
+        st.plotly_chart(fig_base(fig, 220), use_container_width=True)
+        st.dataframe(pd.DataFrame([
+            ["A2 " + t("відхилити дешевшого суперника", "reject a cheaper rival"), "10.35%", "12.24%",
+             t("відхилено, 0,85x", "rejected, 0.85x"),
+             t("Погоджуємось. Але ДАСУ: пропозицію фаворита слід було відхилити, 54,6% проти 37,7%",
+               "Agree. But DASU: the favourite's own bid should have been rejected, 54.6% vs 37.7%")],
+            ["A5 " + t("пряма закупівля понад 200 тис.", "direct award over 200k"), "38.73%", "26.16%",
+             t("підтверджено, 1,48x", "confirmed, 1.48x"),
+             t("Розрив відтворено (1,49x), але в межах замовника 1,22x, а з комунальними послугами 0,86x (перший прохід)",
+               "Gap reproduced (1.49x), but 1.22x within the same buyer and 0.86x with utilities included (first pass)")],
+            ["A3 " + t("пов'язаний суперник", "linked losing rival"), "0.110%", "0.064%",
+             t("підтверджено, 1,73x", "confirmed, 1.73x"),
+             t("Напрям тримається, але рідко і переважно до вторгнення. Спільні власники: обидві покарані АМКУ 10,1% проти 1,2%",
+               "Holds in direction, but rare and mostly pre-war. Shared owners: both sanctioned by AMCU 10.1% vs 1.2%")]],
+            columns=[t("Канал (Пітер)", "Channel (Peter)"), t("фаворит", "favoured"), t("звичайний", "ordinary"),
+                     t("Висновок Пітера", "Peter's verdict"), t("Наша перевірка", "Our check")]),
+            use_container_width=True, hide_index=True)
+    st.markdown("#### " + t("Профіль замовника", "Buyer profile"))
+    bq = st.text_input(t("ЄДРПОУ замовника", "Buyer EDRPOU"), key="study_a_buyer",
+                       placeholder=t("напр. 02142359 (приклад A) або 04348409 (приклад B)", "e.g. 02142359 (Case A) or 04348409 (Case B)"))
+    if bq.strip():
+        bdf = buyer_spend(bq.strip())
+        if not len(bdf):
+            st.info(t("Немає договорів 2018-2025 для цього коду (потрібно 8 цифр ЄДРПОУ).",
+                      "No contracts in 2018 to 2025 for this code (it needs an 8-digit EDRPOU)."))
+        else:
+            buyer_lens(st.columns(3), bdf)
+            top = bdf.head(8).copy()
+            nm = sql(f"SELECT edrpou, ANY_VALUE(name) AS name FROM {ENT} WHERE edrpou IN "
+                     f"({', '.join(repr(x) for x in top['sup'])}) GROUP BY 1")
+            top = top.merge(nm, left_on="sup", right_on="edrpou", how="left")
+            nme = top["name"].fillna("").astype(str)
+            nme = pd.Series(en_names(nme) if EN_DATA else nme, index=top.index)
+            st.dataframe(pd.DataFrame({
+                t("Постачальник", "Supplier"): nme.where(nme.str.len() > 0, top["sup"]),
+                "EDRPOU": top["sup"],
+                t("млн ₴", "M UAH"): (top["v"] / 1e6).round(1),
+                t("частка, %", "share, %"): (top["share"] * 100).round(1),
+                t("без торгів, %", "direct, %"): (top["d"] / top["v"] * 100).round(0),
+                t("договорів", "contracts"): top["n"]}), use_container_width=True, hide_index=True)
+            why(t("Висока частка може бути природною монополією (тепло, вода) або малими закупівлями. Дивіться, чи частка "
+                  "тримається на одному договорі і чи постачальник фаворит і за нашим тестом.",
+                  "A high share can be a natural monopoly (heat, water) or a small buyer. Check whether it rests on one "
+                  "contract, and whether the supplier is also favoured on our test above."))
+    with st.expander(t("Два приклади Пітера, з виправленими цифрами", "Peter's two case studies, with corrected figures")):
+        st.markdown(t(
+            "**Приклад A, 02142359.** Це управління освіти Марганецької міської ради (Дніпропетровська обл.), а не Миколаєва. "
+            "Без торгів 84,7% з 419,6 млн ₴ (2018-2025), що відтворює 82% Пітера. Але один прямий договір, 233,2 млн ₴ у грудні "
+            "2023 на капремонт ліцею № 11 з ТОВ «БК Профіжитлобуд» (42459279), становить 55,6% усіх витрат; та сама фірма отримала "
+            "190,1 млн ₴ аварійних договорів 2023 від міського водоканалу. ДАСУ знайшла порушення в ціні, згодом виправлене.\n\n"
+            "**Приклад B, 04348409.** Оліївська сільська рада. Не 100% відкритих торгів: 92% процедур без торгів або переговорні. "
+            "Сигнал дає одна пара зі спільною уповноваженою особою (ВКФ «Урарту» 13577250 і ПП «Євробуд-9» 36427918): 7 з 90 "
+            "конкурентних лотів, приблизно 24x від середнього по країні, а не 100x. Пара подавалась разом у 17 замовників, 16 з них "
+            "у Житомирській області.",
+            "**Case A, 02142359.** The buyer is the education department of Marhanets (Dnipropetrovsk region), not Mykolaiv. "
+            "84.7% of 419.6M UAH (2018 to 2025) was awarded without a tender, which reproduces Peter's 82%. But one direct "
+            "contract, 233.2M UAH in December 2023 for the repair of Lyceum No. 11 to BK Profizhytlobud (42459279), is 55.6% "
+            "of all spend, and the same firm got 190.1M in 2023 emergency contracts from the town's water utility. DASU found "
+            "a pricing violation, since corrected.\n\n"
+            "**Case B, 04348409.** Oliivka village council (Zhytomyr district). Not 100% open tenders: 92% of procedures were "
+            "direct or negotiated. The signal is one pair sharing a signatory (VKF Urartu 13577250 and PP Yevrobud-9 36427918): "
+            "7 of 90 contested lots, about 24x the national rate, not 100x. The pair bid together at 17 buyers, 16 of them in "
+            "Zhytomyr region."))
+
 # ================================================================ 7 subcontracting
 with tabs[7]:
     st.markdown(f"### {t('Куди йде робота після перемоги', 'Where the work goes after the win')}")
@@ -1689,7 +1830,7 @@ with tabs[10]:
             tile(c5, "raised" if len(fav_b) else "clear", t("Фаворит замовника", "Buyer's favoured supplier"),
                  t(f"{len(fav_b)} учасник(и) виграють у цього замовника понад очікування", f"{len(fav_b)} bidder(s) win here beyond expectation")
                  if len(fav_b) else t("немає", "none"),
-                 t("ДАСУ: пропозицію слід було відхилити 54,6% проти 37,6%", "DASU: bid should have been rejected 54.6% vs 37.6%"))
+                 t("ДАСУ: пропозицію слід було відхилити 54,6% проти 37,7%", "DASU: bid should have been rejected 54.6% vs 37.7%"))
             tile(c6, "raised" if len(fav_o) else ("clear" if len(offi) else "none"), t("Фаворит уповноваженої особи", "Officer's favoured supplier"),
                  (t(f"{len(fav_o)} учасник(и)", f"{len(fav_o)} bidder(s)") if len(fav_o) else t("немає", "none"))
                  + f" · {', '.join(en_people(offi['officer_name'].astype(str))[:2]) if len(offi) else t('особу не вказано', 'no officer listed')}",
@@ -1712,6 +1853,18 @@ with tabs[10]:
                   + (f"{single} лот(и) з однією пропозицією: обмежена участь, а не доказ." if single else ""),
                   f"Checks raised: {n_raised} of 8. A list of reasons to look closer, not a probability of corruption. "
                   + (f"{single} lot(s) had a single bid: restricted participation, not proof." if single else "")))
+
+
+            # the buyer's side (Peter, Study A): context, not a check, because concentration alone is not a red flag
+            bdf = buyer_spend(str(hd["buyer_id"]))
+            if len(bdf):
+                lbl = t("Бік замовника (дослідження A, Пітер)", "The buyer's side (Study A, Peter)")
+                st.markdown(f"##### {lbl}")
+                buyer_lens(st.columns(4), bdf, set(bids["winner"].dropna()))
+                st.caption(t("Контекст, а не перевірка: концентрація буває природною монополією чи малими закупівлями. "
+                             "Повний профіль замовника: вкладка 6.",
+                             "Context, not a check: concentration can be a natural monopoly or a small buyer. "
+                             "Full buyer profile: tab 6."))
 
             # bids, lot by lot
             bb = bids.copy()
