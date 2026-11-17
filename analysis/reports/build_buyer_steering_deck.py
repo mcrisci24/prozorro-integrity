@@ -65,7 +65,9 @@ CASES = {
         "measured, and we want to re-run it together. "
         "A5, direct awards: Peter finds 1.48 times. When we rebuild his list we get the same gap, 1.49. But most of it is "
         "which buyers and what they buy. Compare a buyer with itself and it falls to 1.22, and to 1.08 within the same "
-        "product group and period. "
+        "product group and period. Leave utilities in and it reverses, 0.86. At the level of single pairs the link "
+        "is real: 36.7 percent of our favoured pairs also got a large direct award from that buyer, against 19.6 "
+        "percent of comparable pairs. Case A is one of those. "
         "A3, the staged rival: Peter's 1.73 times holds in direction. It is rare, and almost all of it is before the "
         "invasion. Where it does happen, it is strongly tied to enforcement: when two commonly-owned firms bid against "
         "each other, AMCU has ruled against both eight times as often."),
@@ -87,33 +89,6 @@ CASES = {
         "DASU picks tenders it already suspects, so the levels are high everywhere. What matters is the gap. "
         "So Peter's A2 and our DASU result fit together: the evaluation is bent, but by leniency towards the favourite, "
         "not by harshness towards rivals."),
-    "a5_rows": [
-        ("It is mostly between buyers.", "Rebuilding his list gives his gap, 1.49x. Within the same buyer it falls to "
-                                         "1.22x; within buyer, product group and period, 1.08x."),
-        ("Utilities reverse it.", "Heat, water and power are bought by negotiation from the only supplier. "
-                                  "Include them and the ratio is 0.86x."),
-        ("The pair-level signal is real.", "36.7% of our favoured pairs also got a 200k+ direct award from that buyer, "
-                                           "vs 19.6% of comparable pairs. Case A is one such award."),
-    ],
-    "a5_gap": 1.12,
-    "a5_takeaway": "Direct awards do carry money to favoured firms. But most of the 1.48x is which buyers and what they buy: "
-                   "compare a buyer with itself before calling it a back door.",
-    "a5_source": "Sources: Peter, Study A (A5, reported); Mark, C16 favoured pairs (reproduced); rebuild of Peter's "
-                 "favoured list on 17 Nov (inspected, first pass)",
-    "a5_notes": (
-        "Direct awards are Peter's strongest result, and the headline reproduces. When we rebuild his favoured list "
-        "from his description, favoured vendors get 38.5 percent of their large contracts without a tender, against "
-        "25.9 percent. That is his 1.48 times. "
-        "Two cautions before calling it a back door. First, the gap is mostly between buyers. Some buyers use direct "
-        "awards a lot, for good or bad reasons, and those buyers also have concentrated suppliers. Inside the same "
-        "buyer the ratio is 1.22, and inside the same buyer, product group and period it is 1.08. "
-        "Second, utilities. A school buys heat from the one heat company, by negotiation, and that company takes all of "
-        "the school's heat money. That is a natural monopoly, not favouritism. Leave utilities in and the ratio "
-        "reverses, 0.86. "
-        "Our own data does show the pair-level link: when we flag a supplier as favoured at a buyer, that buyer also gave "
-        "it a large direct award in 36.7 percent of cases, against 19.6 percent for comparable pairs. Case A, two slides "
-        "on, is one of those. "
-        "These rebuild figures are a first pass made today; we want to run them on Peter's own list."),
     "a3_note": "Rare and pre-war. Peter's interval treats each lot as independent, but in our favoured set 30 of 34 "
                "linked lots sit in two tenders. On a rebuild of his list it is 1.55x before the invasion and about "
                "1x after. Linked rivals touch 0.2 to 0.4% of favoured lots.",
@@ -130,6 +105,98 @@ CASES = {
         "interval, which treats every lot as independent, is too narrow. "
         "The point to take away: when staged competition happens it is strongly tied to enforcement. It is worth "
         "checking on every tender, and it is cheap to check."),
+    "models_pred": {
+        "title": "What we predicted, and how well it worked",
+        "subtitle": "Each model is scored on data it never saw.  ROC AUC: 0.5 is chance, 1 is perfect.",
+        "rows": [
+            ("0.987", "DASU violation codes from audit text", "Why: 10,736 audits had no usable code",
+             "Precision 82%, recall 86%, on 2,038 later audits. The strongest model in the project; it codes "
+             "the audit backlog in the dashboard.", "good"),
+            ("0.841", "Who wins a competitive lot", "Why: does a familiar firm beat a cheaper one?",
+             "Price alone gets 0.795. The cheapest newcomer loses about 1 time in 3, the cheapest familiar firm "
+             "5 to 7%. Inside an AMCU sanction window the odds of winning fall to 0.76.", "good"),
+            ("0.752", "Which firms AMCU sanctions next", "Why: rank co-bidding firms for review",
+             "Top 10% of firms: 48.5% later sanctioned vs 17.6% (2.8x). Seven learners score 0.66 to 0.76 and "
+             "firm size alone 0.758: the limit is the label, not the algorithm.", "good"),
+            ("0.590", "Company review flag", "Why: how unusual is a company?",
+             "First version failed (0.558, below firm size at 0.634). Kept as a simple flag on any shared "
+             "owner, phone or email: 34% recall, 2.0x the base rate.", "weak"),
+            ("0.467", "Surprise-award detector", "Why: do upset wins carry DASU findings?",
+             "Failed, no better than chance. The plain rule 'the cheapest bid lost' catches 99% of DASU's "
+             "unlawful rejections (2.0x) and runs in the Tender X-ray.", "fail"),
+        ],
+        "source": "Sources: Mark, C6, C12, C16 C, C19 A and D, C21; Methods and Model Performance sections 4 to 6 (reproduced)",
+        "notes": (
+            "These are the models I built, why, and how well each worked. Every one is scored on data it never saw: "
+            "later audits, wartime bids, or firms held out from training. ROC AUC is the chance that a real case "
+            "scores above a non-case: 0.5 is a coin flip, 1 is perfect. "
+            "First, DASU's audit conclusions. The 10,736 audits had no usable violation code, so I trained a text "
+            "model, one logistic regression per code, on audits before October 2023 and tested it on 2,038 later ones. "
+            "AUC 0.987, precision 82 percent, recall 86 percent. It is the strongest model in the project, and it now "
+            "codes the backlog in the dashboard. "
+            "Second, who wins a competitive lot. I wanted to know whether a familiar firm beats a cheaper one. Trained "
+            "before the invasion and tested on 817,000 wartime bids, it reaches 0.841, but price alone gets 0.795. "
+            "The cheapest newcomer still loses about one time in three; the cheapest familiar firm only 5 to 7 percent. "
+            "The same model shows that AMCU sanctions work: inside the sanction window a firm's odds of winning fall "
+            "to 0.76. "
+            "Third, which firms AMCU will sanction next, from 27 features of how pairs of firms bid together. On held-"
+            "out firms it scores 0.752. The top 10 percent of firms it ranks were later sanctioned 48.5 percent of the "
+            "time, against 17.6 percent overall, 2.8 times. I tried seven learners, including random forests, boosting "
+            "and neural networks: all land between 0.66 and 0.76, and firm size alone gets 0.758. So the limit is the "
+            "label, not the algorithm. I also found and fixed a leak in the saved scores along the way. "
+            "Fourth, a review flag for how unusual a company is. The first version failed: 0.558, worse than firm size "
+            "alone. I said so and replaced it with a simple flag, any shared owner, phone or email, which finds a third "
+            "of later-sanctioned firms at twice the base rate. "
+            "Fifth, a negative result. I tried to turn the winner model into a detector of suspicious awards. It "
+            "scored 0.467, no better than chance. What did work is a plain rule: the cheapest bid lost. It catches "
+            "99 percent of DASU's unlawful-rejection findings, and it is one of the checks in the Tender X-ray."),
+    },
+    "models_unsup": {
+        "title": "Clustering, tests and rules: what held up",
+        "subtitle": "Where there is no label to predict: grouping, comparing with an expectation, and calibrated rules.",
+        "rows": [
+            ("k = 10", "Grouping DASU audit texts", "Why: find violations the codes miss",
+             "k-means and NMF compared on split-half agreement: k-means with 10 groups is best (0.794). The "
+             "14-group fit found 2 groups, 10.7% of audits, that no official code covers.", "good"),
+            ("172 of 179", "Clusters in the shared-owner network", "Why: are there bid-rigging rings?",
+             "Pairs, not rings: 172 of 179 connected groups are a single pair of firms, and the largest has "
+             "4. So every screen works on pairs.", "good"),
+            ("38", "Pairs that always file within 10 minutes", "Why: one hand behind both bids?",
+             "38 pairs on 10+ shared lots, against about 0 expected. But none has both firms sanctioned "
+             "(shared owners: 8.4x), so timing was dropped as a feature.", "weak"),
+            ("1.4x", "Favoured suppliers (Poisson, 1% FDR)", "Why: a win rate far above the firm's own record",
+             "DASU finds 'should have been rejected' on 54.6% of their audited wins, 1.4x the base rate. 43% of "
+             "officer-level favourites are invisible at buyer level. No link to AMCU.", "good"),
+            ("10.3x", "Calibrated review tiers", "Why: 'any dot bigger than this, look into it'",
+             "10+ shared lots and a shared owner, phone or email: 12.4% ruled against by AMCU (10.3x). Size of "
+             "the dot alone: 1.7x at most. The tie matters, not the size.", "good"),
+        ],
+        "source": "Sources: Mark, C5, C6, C7, C14, C16 B, C18 A, C19 C (reproduced)",
+        "notes": (
+            "Not everything here has a label to predict, so the second half of the work uses other tools: clustering, "
+            "tests against an expectation, and rules calibrated on outcomes. "
+            "First, clustering DASU's audit texts with no labels at all, to find kinds of violation the official "
+            "codes miss. I compared k-means and NMF across 4 to 24 groups and judged them by split-half agreement: "
+            "fit on two separate halves of the data and check they agree. The best was k-means with 10 groups, at "
+            "0.794. The structure is soft, so no one number of groups is the right one, but the 14-group fit found two "
+            "groups, 10.7 percent of audits, that no official code covers. "
+            "Second, clustering the network of firms that share an owner, to answer the professor's question about "
+            "bid-rigging rings. Of 179 connected groups, 172 are a single pair of firms, and the largest has four. "
+            "The answer is pairs, not rings, so every screen works on pairs. "
+            "Third, bid timing. 38 pairs of firms filed within ten minutes of each other on every one of ten or more "
+            "shared lots, where chance predicts about none. But none of the 38 has both firms sanctioned, against 8.4 "
+            "times for shared owners, and timing added nothing to the model, so I dropped it. "
+            "Fourth, favouritism. A Poisson test asks whether a supplier wins far more at one buyer, or with one "
+            "officer, than its own record elsewhere predicts, with a 1 percent false-discovery control. DASU finds "
+            "'should have been rejected' on 54.6 percent of their audited wins, 1.4 times the base rate. 43 percent of "
+            "the favourites at officer level cannot be seen at buyer level. There is no link to AMCU, which fits: "
+            "favouritism is the buyer's behaviour, and AMCU judges firms. "
+            "Fifth, the review tiers. The question was 'any dot bigger than this, look into it'. The size of the dot "
+            "alone gets at most 1.7 times. A tie is what matters: ten or more shared lots plus a shared owner, phone or "
+            "email, and 12.4 percent were ruled against by AMCU, 10.3 times the base rate. "
+            "Recall is low by design. Careful actors use nominee owners and separate phones, so these tools say "
+            "where to look first, not who is guilty."),
+    },
     "case_a": {
         "title": "Case A is Marhanets, driven by one contract",
         "subtitle": "Code 02142359 is the education department of Marhanets City Council (Dnipropetrovsk region), not Mykolaiv",
@@ -336,65 +403,55 @@ def build() -> None:
              "One rule for the whole talk: every flag here is a reason to look closer, never proof that anyone did "
              "anything wrong.", heading="Title: Who steers public money, and how")
 
-    # 2 -------------------------------------------------------------- two lenses
+    # 2 -------------------------------------------------------------- two lenses, and why not raw concentration
     s = new()
-    title(s, "Two studies, one tender, opposite sides")
+    title(s, "Two studies, one market, opposite sides")
     for i, (who, q, rows, col) in enumerate([
         ("Peter  ·  Study A: the buyer",
          "Does a buyer send far more money to one supplier than its regional peers do?",
-         [("Data", "27.75M awards, 208,287 buyer-years, 2018 to 2025"),
+         [("Data", "all awards: 27.75M, 208,287 buyer-years, 2018 to 2025"),
           ("Expectation", "neighbouring buyers in the same sector, volume-adjusted"),
           ("Favoured vendor", "5x or more the peer market share (FDR q < 0.05)")], TEAL),
         ("Mark  ·  C2 to C21: the bidders",
          "Who bids against whom, and are they really rivals?",
-         [("Data", "every competitive lot 2019 to 2026, the company register, bid contacts"),
+         [("Data", "competitive lots with bids 2019 to 2026, EDR, bid contacts"),
           ("Expectation", "the supplier's own record at other buyers and officers"),
           ("Checked against", "AMCU bid-rigging decisions and DASU audit findings")], SEA)]):
         x = 0.7 + i * 6.12
-        box(s, x, 1.55, 5.81, 4.55, CARD, MSO_SHAPE.ROUNDED_RECTANGLE)
-        text(s, x + 0.35, 1.8, 5.1, 0.45, who, size=20, color=col, font=HEAD, bold=True)
-        text(s, x + 0.35, 2.35, 5.1, 0.9, q, size=17, color=INK, italic=True)
+        box(s, x, 1.45, 5.81, 3.55, CARD, MSO_SHAPE.ROUNDED_RECTANGLE)
+        text(s, x + 0.35, 1.62, 5.1, 0.45, who, size=19, color=col, font=HEAD, bold=True)
+        text(s, x + 0.35, 2.08, 5.1, 0.7, q, size=15, color=INK, italic=True)
         for j, (lead, rest) in enumerate(rows):
-            text(s, x + 0.35, 3.45 + j * 0.85, 5.1, 0.8, [[(lead, {"bold": True, "color": INK, "size": 13})], [(rest, {})]],
-                 size=15, space_after=2)
-    text(s, 0.7, 6.22, 11.9, 0.35, "Different data, different definitions. Where they agree, the result is stronger than either alone.",
-         size=15, color=TEAL, italic=True)
-    footer(s, n)
-    notes(s, "Here are the two studies side by side. "
-             "Peter asks whether a buyer sends far more money to one supplier than its regional peers do. He compares "
-             "each buyer with neighbouring buyers in the same sector, adjusts for how much it buys, and calls a vendor "
-             "favoured when it takes at least five times its peer market share. "
-             "I ask who bids against whom. I start from every competitive lot, link the bidders through the company "
-             "register and the phone numbers and emails they give in their bids, and check what I find against AMCU's "
-             "bid-rigging decisions and DASU's audit findings. "
-             "The two were built independently, on different definitions. So where they agree, the result is "
-             "stronger than either one alone, and where they disagree, that tells us what to check next.")
-
-    # 3 -------------------------------------------------------------- concentration is not proof
-    s = new()
-    title(s, "Concentration on its own is not a red flag")
-    for i, (big, lab, sub) in enumerate([
-        ("2,067", "median buyer HHI, all channels, by real value", "Peter, Study A  ·  reported"),
-        ("39.5%", "of buyer-years are above the 2,500 antitrust line", "Peter, Study A  ·  reported"),
-        ("35%", "median share of the buyer's largest supplier", "Peter, Study A  ·  reported")]):
-        stat_card(s, 0.7 + i * 4.08, 1.5, 3.77, 2.15, big, lab, sub)
-    text(s, 0.7, 3.95, 11.9, 0.45, "Why not just flag the concentrated buyers?", size=20, color=INK, font=HEAD, bold=True)
-    dot_rows(s, 0.7, 4.55, 11.9, [
-        ("Natural monopolies.", "A hospital buys gas from the only pipeline; 100% to one supplier is infrastructure."),
-        ("Small buyers.", "A village school buying four times a year looks concentrated by chance."),
-        ("Both studies agree.", "In my data 279 of the 290 buyers with a favoured supplier are not concentrated at all. "
-                                "The test against an expectation finds favouritism; the raw share mostly finds small markets.")],
-        gap=0.6, size=15)
-    footer(s, n, "Sources: Peter, Study A section 1 (reported); Mark, C16 section A (reproduced)")
-    notes(s, "Peter starts by describing the whole market. The median buyer has an HHI, a standard measure of "
-             "concentration, of 2,067. 39.5 percent of buyer-years are above 2,500, the line US antitrust agencies use "
-             "for a highly concentrated market. The median buyer gives 35 percent of its money to its largest supplier. "
-             "That sounds alarming, but concentration on its own is not a red flag. A hospital buys gas from the only "
-             "pipeline. A village school buying four times a year will look concentrated by chance. "
-             "My data says the same thing from the other side: of the 290 buyers where I find a favoured supplier, "
-             "279 are not concentrated at all. "
-             "So neither of us flags a buyer for being concentrated. We flag it for being concentrated beyond what we "
-             "would expect, and that is what the rest of the talk is about.")
+            text(s, x + 0.35, 2.85 + j * 0.7, 5.1, 0.68, [[(lead, {"bold": True, "color": INK, "size": 12})], [(rest, {})]],
+                 size=13.5, space_after=1)
+    box(s, 0.7, 5.15, 11.93, 1.35, CARD, MSO_SHAPE.ROUNDED_RECTANGLE)
+    for i, (big, lab) in enumerate([("2,067", "median buyer HHI (Peter)"),
+                                    ("39.5%", "of buyer-years above the 2,500 antitrust line (Peter)"),
+                                    ("35%", "median share of the largest supplier (Peter)")]):
+        x = 1.0 + i * 2.45
+        text(s, x, 5.25, 2.2, 0.5, big, size=26, color=TEAL, font=HEAD, bold=True)
+        text(s, x, 5.8, 2.2, 0.6, lab, size=11.5, color=BODY)
+    text(s, 8.4, 5.3, 4.0, 1.1, [[("Concentration alone is not a red flag. ", {"bold": True, "color": INK}),
+                                  ("279 of the 290 buyers where Mark finds a favoured supplier are not concentrated. "
+                                   "Both studies test against an expectation.", {})]], size=12.5)
+    footer(s, n, "Same Prozorro data, different slices: Peter all awards, Mark competitive lots with bids.  "
+                 "Peter, Study A sections 1 to 3 (reported); Mark, C16 A (reproduced)")
+    notes(s, "Here are the two studies side by side. Both use the same Prozorro data, but different slices of it. "
+             "Peter asks whether a buyer sends far more money to one supplier than its regional peers do. He uses every "
+             "award, including direct awards, compares each buyer with neighbouring buyers in the same sector, adjusts "
+             "for how much it buys, and calls a vendor favoured when it takes at least five times its peer market share. "
+             "I ask who bids against whom. I use the competitive lots that had bids, link the bidders through the "
+             "company register and the phone numbers and emails they give in their bids, and check what I find against "
+             "AMCU's bid-rigging decisions and DASU's audit findings. "
+             "Along the bottom are Peter's numbers for the whole market. The median buyer has an HHI, a standard "
+             "measure of concentration, of 2,067. 39.5 percent of buyer-years are above 2,500, the line US antitrust "
+             "agencies use for a highly concentrated market. The median buyer gives 35 percent of its money to its "
+             "largest supplier. "
+             "But concentration on its own is not a red flag. A hospital buys gas from the only pipeline; a village "
+             "school buying four times a year looks concentrated by chance. My data says the same from the other side: "
+             "of the 290 buyers where I find a favoured supplier, 279 are not concentrated at all. So neither of us "
+             "flags a buyer for being concentrated. We flag it for being concentrated beyond what we would expect. "
+             "The two studies were built independently, so where they agree, the result is stronger than either alone.")
 
     # 4 -------------------------------------------------------------- channel table
     s = new()
@@ -447,17 +504,6 @@ def build() -> None:
     footer(s, n, "Sources: Mark, C16 B and C21 (reproduced); Peter, Study A section 4 (reported). DASU audits tenders it already suspects, so the gaps matter, not the levels.")
     notes(s, CASES["dasu_notes"])
 
-    # 6 -------------------------------------------------------------- direct awards
-    s = new()
-    title(s, "Direct awards: Peter's strongest, two cautions")
-    stat_card(s, 0.7, 1.5, 4.2, 2.6, "1.48x", "Favoured vendors' share of contracts over 200k UAH awarded without a tender: 38.73% vs 26.16%",
-              "Peter, Study A (A5)  ·  reported")
-    text(s, 5.3, 1.5, 7.3, 0.45, "Before reading it as a back door", size=20, color=INK, font=HEAD, bold=True)
-    dot_rows(s, 5.3, 2.1, 7.3, CASES["a5_rows"], gap=CASES.get("a5_gap", 0.95), size=14)
-    text(s, 0.7, 5.75, 11.9, 0.7, CASES["a5_takeaway"], size=15, color=TEAL, italic=True)
-    footer(s, n, CASES["a5_source"])
-    notes(s, CASES["a5_notes"])
-
     # 7 -------------------------------------------------------------- staged competition
     s = new()
     title(s, "Staged competition: rivals with a shared owner")
@@ -475,6 +521,25 @@ def build() -> None:
     text(s, 8.3, 4.05, 4.1, 2.0, CASES["a3_note"], size=13, color=BODY, italic=True)
     footer(s, n, "Sources: Mark, C2, C5, C17 (reproduced); Peter, Study A section 4 (reported)")
     notes(s, CASES["a3_notes"])
+
+    # 6, 7 ---------------------------------------------------------- what Mark modelled, and how well it worked
+    for key in ("models_pred", "models_unsup"):
+        m = CASES[key]
+        s = new()
+        title(s, m["title"])
+        text(s, 0.7, 1.22, 11.9, 0.3, m["subtitle"], size=13, color=MUTED, italic=True)
+        for i, (big, name, why, result, tone) in enumerate(m["rows"]):
+            yy = 1.68 + i * 0.97
+            box(s, 0.7, yy, 11.93, 0.9, CARD if i % 2 == 0 else WHITE, MSO_SHAPE.ROUNDED_RECTANGLE)
+            col = {"good": TEAL, "weak": GOLD, "fail": TERRA}[tone]
+            text(s, 0.95, yy, 1.55, 0.9, big, size=26 if len(big) <= 6 else 19, color=col, font=HEAD, bold=True,
+                 anchor=MSO_ANCHOR.MIDDLE)
+            text(s, 2.6, yy + 0.1, 3.55, 0.75, [[(name, {"bold": True, "color": INK})],
+                                                [(why, {"size": 11.5, "color": MUTED, "italic": True})]],
+                 size=13.5, space_after=1)
+            text(s, 6.3, yy + 0.08, 6.15, 0.8, result, size=12, color=BODY, anchor=MSO_ANCHOR.MIDDLE)
+        footer(s, n, m["source"])
+        notes(s, m["notes"])
 
     # 8 -------------------------------------------------------------- where
     s = new()
@@ -578,7 +643,7 @@ def write_script() -> None:
              f"About {words:,} words, roughly {round(words / 140)} minutes at a steady pace, before questions. "
              "Each section is one slide; read it as written. The same text is in the slide notes.", "",
              "Peter's figures are as he reported them. Where we checked them in the warehouse, the slide says so. "
-             "The rebuild of Peter's favoured list (slides 4, 6 and 7) is a first pass made on 17 November and has "
+             "The rebuild of Peter's favoured list (slides 3 and 5) is a first pass made on 17 November and has "
              "not been double-checked.", "", "---", ""]
     for i, head, t in SCRIPT:
         lines += [f"## Slide {i}. {head}", "", t, ""]
