@@ -1,0 +1,50 @@
+{
+  "name": "integrity-web",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "sync-contracts": "node scripts/sync-contracts.mjs",
+    "predev": "node scripts/sync-contracts.mjs",
+    "dev": "next dev --port 3000",
+    "prebuild": "node scripts/sync-contracts.mjs",
+    "build": "next build",
+    "start": "next start --port 3000",
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test:e2e": "playwright test",
+    "gen:api": "openapi-typescript http://127.0.0.1:8000/openapi.json -o src/lib/api-types.ts"
+  },
+  "dependencies": {
+    "@deck.gl/core": "9.4.1",
+    "@deck.gl/layers": "9.4.1",
+    "@deck.gl/mapbox": "9.4.1",
+    "@tanstack/react-query": "5.108.0",
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
+    "cytoscape": "3.35.0",
+    "cytoscape-fcose": "2.2.0",
+    "echarts": "6.1.0",
+    "gsap": "3.15.1",
+    "lucide-react": "1.74.0",
+    "maplibre-gl": "6.19.0",
+    "motion": "14.14.0",
+    "next": "16.4.6",
+    "radix-ui": "1.8.1",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "tailwind-merge": "3.7.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/cytoscape": "3.21.9",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.4.6",
+    "openapi-typescript": "7.13.0",
+    "tailwindcss": "4.3.3",
+    "typescript": "^5"
+  }
+}

@@ -12,6 +12,7 @@
 !/tests/
 !/tools/
 !/.streamlit/
+!/platform/
 
 # --- Secrets: never commit ---
 .env

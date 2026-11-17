@@ -1,0 +1,21 @@
+# dependencies and build output
+node_modules/
+.next/
+out/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+# runtime state: databases, caches, trained models, job outputs, generated secrets
+apps/api/var/
+apps/web/test-results/
+apps/web/playwright-report/
+apps/web/.playwright/
+# secrets
+.env
+.env.*
+!.env.example
+*.p8
+*.pem
+*.key

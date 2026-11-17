@@ -1,0 +1,225 @@
+@import "tailwindcss";
+
+/* Theme switch: <html data-theme="light|dark">, set before paint by the inline script in layout.tsx. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* ------------------------------------------------------------------ tokens
+   Surfaces and ink are the dataviz reference instance (validated light and dark);
+   series, status and diverging colours are that palette's steps for each mode.
+   Ukrainian blue and yellow appear only as decoration (--ua-*), never as data. */
+:root {
+  color-scheme: light;
+  --page: #f4f3ee;
+  --surface: #fcfcfb;
+  --surface-2: #f0efe9;
+  --surface-3: #e8e6df;
+  --line: #e1e0d9;
+  --line-strong: #c9c7bd;
+  --ink: #0b0b0b;
+  --ink-2: #52514e;
+  --muted: #6e6d67;
+  --axis: #898781;
+  --grid: #e1e0d9;
+
+  --s1: #2a78d6;
+  --s2: #eb6834;
+  --s3: #1baf7a;
+  --s4: #eda100;
+  --s5: #e87ba4;
+  --s7: #6250d6;
+
+  --good: #0ca30c;
+  --warn: #fab219;
+  --serious: #ec835a;
+  --crit: #d03b3b;
+  --good-ink: #006300;
+  --warn-ink: #7a5000;
+  --crit-ink: #a62626;
+  --none-ink: #6e6d67;
+
+  --div-lo: #2a78d6;
+  --div-mid: #f0efec;
+  --div-hi: #e34948;
+  --seq-1: #cde2fb;
+  --seq-4: #3987e5;
+  --seq-7: #0d366b;
+
+  --accent: #1f5fae;
+  --accent-ink: #ffffff;
+  --focus: #2a78d6;
+  --ua-blue: #0057b7;
+  --ua-yellow: #ffd500;
+
+  --shadow-1: 0 1px 0 rgba(11, 11, 11, 0.04), 0 1px 2px rgba(11, 11, 11, 0.06);
+  --shadow-2: 0 12px 32px -12px rgba(11, 11, 11, 0.18), 0 2px 6px rgba(11, 11, 11, 0.06);
+  --ring: rgba(11, 11, 11, 0.1);
+  --map-style: "positron";
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0d0d0d;
+  --surface: #1a1a19;
+  --surface-2: #21211f;
+  --surface-3: #2a2a27;
+  --line: #2c2c2a;
+  --line-strong: #383835;
+  --ink: #f0efec;
+  --ink-2: #c3c2b7;
+  --muted: #8f8e85;
+  --axis: #898781;
+  --grid: #2c2c2a;
+
+  --s1: #3987e5;
+  --s2: #d95926;
+  --s3: #199e70;
+  --s4: #c98500;
+  --s5: #d55181;
+  --s7: #9085e9;
+
+  --good-ink: #2fc22f;
+  --warn-ink: #fab219;
+  --crit-ink: #f08a8a;
+  --none-ink: #8f8e85;
+
+  --div-lo: #3987e5;
+  --div-mid: #383835;
+  --div-hi: #e66767;
+
+  --accent: #4d93e8;
+  --accent-ink: #0b0b0b;
+  --focus: #6da7ec;
+
+  --shadow-1: 0 1px 0 rgba(255, 255, 255, 0.03);
+  --shadow-2: 0 18px 40px -16px rgba(0, 0, 0, 0.6);
+  --ring: rgba(255, 255, 255, 0.1);
+  --map-style: "dark-matter";
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-muted: var(--muted);
+  --color-s1: var(--s1);
+  --color-s2: var(--s2);
+  --color-s3: var(--s3);
+  --color-good: var(--good);
+  --color-warn: var(--warn);
+  --color-serious: var(--serious);
+  --color-crit: var(--crit);
+  --color-good-ink: var(--good-ink);
+  --color-warn-ink: var(--warn-ink);
+  --color-crit-ink: var(--crit-ink);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-focus: var(--focus);
+  --color-ua-blue: var(--ua-blue);
+  --color-ua-yellow: var(--ua-yellow);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-serif4), ui-serif, Georgia, serif;
+  --font-mono: var(--font-jbm), ui-monospace, monospace;
+  --shadow-1: var(--shadow-1);
+  --shadow-2: var(--shadow-2);
+}
+
+/* ------------------------------------------------------------------ base */
+html {
+  background: var(--page);
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-feature-settings: "cv11", "ss01";
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+.num,
+.tabular {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+::selection {
+  background: color-mix(in oklab, var(--s1) 30%, transparent);
+}
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+a {
+  text-underline-offset: 3px;
+}
+
+/* the console's "why" callout: one sentence of method under a figure */
+.why {
+  border-left: 2px solid var(--s1);
+  background: color-mix(in oklab, var(--s1) 6%, transparent);
+  color: var(--ink-2);
+}
+
+/* subtle paper grain on large surfaces (decorative; disabled for forced colours) */
+.grain {
+  background-image: radial-gradient(color-mix(in oklab, var(--ink) 5%, transparent) 0.6px, transparent 0.6px);
+  background-size: 3px 3px;
+}
+
+.hairline {
+  box-shadow: inset 0 0 0 1px var(--ring);
+}
+
+/* skeleton shimmer */
+@keyframes shimmer {
+  0% { background-position: -400px 0; }
+  100% { background-position: 400px 0; }
+}
+.skeleton {
+  background: linear-gradient(90deg, var(--surface-2) 0%, var(--surface-3) 50%, var(--surface-2) 100%);
+  background-size: 800px 100%;
+  animation: shimmer 1.6s linear infinite;
+}
+
+@keyframes pulse-dot {
+  0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--good) 60%, transparent); }
+  70% { box-shadow: 0 0 0 10px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+.live-dot {
+  animation: pulse-dot 1.8s infinite;
+}
+
+/* scrollbars that stay quiet */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .grain { background-image: none; }
+}
+
+/* maplibre attribution in the app's type */
+.maplibregl-ctrl-attrib {
+  font: 11px/1.4 var(--font-sans);
+}
+
+@media print {
+  aside, header, .no-print { display: none !important; }
+  body { background: #fff; color: #000; }
+}

@@ -1,0 +1,69 @@
+{
+  "_comment": "Single source of the Tender X-ray copy, read by the API (evidence exports) and the web app. Wording is the console's (analysis/dashboard/app.py, tab 10). Placeholders: {n} {of} {amount} {date} {status} {codes} {officers}.",
+  "states": {
+    "raised": {"uk": "сигнал", "en": "raised"},
+    "watch": {"uk": "до уваги", "en": "watch"},
+    "clear": {"uk": "чисто", "en": "clear"},
+    "none": {"uk": "немає даних", "en": "no record"}
+  },
+  "checks": {
+    "cheapest_lost": {
+      "title": {"uk": "Найдешевша програла", "en": "Cheapest bid lost"},
+      "detail": {"uk": "{n} з {of} лотів; +{amount} ₴", "en": "{n} of {of} lots; +{amount} ₴"},
+      "detail_none": {"uk": "немає лотів з цінами всіх учасників", "en": "no lot with every bid priced"},
+      "evidence": {"uk": "ДАСУ: незаконне відхилення 7,1% проти 3,6%; 99% таких знахідок мали цю ознаку",
+                   "en": "DASU: unlawful rejection 7.1% vs 3.6%; 99% of such findings had this sign"}
+    },
+    "linked_bidders": {
+      "title": {"uk": "Пов'язані учасники", "en": "Linked bidders"},
+      "detail": {"uk": "{n} пар(и): спільний власник, телефон або e-mail", "en": "{n} pair(s): shared owner, phone or email"},
+      "detail_clear": {"uk": "спільних власників і контактів немає", "en": "no shared owner or contact"},
+      "evidence": {"uk": "спільний телефон: обидві покарані АМКУ 20,4% проти 1,1%", "en": "shared phone: both sanctioned by AMCU 20.4% vs 1.1%"}
+    },
+    "amcu_history": {
+      "title": {"uk": "Історія АМКУ", "en": "AMCU history"},
+      "detail": {"uk": "{n} учасник(и) з рішеннями АМКУ", "en": "{n} bidder(s) with AMCU decisions"},
+      "detail_clear": {"uk": "рішень АМКУ щодо учасників немає", "en": "no AMCU decision against any bidder"},
+      "evidence": {"uk": "після рішення перемоги падають на 94%; 29% продовжують подаватися", "en": "after a decision wins fall 94%; 29% keep bidding"}
+    },
+    "successor": {
+      "title": {"uk": "Фірма-наступник", "en": "Successor firm"},
+      "detail": {"uk": "{n} учасник(и) пов'язані з покараною фірмою", "en": "{n} bidder(s) linked to a sanctioned firm"},
+      "detail_clear": {"uk": "наступників покараних фірм немає", "en": "no successor of a sanctioned firm"},
+      "evidence": {"uk": "покарані фірми відкривають нову 19,3% проти 8,2% (2,4x)", "en": "sanctioned firms reopen under a new code 19.3% vs 8.2% (2.4x)"}
+    },
+    "buyer_favoured": {
+      "title": {"uk": "Фаворит замовника", "en": "Buyer's favoured supplier"},
+      "detail": {"uk": "{n} учасник(и) виграють у цього замовника понад очікування", "en": "{n} bidder(s) win here beyond expectation"},
+      "detail_clear": {"uk": "немає", "en": "none"},
+      "evidence": {"uk": "ДАСУ: пропозицію слід було відхилити 54,6% проти 37,7%", "en": "DASU: bid should have been rejected 54.6% vs 37.7%"}
+    },
+    "officer_favoured": {
+      "title": {"uk": "Фаворит уповноваженої особи", "en": "Officer's favoured supplier"},
+      "detail": {"uk": "{n} учасник(и) · {officers}", "en": "{n} bidder(s) · {officers}"},
+      "detail_clear": {"uk": "немає · {officers}", "en": "none · {officers}"},
+      "no_officer": {"uk": "особу не вказано", "en": "no officer listed"},
+      "evidence": {"uk": "ДАСУ: 54,5% проти 41,7%", "en": "DASU: 54.5% vs 41.7%"}
+    },
+    "review_priority": {
+      "title": {"uk": "Пріоритет перевірки", "en": "Review priority"},
+      "detail": {"uk": "найвищий: {n} з 4 зв'язків", "en": "highest: {n} of 4 ties"},
+      "evidence": {"uk": "2+ зв'язки: згодом покарані 13,2% проти 3,4% (3,9x)", "en": "2+ ties: later sanctioned 13.2% vs 3.4% (3.9x)"}
+    },
+    "dasu_monitoring": {
+      "title": {"uk": "Моніторинг ДАСУ", "en": "DASU monitoring"},
+      "detail": {"uk": "{date} · {status}{codes}", "en": "{date} · {status}{codes}"},
+      "detail_none": {"uk": "не перевірявся", "en": "not audited"},
+      "evidence": {"uk": "встановлено ДАСУ, не вирок", "en": "found by DASU, not a conviction"},
+      "evidence_none": {"uk": "неперевірене не означає чисте", "en": "unaudited is not the same as clean"}
+    }
+  },
+  "summary": {
+    "uk": "Сигналів: {n} з {of}. Це перелік причин придивитися, а не ймовірність корупції.",
+    "en": "Checks raised: {n} of {of}. A list of reasons to look closer, not a probability of corruption."
+  },
+  "single_bid": {
+    "uk": "{n} лот(и) з однією пропозицією: обмежена участь, а не доказ.",
+    "en": "{n} lot(s) had a single bid: restricted participation, not proof."
+  }
+}
