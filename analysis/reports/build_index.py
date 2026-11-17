@@ -58,6 +58,9 @@ SECTIONS = [
         ("Buyer_Steering_Joint_Nov2026.pptx", "Presentation, 17 November (with Peter)",
          "Eleven slides joining Peter's Study A (buyer steering) with the bidder-side work: his three channel tests, "
          "what DASU's findings add, and his two case studies with the figures corrected in the warehouse."),
+        ("Buyer_Steering_Appendix_Nov2026.pptx", "Appendix slides for questions, 17 November",
+         "The six detailed model slides cut from the talk: text findings, entities and the LLM test, the winner model, "
+         "the two failed models, clustering, and the tests and rules tables."),
         ("Buyer_Steering_Script_Nov2026.docx", "Speaking script for the 17 November deck",
          "Word for word, slide by slide; the same text is in the slide notes."),
         ("Professor_Questions_Status_Mark_Crisci_v4.docx", "The professor's questions",
