@@ -105,98 +105,119 @@ CASES = {
         "interval, which treats every lot as independent, is too narrow. "
         "The point to take away: when staged competition happens it is strongly tied to enforcement. It is worth "
         "checking on every tender, and it is cheap to check."),
-    "models_pred": {
-        "title": "What we predicted, and how well it worked",
-        "subtitle": "Each model is scored on data it never saw.  ROC AUC: 0.5 is chance, 1 is perfect.",
-        "rows": [
-            ("0.987", "DASU violation codes from audit text", "Why: 10,736 audits had no usable code",
-             "Precision 82%, recall 86%, on 2,038 later audits. The strongest model in the project; it codes "
-             "the audit backlog in the dashboard.", "good"),
-            ("0.841", "Who wins a competitive lot", "Why: does a familiar firm beat a cheaper one?",
-             "Price alone gets 0.795. The cheapest newcomer loses about 1 time in 3, the cheapest familiar firm "
-             "5 to 7%. Inside an AMCU sanction window the odds of winning fall to 0.76.", "good"),
-            ("0.752", "Which firms AMCU sanctions next", "Why: rank co-bidding firms for review",
-             "Top 10% of firms: 48.5% later sanctioned vs 17.6% (2.8x). Seven learners score 0.66 to 0.76 and "
-             "firm size alone 0.758: the limit is the label, not the algorithm.", "good"),
-            ("0.590", "Company review flag", "Why: how unusual is a company?",
-             "First version failed (0.558, below firm size at 0.634). Kept as a simple flag on any shared "
-             "owner, phone or email: 34% recall, 2.0x the base rate.", "weak"),
-            ("0.467", "Surprise-award detector", "Why: do upset wins carry DASU findings?",
-             "Failed, no better than chance. The plain rule 'the cheapest bid lost' catches 99% of DASU's "
-             "unlawful rejections (2.0x) and runs in the Tender X-ray.", "fail"),
-        ],
-        "source": "Sources: Mark, C6, C12, C16 C, C19 A and D, C21; Methods and Model Performance sections 4 to 6 (reproduced)",
-        "notes": (
-            "These are the models I built, why, and how well each worked. Every one is scored on data it never saw: "
-            "later audits, wartime bids, or firms held out from training. ROC AUC is the chance that a real case "
-            "scores above a non-case: 0.5 is a coin flip, 1 is perfect. "
-            "First, DASU's audit conclusions. The 10,736 audits had no usable violation code, so I trained a text "
-            "model, one logistic regression per code, on audits before October 2023 and tested it on 2,038 later ones. "
-            "AUC 0.987, precision 82 percent, recall 86 percent. It is the strongest model in the project, and it now "
-            "codes the backlog in the dashboard. "
-            "Second, who wins a competitive lot. I wanted to know whether a familiar firm beats a cheaper one. Trained "
-            "before the invasion and tested on 817,000 wartime bids, it reaches 0.841, but price alone gets 0.795. "
-            "The cheapest newcomer still loses about one time in three; the cheapest familiar firm only 5 to 7 percent. "
-            "The same model shows that AMCU sanctions work: inside the sanction window a firm's odds of winning fall "
-            "to 0.76. "
-            "Third, which firms AMCU will sanction next, from 27 features of how pairs of firms bid together. On held-"
-            "out firms it scores 0.752. The top 10 percent of firms it ranks were later sanctioned 48.5 percent of the "
-            "time, against 17.6 percent overall, 2.8 times. I tried seven learners, including random forests, boosting "
-            "and neural networks: all land between 0.66 and 0.76, and firm size alone gets 0.758. So the limit is the "
-            "label, not the algorithm. I also found and fixed a leak in the saved scores along the way. "
-            "Fourth, a review flag for how unusual a company is. The first version failed: 0.558, worse than firm size "
-            "alone. I said so and replaced it with a simple flag, any shared owner, phone or email, which finds a third "
-            "of later-sanctioned firms at twice the base rate. "
-            "Fifth, a negative result. I tried to turn the winner model into a detector of suspicious awards. It "
-            "scored 0.467, no better than chance. What did work is a plain rule: the cheapest bid lost. It catches "
-            "99 percent of DASU's unlawful-rejection findings, and it is one of the checks in the Tender X-ray."),
-    },
-    "models_unsup": {
-        "title": "Clustering, tests and rules: what held up",
-        "subtitle": "Where there is no label to predict: grouping, comparing with an expectation, and calibrated rules.",
-        "rows": [
-            ("k = 10", "Grouping DASU audit texts", "Why: find violations the codes miss",
-             "k-means and NMF compared on split-half agreement: k-means with 10 groups is best (0.794). The "
-             "14-group fit found 2 groups, 10.7% of audits, that no official code covers.", "good"),
-            ("172 of 179", "Clusters in the shared-owner network", "Why: are there bid-rigging rings?",
-             "Pairs, not rings: 172 of 179 connected groups are a single pair of firms, and the largest has "
-             "4. So every screen works on pairs.", "good"),
-            ("38", "Pairs that always file within 10 minutes", "Why: one hand behind both bids?",
-             "38 pairs on 10+ shared lots, against about 0 expected. But none has both firms sanctioned "
-             "(shared owners: 8.4x), so timing was dropped as a feature.", "weak"),
-            ("1.4x", "Favoured suppliers (Poisson, 1% FDR)", "Why: a win rate far above the firm's own record",
-             "DASU finds 'should have been rejected' on 54.6% of their audited wins, 1.4x the base rate. 43% of "
-             "officer-level favourites are invisible at buyer level. No link to AMCU.", "good"),
-            ("10.3x", "Calibrated review tiers", "Why: 'any dot bigger than this, look into it'",
-             "10+ shared lots and a shared owner, phone or email: 12.4% ruled against by AMCU (10.3x). Size of "
-             "the dot alone: 1.7x at most. The tie matters, not the size.", "good"),
-        ],
-        "source": "Sources: Mark, C5, C6, C7, C14, C16 B, C18 A, C19 C (reproduced)",
-        "notes": (
-            "Not everything here has a label to predict, so the second half of the work uses other tools: clustering, "
-            "tests against an expectation, and rules calibrated on outcomes. "
-            "First, clustering DASU's audit texts with no labels at all, to find kinds of violation the official "
-            "codes miss. I compared k-means and NMF across 4 to 24 groups and judged them by split-half agreement: "
-            "fit on two separate halves of the data and check they agree. The best was k-means with 10 groups, at "
-            "0.794. The structure is soft, so no one number of groups is the right one, but the 14-group fit found two "
-            "groups, 10.7 percent of audits, that no official code covers. "
-            "Second, clustering the network of firms that share an owner, to answer the professor's question about "
-            "bid-rigging rings. Of 179 connected groups, 172 are a single pair of firms, and the largest has four. "
-            "The answer is pairs, not rings, so every screen works on pairs. "
-            "Third, bid timing. 38 pairs of firms filed within ten minutes of each other on every one of ten or more "
-            "shared lots, where chance predicts about none. But none of the 38 has both firms sanctioned, against 8.4 "
-            "times for shared owners, and timing added nothing to the model, so I dropped it. "
-            "Fourth, favouritism. A Poisson test asks whether a supplier wins far more at one buyer, or with one "
-            "officer, than its own record elsewhere predicts, with a 1 percent false-discovery control. DASU finds "
-            "'should have been rejected' on 54.6 percent of their audited wins, 1.4 times the base rate. 43 percent of "
-            "the favourites at officer level cannot be seen at buyer level. There is no link to AMCU, which fits: "
-            "favouritism is the buyer's behaviour, and AMCU judges firms. "
-            "Fifth, the review tiers. The question was 'any dot bigger than this, look into it'. The size of the dot "
-            "alone gets at most 1.7 times. A tie is what matters: ten or more shared lots plus a shared owner, phone or "
-            "email, and 12.4 percent were ruled against by AMCU, 10.3 times the base rate. "
-            "Recall is low by design. Careful actors use nominee owners and separate phones, so these tools say "
-            "where to look first, not who is guilty."),
-    },
+    "m_dasu": (
+        "Now the models I built, starting with the strongest. Along the top is how to read the scores: precision is "
+        "how often a flag is right, recall or true positive rate is how much of the real thing we find, the false "
+        "positive rate is how often we flag something innocent, and F1 balances precision and recall. "
+        "DASU writes a conclusion for every audit, but 10,736 of them had no usable violation code, so nobody could "
+        "count what auditors actually find. I trained one logistic regression per violation code on the words of the "
+        "conclusion, on audits before October 2023, and tested it once on 2,038 later audits. "
+        "ROC AUC is 0.987. Precision is 82 percent and recall 86 percent, F1 0.838, and the false positive rate is "
+        "1.6 percent. On the right are the actual counts: 2,461 codes correctly assigned, 538 wrongly assigned, and "
+        "414 missed, out of almost 37,000 decisions. "
+        "In plain terms: 93 percent of audits get at least one code right, and 65 percent get the exact set. Rare codes "
+        "are harder, which is why the per-code average F1 is lower, 0.690. "
+        "This model now codes the backlog in the dashboard: 9,726 of the 10,736 audits get a code."),
+    "m_winner": (
+        "The second model asks who wins a competitive lot. The question was whether Prozorro works as a price "
+        "auction, or whether familiar firms win regardless, and whether an AMCU sanction changes that. "
+        "It is a logistic regression on every bid: how the price compares with the rivals, the firm's track record, "
+        "its size, and how many rivals there are. I trained it on pre-war bids and tested it on 817,000 wartime bids. "
+        "It reaches an AUC of 0.841, with precision and recall both about 73 percent, F1 0.731, and a false positive "
+        "rate of 14 percent. "
+        "The chart shows what drives that. Price alone gets 0.795; track record alone only 0.565. So price decides "
+        "most awards. But familiarity still counts: the cheapest newcomer loses about one time in three, while the "
+        "cheapest familiar firm loses only 5 to 7 percent of the time. "
+        "Sanctions do work. Inside a sanction window a firm's cheapest bid wins 47 percent of the time, against 75 "
+        "percent for a never-sanctioned firm. But only 753 bids fall in a window, so adding sanction status does not "
+        "improve the prediction at all. A variable can matter for policy without mattering for prediction."),
+    "m_amcu": (
+        "The third model asks which firms AMCU will rule against next, so that its few investigators can start with "
+        "the most likely ones. "
+        "It is a logistic regression on 27 features of how pairs of firms bid together from 2019 to 2022, with the "
+        "outcome an AMCU decision from 2023 on. I split by firm, so no firm is in both training and test, and used the "
+        "test set of 3,956 firms once. "
+        "AUC is 0.752. If AMCU took the top 10 percent of firms the model ranks, 396 firms, 192 would be firms it later "
+        "sanctioned: precision 48.5 percent against a base rate of 17.6, which is 2.8 times better than random. It "
+        "would miss 503, so recall is 28 percent, and it would wrongly flag 204, a false positive rate of 6 percent. "
+        "F1 is 0.352. "
+        "The chart on the left is the honest part. I tried seven learners on the same split: random forests, boosting, "
+        "neural networks. All land between 0.66 and 0.76, and firm size alone gets 0.758. AMCU mostly investigates "
+        "big, active firms, so the label limits any model, not the algorithm. "
+        "I also found and fixed a leak while scoring: the saved file had counted firms that straddle the splits as "
+        "test, which made it look like 0.792. The numbers here use the true test set."),
+    "m_failed": [
+        {"head": "Company review score",
+         "why": "Why: rank every firm by how unusual it is.",
+         "fail": "First version: ROC AUC 0.558, worse than firm size alone (0.634). Dropped.",
+         "rule": "Replaced by: flag any shared owner, phone or email",
+         "tiles": [("0.590", "ROC AUC", TEAL), ("7.1%", "precision (base 3.5%)", TEAL),
+                   ("33.9%", "recall = true pos. rate", TEAL), ("16.0%", "false positive rate", TERRA),
+                   ("0.118", "F1", TEAL), ("551 / 7,189", "true / false positives", MUTED)],
+         "after": "46,562 firms tested forward. At the same firm size: 6.5% vs 3.0% later sanctioned. Two ties: 13.2% (3.9x)."},
+        {"head": "Surprise-award detector",
+         "why": "Why: if the model gave the winner a low chance, was the award bent?",
+         "fail": "ROC AUC 0.467 on DASU's award findings: no better than chance, because the two findings point "
+                 "opposite ways.",
+         "rule": "Replaced by: flag a lot where the cheapest bid lost",
+         "tiles": [("99.0%", "recall = true pos. rate", TEAL), ("7.1%", "precision (base 3.6%)", TEAL),
+                   ("47.8%", "false positive rate", TERRA), ("0.133", "F1", TEAL), ("2.0x", "lift", TEAL),
+                   ("0.525", "model AUC inside those lots", MUTED)],
+         "after": "Against DASU's 'unlawful rejection' on 8,328 audited tenders. Nothing ranks further inside the "
+                  "flagged lots, so it is a queue in the Tender X-ray, not a score."},
+    ],
+    "m_failed_notes": (
+        "Two models failed, and I report them because negative results matter. "
+        "On the left, a score for how unusual a company is. The first version scored 0.558 on firms tested forward, "
+        "worse than firm size alone at 0.634. So I dropped it and replaced it with a simple rule: flag any firm with a "
+        "shared owner, phone or email with a rival. Of the 46,562 firms tested, it flags 7,740. 551 were later "
+        "sanctioned, 7.1 percent against a base rate of 3.5, and it finds a third of all later-sanctioned firms. The "
+        "cost is a 16 percent false positive rate. Compared with firms of the same size, flagged firms are sanctioned "
+        "6.5 against 3 percent, and with two ties, 13 percent. "
+        "On the right, I tried to turn the winner model into a detector: if it gave the winner a low chance, was the "
+        "award bent? It scored 0.467, no better than chance, because DASU's two award findings point in opposite "
+        "directions. What works is a plain rule, the cheapest bid lost. It catches 99 percent of DASU's "
+        "unlawful-rejection findings, at twice the base rate, but it flags almost half of all lots, and nothing ranks "
+        "further inside them. So it is a review queue in the Tender X-ray, not a score. "
+        "Both replacements were chosen after the failure, on the same test, so treat them as optimistic until they "
+        "are rechecked on new decisions."),
+    "m_clusters": [
+        ("Shared-owner network: rings or pairs?", "172 of 179",
+         "connected groups are a single pair of firms; 5 have three firms and 2 have four. So these are pairs, not "
+         "rings, and every screen works on pairs."),
+        ("Bid timing: one hand behind both bids?", "38 pairs",
+         "always filed within 10 minutes on 10+ shared lots; chance predicts about 0. Either firm sanctioned: 26.3% vs "
+         "13.4% (p = 0.029). Both: 0%. Adds 0.002 AUC, so dropped."),
+    ],
+    "m_clusters_notes": (
+        "Some questions have no label to predict, so I used clustering. "
+        "On the left, DASU's audit texts. The aim was to find kinds of violation that the official codes miss. I "
+        "compared two methods, k-means and NMF, for 4 to 24 groups, and judged them by split-half agreement: fit on "
+        "two separate halves of the data and check whether the groupings agree, measured by the adjusted Rand index. "
+        "The best was k-means with 10 groups, at 0.794. The 14-group fit we had used scores 0.618: admissible, but "
+        "arbitrary. A 4-group fit scored 0.911 only by putting two thirds of the audits in one group, so stability "
+        "alone rewards a blob. The structure is soft, but the 14-group fit did find two groups, 10.7 percent of "
+        "audits, that no official code covers. "
+        "Top right, the professor asked whether the same ring of companies always bids together. Clustering the "
+        "network of firms that share an owner gives 179 connected groups. 172 are a single pair; none has more than "
+        "four firms. So the structure is pairs, not rings. "
+        "Bottom right, bid timing. 38 pairs filed within ten minutes of each other on every one of ten or more shared "
+        "lots, where chance predicts none. But not one of them has both firms sanctioned, and timing added only 0.002 "
+        "to the model's AUC, so I dropped it."),
+    "m_rules_notes": (
+        "The last set of tools are tests and rules, with no fitted model at all, so every flag can be explained in "
+        "one sentence. "
+        "The top table is the favouritism test: a Poisson test of whether a supplier wins far more at one buyer, or "
+        "with one officer, than its record elsewhere predicts, with a 1 percent false-discovery control. Against "
+        "DASU's finding that the bid should have been rejected, flagged buyer relationships are right 54.6 percent of "
+        "the time against a base rate of 39, 137 true positives and 114 false positives. The lift is modest, 1.4 "
+        "times, because DASU only audits tenders it already suspects. "
+        "The bottom table answers 'any dot bigger than this, look into it'. The label is both firms of a pair later "
+        "ruled against by AMCU, 1.2 percent of pairs. The size of the dot alone, pairs that met on 20 or more lots, "
+        "gets only 1.7 times. A tie is what matters: a shared owner, phone or email gives 8.6 times, and ten or more "
+        "shared lots plus a tie gives 10.3 times, with a false positive rate of 0.06 percent. "
+        "Recall is low by design, under 3 percent for the tie rules, because careful actors use nominee owners and "
+        "separate phones. These rules tell an investigator where to look first, never who is guilty."),
     "case_a": {
         "title": "Case A is Marhanets, driven by one contract",
         "subtitle": "Code 02142359 is the education department of Marhanets City Council (Dnipropetrovsk region), not Mykolaiv",
@@ -369,6 +390,95 @@ def tag(slide, x, y, label, color):
     text(slide, x, y + 0.035, 1.25, 0.25, label, size=10, color=color, bold=True, align=PP_ALIGN.CENTER)
 
 
+def tiles(slide, x, y, items, w=2.1, h=1.0, gap=0.12, per_row=3, big=24, lab=10.5):
+    """Metric tiles: (value, label, colour)."""
+    for k, (v, l, col) in enumerate(items):
+        xx, yy = x + (k % per_row) * (w + gap), y + (k // per_row) * (h + gap)
+        box(slide, xx, yy, w, h, CARD, MSO_SHAPE.ROUNDED_RECTANGLE)
+        text(slide, xx + 0.16, yy + 0.08, w - 0.25, h * 0.5, v, size=big, color=col, font=HEAD, bold=True)
+        text(slide, xx + 0.16, yy + h * 0.56, w - 0.25, h * 0.42, l, size=lab, color=BODY)
+
+
+def confusion(slide, x, y, tp, fn, fp, tn, caption):
+    """A 2 x 2 confusion matrix with counts, flagged columns against actual rows."""
+    text(slide, x, y, 6.6, 0.3, caption, size=12, color=MUTED, italic=True)
+    lw, cw, ch = 1.45, 2.2, 0.74
+    y0 = y + 0.36
+    for c, lab in enumerate(("flagged", "not flagged")):
+        text(slide, x + lw + c * (cw + 0.08), y0, cw, 0.28, lab, size=11.5, color=MUTED, bold=True, align=PP_ALIGN.CENTER)
+    for r, (lab, cells) in enumerate([
+            ("actually positive", [(tp, "true positives", TEAL), (fn, "missed (false negatives)", MUTED)]),
+            ("actually negative", [(fp, "false positives", TERRA), (tn, "true negatives", MUTED)])]):
+        yy = y0 + 0.32 + r * (ch + 0.08)
+        text(slide, x, yy, lw - 0.12, ch, lab, size=11.5, color=MUTED, bold=True, anchor=MSO_ANCHOR.MIDDLE, align=PP_ALIGN.RIGHT)
+        for c, (v, l, col) in enumerate(cells):
+            xx = x + lw + c * (cw + 0.08)
+            box(slide, xx, yy, cw, ch, CARD, MSO_SHAPE.ROUNDED_RECTANGLE)
+            text(slide, xx, yy + 0.05, cw, 0.4, f"{v:,}", size=20, color=col, font=HEAD, bold=True, align=PP_ALIGN.CENTER)
+            text(slide, xx, yy + 0.45, cw, 0.25, l, size=10.5, color=BODY, align=PP_ALIGN.CENTER)
+
+
+def hbar(slide, x, y, w, h, cats, vals, colours, title_text, fmt="0.000"):
+    """Native horizontal bar chart, first category at the top."""
+    cd = CategoryChartData()
+    cd.categories = list(reversed(cats))
+    cd.add_series("v", list(reversed(vals)))
+    ch = slide.shapes.add_chart(XL_CHART_TYPE.BAR_CLUSTERED, Inches(x), Inches(y), Inches(w), Inches(h), cd).chart
+    ch.has_title = True
+    ch.chart_title.text_frame.text = title_text
+    f = ch.chart_title.text_frame.paragraphs[0].runs[0].font
+    f.size, f.bold, f.name = Pt(12.5), True, TEXT
+    f.color.rgb = rgb(INK)
+    ch.has_legend = False
+    pl = ch.plots[0]
+    pl.gap_width = 45
+    pl.has_data_labels = True
+    pl.data_labels.number_format, pl.data_labels.number_format_is_linked = fmt, False
+    pl.data_labels.position = XL_LABEL_POSITION.OUTSIDE_END
+    pl.data_labels.font.size = Pt(11)
+    pl.data_labels.font.color.rgb = rgb(INK)
+    for i, pt in enumerate(pl.series[0].points):
+        pt.format.fill.solid()
+        pt.format.fill.fore_color.rgb = rgb(list(reversed(colours))[i])
+    ch.value_axis.visible = False
+    ch.value_axis.has_major_gridlines = False
+    ch.value_axis.minimum_scale = 0
+    ch.category_axis.tick_labels.font.size = Pt(11)
+    ch.category_axis.tick_labels.font.color.rgb = rgb(BODY)
+    ch.category_axis.format.line.fill.background()
+    return ch
+
+
+def grid(slide, x, y, widths, header, rows, size=12, row_h=0.36, strong=()):
+    """Native table: dark header, light banding, numbers right-aligned."""
+    shp = slide.shapes.add_table(len(rows) + 1, len(header), Inches(x), Inches(y), Inches(sum(widths)),
+                                 Inches(row_h * (len(rows) + 1)))
+    tbl = shp.table
+    for j, wd in enumerate(widths):
+        tbl.columns[j].width = Inches(wd)
+    for i, row in enumerate([header] + rows):
+        tbl.rows[i].height = Inches(row_h)
+        for j, v in enumerate(row):
+            c = tbl.cell(i, j)
+            c.fill.solid()
+            c.fill.fore_color.rgb = rgb(STRIP if i == 0 else (CARD if i % 2 else WHITE))
+            c.margin_left = c.margin_right = Inches(0.08)
+            c.margin_top = c.margin_bottom = Inches(0.03)
+            c.vertical_anchor = MSO_ANCHOR.MIDDLE
+            p = c.text_frame.paragraphs[0]
+            p.alignment = PP_ALIGN.LEFT if j == 0 else PP_ALIGN.RIGHT
+            r = p.add_run()
+            r.text = v
+            r.font.size, r.font.name = Pt(size), TEXT
+            r.font.bold = i == 0 or (i - 1) in strong
+            r.font.color.rgb = rgb(WHITE if i == 0 else (INK if (i - 1) in strong else BODY))
+
+
+def why_how(slide, x, y, w, h, why, how):
+    text(slide, x, y, w, h, [[("Why", {"bold": True, "color": TEAL, "size": 12})], why,
+                             [("How", {"bold": True, "color": TEAL, "size": 12})], how], size=13.5, space_after=3)
+
+
 def build() -> None:
     prs = Presentation()
     prs.slide_width, prs.slide_height = Inches(13.333), Inches(7.5)
@@ -522,25 +632,6 @@ def build() -> None:
     footer(s, n, "Sources: Mark, C2, C5, C17 (reproduced); Peter, Study A section 4 (reported)")
     notes(s, CASES["a3_notes"])
 
-    # 6, 7 ---------------------------------------------------------- what Mark modelled, and how well it worked
-    for key in ("models_pred", "models_unsup"):
-        m = CASES[key]
-        s = new()
-        title(s, m["title"])
-        text(s, 0.7, 1.22, 11.9, 0.3, m["subtitle"], size=13, color=MUTED, italic=True)
-        for i, (big, name, why, result, tone) in enumerate(m["rows"]):
-            yy = 1.68 + i * 0.97
-            box(s, 0.7, yy, 11.93, 0.9, CARD if i % 2 == 0 else WHITE, MSO_SHAPE.ROUNDED_RECTANGLE)
-            col = {"good": TEAL, "weak": GOLD, "fail": TERRA}[tone]
-            text(s, 0.95, yy, 1.55, 0.9, big, size=26 if len(big) <= 6 else 19, color=col, font=HEAD, bold=True,
-                 anchor=MSO_ANCHOR.MIDDLE)
-            text(s, 2.6, yy + 0.1, 3.55, 0.75, [[(name, {"bold": True, "color": INK})],
-                                                [(why, {"size": 11.5, "color": MUTED, "italic": True})]],
-                 size=13.5, space_after=1)
-            text(s, 6.3, yy + 0.08, 6.15, 0.8, result, size=12, color=BODY, anchor=MSO_ANCHOR.MIDDLE)
-        footer(s, n, m["source"])
-        notes(s, m["notes"])
-
     # 8 -------------------------------------------------------------- where
     s = new()
     title(s, "Where: local buyers, Zhytomyr, army supply")
@@ -606,6 +697,130 @@ def build() -> None:
         tag(s, 11.38, 1.35, c["verdict"], TEAL if c["verdict"] == "reproduced" else (GOLD if "partly" in c["verdict"] else TERRA))
         footer(s, n, c["source"])
         notes(s, c["notes"])
+
+    # 9 to 14 ------------------------------------------------------- Mark's models: why, how, how well
+    # Figures: data/gold/model_diagnostics.txt and docs C6, C7, C5, C12, C14, C16, C18 to C21.
+    s = new()
+    title(s, "Reading DASU's audits: the strongest model")
+    text(s, 0.7, 1.22, 11.9, 0.3, "How to read the scores: precision = of what is flagged, the share that is right.  Recall (true "
+         "positive rate) = of all real cases, the share found.  False positive rate = of the negatives, the share wrongly flagged.  "
+         "F1 balances precision and recall.", size=11, color=MUTED, italic=True)
+    why_how(s, 0.7, 1.75, 4.9, 2.6,
+            "10,736 DASU audit conclusions had no usable violation code, so nobody could count what kinds of violation "
+            "the auditors find.",
+            "One logistic regression per violation code, on the words of the conclusion (TF-IDF). Trained on 9,264 audits "
+            "before 1 October 2023, tested once on 2,038 later ones, 18 codes.")
+    dot_rows(s, 0.7, 4.3, 4.9, [
+        ("92.6%", "of test audits get at least one code right; 64.8% get the exact set."),
+        ("Rare codes are harder:", "F1 0.690 averaged across codes, 0.838 overall."),
+        ("In use:", "the dashboard version (AUC 0.984) gives 9,726 of the 10,736 a code.")], gap=0.72, size=13)
+    tiles(s, 6.0, 1.75, [("0.987", "ROC AUC (0.5 = chance)", TEAL), ("0.903", "PR AUC, base rate 7.8%", TEAL),
+                         ("0.838", "F1", TEAL), ("82.1%", "precision", TEAL),
+                         ("85.6%", "recall = true positive rate", TEAL), ("1.6%", "false positive rate", TEAL)])
+    confusion(s, 6.0, 4.05, 2461, 414, 538, 33271, "On the test set: 36,684 audit-by-code decisions, threshold 0.5")
+    footer(s, n, "Sources: Mark, C6 and C20; data/gold/model_diagnostics.txt (reproduced)")
+    notes(s, CASES["m_dasu"])
+
+    s = new()
+    title(s, "Who wins a lot: price first, then familiarity")
+    why_how(s, 0.7, 1.45, 4.9, 2.6,
+            "Is Prozorro a price auction, or do familiar firms win regardless? And do AMCU sanctions change who wins?",
+            "Logistic regression on every bid: price position, track record, firm size and number of rivals. Trained on "
+            "pre-war bids, tested on 817,284 wartime bids, of which 34.6% won.")
+    dot_rows(s, 0.7, 3.95, 4.9, [
+        ("Price decides most awards.", "Price alone reaches 0.795."),
+        ("Familiarity still counts.", "The cheapest newcomer loses about 1 time in 3, the cheapest familiar firm 5 to 7%."),
+        ("Sanctions work but rarely bite.", "In a sanction window a cheapest bid wins 47.3% vs 74.7% (odds 0.76). Only "
+                                            "753 bids fall in a window, so status adds nothing to prediction.")],
+        gap=0.82, size=13)
+    tiles(s, 6.0, 1.45, [("0.841", "ROC AUC", TEAL), ("0.731", "PR AUC, base rate 34.6%", TEAL), ("0.731", "F1", TEAL),
+                         ("73.0%", "precision", TEAL), ("73.2%", "recall = true positive rate", TEAL),
+                         ("14.3%", "false positive rate", TEAL)])
+    hbar(s, 6.0, 3.75, 6.6, 2.75, ["Track record only", "Price only", "Price, record, size, rivals", "  plus AMCU status"],
+         [0.565, 0.795, 0.841, 0.832], [MUTED, SEA, TEAL, MUTED], "ROC AUC by what the model is given")
+    footer(s, n, "Sources: Mark, C16 C, C19 A, C20 (reproduced).  At 0.5: 206,890 true positives, 76,646 false positives")
+    notes(s, CASES["m_winner"])
+
+    s = new()
+    title(s, "Who AMCU sanctions next: the label is the limit")
+    why_how(s, 0.7, 1.45, 4.9, 2.0,
+            "AMCU can open few cases a year. Can how firms bid together rank which ones it will rule against next?",
+            "Logistic regression on 27 features of co-bidding pairs, 2019 to 2022; outcome: an AMCU decision in 2023 to "
+            "2026. Split by firm; 3,956 test firms (17.6% later sanctioned), used once.")
+    hbar(s, 0.55, 3.55, 5.2, 3.0,
+         ["Logistic regression", "  with interactions", "Random forest", "Neural net 1x32", "Neural net 64-32",
+          "Boosting, deep", "Boosting, shallow", "Firm size alone"],
+         [0.752, 0.751, 0.762, 0.754, 0.751, 0.730, 0.662, 0.758],
+         [TEAL, MUTED, MUTED, MUTED, MUTED, MUTED, MUTED, GOLD], "Seven learners, same test firms: ROC AUC")
+    tiles(s, 6.0, 1.45, [("0.752", "ROC AUC", TEAL), ("0.382", "PR AUC, base rate 17.6%", TEAL), ("0.352", "F1", TEAL),
+                         ("48.5%", "precision (2.8x the base)", TEAL), ("27.6%", "recall = true positive rate", TEAL),
+                         ("6.3%", "false positive rate", TEAL)])
+    confusion(s, 6.0, 3.75, 192, 503, 204, 3057, "Top 10% of the 3,956 test firms flagged (396 firms)")
+    footer(s, n, "Sources: Mark, C12 and C20 (reproduced).  Score = a firm's highest pair score; used to rank, not as a probability")
+    notes(s, CASES["m_amcu"])
+
+    s = new()
+    title(s, "Two models that failed, and the rules that replaced them")
+    for i, c in enumerate(CASES["m_failed"]):
+        x = 0.7 + i * 6.12
+        box(s, x, 1.45, 5.81, 5.0, CARD, MSO_SHAPE.ROUNDED_RECTANGLE)
+        text(s, x + 0.3, 1.6, 4.0, 0.45, c["head"], size=18, color=INK, font=HEAD, bold=True)
+        tag(s, x + 4.3, 1.68, "failed", TERRA)
+        text(s, x + 0.3, 2.1, 5.2, 0.5, c["why"], size=12.5, color=MUTED, italic=True)
+        text(s, x + 0.3, 2.62, 5.2, 0.75, c["fail"], size=13, color=BODY)
+        text(s, x + 0.3, 3.38, 5.2, 0.45, c["rule"], size=13, color=TEAL, bold=True)
+        tiles(s, x + 0.3, 3.85, c["tiles"], w=1.67, h=0.78, gap=0.1, big=18, lab=9.5)
+        text(s, x + 0.3, 5.62, 5.2, 0.75, c["after"], size=12, color=BODY)
+    footer(s, n, "Sources: Mark, C19 D, C21, C20 (reproduced).  Both replacements were chosen after the failure, "
+                 "on the same test, so they are optimistic")
+    notes(s, CASES["m_failed_notes"])
+
+    s = new()
+    title(s, "Clustering: finding structure without labels")
+    hbar(s, 0.55, 1.4, 6.5, 3.6,
+         ["k-means, 10 groups", "NMF, 16 groups", "NMF, 14 groups (used)", "NMF, 20 groups", "NMF, 8 groups",
+          "NMF, 24 groups", "NMF, 12 groups", "NMF, 10 groups"],
+         [0.794, 0.684, 0.618, 0.612, 0.598, 0.572, 0.556, 0.535],
+         [TEAL, MUTED, GOLD, MUTED, MUTED, MUTED, MUTED, MUTED],
+         "DASU audit texts: split-half agreement (adjusted Rand index)")
+    text(s, 0.7, 5.05, 6.2, 1.45, [
+        [("Why: ", {"bold": True, "color": INK}), ("find kinds of violation the official codes miss. ", {}),
+         ("Result: ", {"bold": True, "color": INK}),
+         ("the 14-group fit found 2 groups, 10.7% of audits, that no official code covers. The structure is soft: "
+          "4 groups scored 0.911 only by putting 67% of audits in one group.", {})]], size=12.5)
+    for i, (head, big, body) in enumerate(CASES["m_clusters"]):
+        y = 1.45 + i * 2.55
+        box(s, 7.35, y, 5.28, 2.4, CARD, MSO_SHAPE.ROUNDED_RECTANGLE)
+        text(s, 7.6, y + 0.12, 4.8, 0.4, head, size=15, color=INK, font=HEAD, bold=True)
+        text(s, 7.6, y + 0.52, 4.8, 0.55, big, size=26, color=TEAL, font=HEAD, bold=True)
+        text(s, 7.6, y + 1.1, 4.8, 1.25, body, size=12, color=BODY)
+    footer(s, n, "Sources: Mark, C6, C7 (text clustering), C5 (ownership network), C14 (bid timing) (reproduced)")
+    notes(s, CASES["m_clusters_notes"])
+
+    s = new()
+    title(s, "Tests and rules: a tie beats size")
+    text(s, 0.7, 1.3, 11.9, 0.45, [[("Favoured suppliers. ", {"bold": True, "color": INK}),
+                                    ("Poisson test against the supplier's own record elsewhere, 1% false discovery. Positive = "
+                                     "DASU found 'the bid should have been rejected', on audited tenders at the same buyers or officers.", {})]],
+         size=12.5)
+    grid(s, 0.7, 1.85, [3.9, 1.0, 1.55, 1.25, 1.0, 0.85, 0.8, 1.58],
+         ["Test", "flagged", "precision (base)", "recall (TPR)", "FPR", "F1", "lift", "TP / FP"],
+         [["Favoured at a buyer (C16 B)", "251", "54.6% (39.1%)", "12.0%", "6.4%", "0.197", "1.4x", "137 / 114"],
+          ["Favoured by an officer (C18 A)", "121", "54.5% (43.5%)", "17.6%", "11.3%", "0.266", "1.3x", "66 / 55"]])
+    text(s, 0.7, 3.15, 11.9, 0.45, [[("Review tiers. ", {"bold": True, "color": INK}),
+                                    ("150,994 recurring pairs of bidders. Positive = both firms ruled against by AMCU (base rate 1.2%).", {})]],
+         size=12.5)
+    grid(s, 0.7, 3.65, [3.9, 1.0, 1.55, 1.25, 1.0, 0.85, 0.8, 1.58],
+         ["Rule", "flagged", "precision", "recall (TPR)", "FPR", "F1", "lift", "TP / FP"],
+         [["Size alone: met on 20+ lots", "12,170", "2.1%", "", "", "", "1.7x", ""],
+          ["WATCH: 10+ lots, alone together 40%+", "5,706", "3.0%", "9.6%", "3.71%", "0.046", "2.5x", "174 / 5,532"],
+          ["INVESTIGATE: shared owner, phone or email", "492", "10.4%", "2.8%", "0.30%", "0.044", "8.6x", "51 / 441"],
+          ["INVESTIGATE FIRST: 10+ lots and a tie", "105", "12.4%", "0.7%", "0.06%", "0.013", "10.3x", "13 / 92"]],
+         strong=(3,))
+    text(s, 0.7, 5.6, 11.9, 0.8, "High precision for a rare event, low recall by design: careful actors use nominee owners and "
+         "separate phones. These rules say where to look first, never who is guilty.", size=14, color=TEAL, italic=True)
+    footer(s, n, "Sources: Mark, C16 B, C18 A, C19 C, C20; data/gold/model_diagnostics.txt (reproduced)")
+    notes(s, CASES["m_rules_notes"])
 
     # 11 ------------------------------------------------------------- what to do
     s = new()
