@@ -670,6 +670,34 @@ def insert_nlp_slides() -> None:
     print(f"inserted 3 slides at {idx + 1}, {idx + 3}, {idx + 4}; deck now {len(prs.slides)} slides")
 
 
+SCRIPT_MARK_MD = DELIV / "Buyer_Steering_Script_Mark_Nov2026.md"
+SCRIPT_MARK_DOCX = DELIV / "Buyer_Steering_Script_Mark_Nov2026.docx"
+
+
+def write_mark_script() -> None:
+    """Mark's parts only, each with the line Peter hands over on."""
+    mine = [(i, h, t) for i, h, t in SCRIPT if not t.startswith("[Peter]")]
+    words = sum(len(t.split()) for _, _, t in mine)
+    lines = ["# Mark's parts: presentation script", "",
+             "17 November 2026 · goes with `Buyer_Steering_Joint_Nov2026.pptx`", "",
+             f"Slides {', '.join(str(i) for i, _, _ in mine)}: about {words:,} words, roughly {round(words / 130)} minutes. "
+             "Peter takes the others. Where you take over from him, the cue is his last line.", "", "---", ""]
+    notes_by = {i: t for i, _, t in SCRIPT}
+    for i, h, t in mine:
+        lines += [f"## Slide {i}. {h}", ""]
+        if notes_by.get(i - 1, "").startswith("[Peter]"):
+            cue = notes_by[i - 1].rstrip().split(". ")[-1]
+            lines += [f"*Cue: Peter ends slide {i - 1} with \"{cue}\"*", ""]
+        lines += [t, ""]
+    SCRIPT_MARK_MD.write_text("\n".join(lines), encoding="utf-8")
+    print(f"wrote {SCRIPT_MARK_MD}  ({words:,} words)")
+    try:
+        from build_methods_docx import build as md_to_docx
+        md_to_docx(SCRIPT_MARK_MD, SCRIPT_MARK_DOCX)
+    except Exception as e:
+        print(f"  Word copy not written: {e}")
+
+
 def script_from_deck() -> None:
     """The script from the deck as it stands (Mark edits the notes by hand)."""
     SCRIPT.clear()
@@ -677,6 +705,7 @@ def script_from_deck() -> None:
         t = sl.notes_slide.notes_text_frame.text.strip() if sl.has_notes_slide else ""
         SCRIPT.append((i, _first_text(sl), t))
     write_script()
+    write_mark_script()
 
 
 def build() -> None:

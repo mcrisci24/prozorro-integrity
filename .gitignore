@@ -54,3 +54,6 @@ analysis/dashboard/__pycache__/
 # Other people's writing kept out of this repo (Matt's paper and descriptions)
 docs/reference/*.pdf
 docs/reference/message*.txt
+
+# rehearsal audio, regenerated from the deck notes
+deliverables/*.mp3
