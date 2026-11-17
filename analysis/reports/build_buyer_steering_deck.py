@@ -1059,7 +1059,7 @@ def write_script() -> None:
     words = sum(len(t.split()) for _, _, t in SCRIPT)
     lines = ["# Who steers public money, and how: presentation script", "",
              "Mark Crisci and Peter · 17 November 2026 · goes with `Buyer_Steering_Joint_Nov2026.pptx`", "",
-             f"About {words:,} words, roughly {round(words / 140)} minutes at a steady pace, before questions. "
+             f"About {words:,} words, roughly {round(words / 130)} minutes at a steady pace with pauses, before questions. "
              "Each section is one slide; read it as written. The same text is in the slide notes.", "",
              "Peter's figures are as he reported them. Where we checked them in the warehouse, the slide says so. "
              "The rebuild of Peter's favoured list (slides 3 and 5) is a first pass made on 17 November and has "
