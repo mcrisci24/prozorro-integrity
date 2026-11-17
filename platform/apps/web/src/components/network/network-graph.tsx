@@ -6,6 +6,8 @@ import { useEffect, useRef } from "react";
 import { useTokens } from "@/components/charts/echart";
 import { cn } from "@/lib/cn";
 
+const BTN = "grid h-7 w-7 place-items-center rounded-md bg-surface text-ink-2 hairline hover:text-ink";
+
 export type GNode = { id: string; label: string; person?: boolean; amcu?: boolean; kind?: string; comp?: number; degree?: number };
 export type GEdge = { a: string; b: string; kind: string };
 export type EdgeKinds = Record<string, { label: string; color: "s1" | "s2" | "s3" | "muted" }>;
@@ -123,6 +125,7 @@ export function NetworkGraph({
     };
   }, [nodes, edges, kinds, t, onNodeClick]);
 
+  const fit = () => cy.current?.fit(undefined, 24);
   const zoom = (f: number) => {
     const c = cy.current;
     if (!c) return;
@@ -133,15 +136,15 @@ export function NetworkGraph({
     <div className={cn("relative", className)}>
       <div ref={el} role="img" aria-label={label} style={{ height }} className="w-full rounded-xl bg-surface-2/50" />
       <div className="absolute right-2 top-2 flex flex-col gap-1">
-        {[
-          { I: Plus, f: () => zoom(1.25), l: "zoom in" },
-          { I: Minus, f: () => zoom(0.8), l: "zoom out" },
-          { I: Maximize2, f: () => cy.current?.fit(undefined, 24), l: "fit" },
-        ].map(({ I, f, l }) => (
-          <button key={l} aria-label={l} onClick={f} className="grid h-7 w-7 place-items-center rounded-md bg-surface text-ink-2 hairline hover:text-ink">
-            <I className="h-3.5 w-3.5" />
-          </button>
-        ))}
+        <button aria-label="zoom in" onClick={() => zoom(1.25)} className={BTN}>
+          <Plus className="h-3.5 w-3.5" />
+        </button>
+        <button aria-label="zoom out" onClick={() => zoom(0.8)} className={BTN}>
+          <Minus className="h-3.5 w-3.5" />
+        </button>
+        <button aria-label="fit" onClick={() => fit()} className={BTN}>
+          <Maximize2 className="h-3.5 w-3.5" />
+        </button>
       </div>
       <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-[12px] text-ink-2">
         {Object.entries(kinds).map(([k, v]) => (

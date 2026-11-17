@@ -51,6 +51,12 @@ function useStored<T extends string>(key: string, fallback: T, server: T, valid:
   return (valid as readonly string[]).includes(v) ? (v as T) : fallback;
 }
 
+/** A small persisted UI preference outside the main context (e.g. the collapsed sidebar). */
+export function usePref(key: string, fallback: string): [string, (v: string) => void] {
+  const v = useStored<string>(key, fallback, fallback, ["0", "1"]);
+  return [v, (x: string) => write(key, x)];
+}
+
 function systemTheme(): "light" | "dark" {
   if (typeof window === "undefined") return "dark";
   const t = document.documentElement.dataset.theme;

@@ -1,15 +1,15 @@
 """5 Registers: one entity, every register (console tab 5). Companies by EDRPOU, people by full name."""
 from __future__ import annotations
 
-from app.core.jsonx import BadInput
-
 import re
 
 import pandas as pd
 
+from app.core.jsonx import BadInput
 from app.core.privacy import Viewer, person
 from app.data import gold
-from app.data.sources import AMCU, AMCU_F, ENT, LB, OFF, OWN, PKEY, codes as parse_codes, is_person_code
+from app.data.sources import AMCU, AMCU_F, ENT, LB, OFF, OWN, PKEY, is_person_code
+from app.data.sources import codes as parse_codes
 from app.i18n import translate as tr
 from app.warehouse.snowflake import in_list, wh
 

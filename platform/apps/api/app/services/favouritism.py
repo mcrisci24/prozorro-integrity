@@ -1,4 +1,4 @@
-"""6 Favouritism: who keeps choosing whom beyond expectation, and the buyer's side (Study A) (console tab 6)."""
+"""6 Favouritism: who keeps choosing whom beyond expectation, and the buyer's side (console tab 6)."""
 from __future__ import annotations
 
 from app.core.privacy import Viewer, person
@@ -8,15 +8,15 @@ from app.i18n import translate as tr
 from app.services.common import buyer_lens, buyer_spend
 from app.warehouse.snowflake import in_list, wh
 
-# Peter's Study A figures, shown as reported in the console with our checks alongside (tagged in the UI)
-STUDY_A = {
+# The buyer-side study's figures, shown as reported in the console with our checks alongside (tagged in the UI)
+BUYER_SIDE = {
     "kpis": {"median_hhi": 2067, "share_above_2500": 0.395, "favoured_not_concentrated": [279, 290]},
     "excess_hhi": [{"group": "central", "value": 365}, {"group": "municipal_enterprises", "value": 1181},
                    {"group": "city_councils", "value": 1228}],
     "channels": [
-        {"key": "A2", "favoured": "10.35%", "ordinary": "12.24%", "verdict": "rejected, 0.85x"},
-        {"key": "A5", "favoured": "38.73%", "ordinary": "26.16%", "verdict": "confirmed, 1.48x"},
-        {"key": "A3", "favoured": "0.110%", "ordinary": "0.064%", "verdict": "confirmed, 1.73x"},
+        {"key": "reject_cheaper_rival", "favoured": "10.35%", "ordinary": "12.24%", "verdict": "rejected, 0.85x"},
+        {"key": "direct_award_over_200k", "favoured": "38.73%", "ordinary": "26.16%", "verdict": "confirmed, 1.48x"},
+        {"key": "linked_losing_rival", "favoured": "0.110%", "ordinary": "0.064%", "verdict": "confirmed, 1.73x"},
     ],
 }
 

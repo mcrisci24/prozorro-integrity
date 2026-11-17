@@ -41,3 +41,4 @@ yarn-error.log*
 next-env.d.ts
 src/contracts/
 public/maplibre/
+e2e/.auth/

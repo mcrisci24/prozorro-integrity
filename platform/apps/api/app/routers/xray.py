@@ -5,7 +5,8 @@ from fastapi.responses import HTMLResponse, PlainTextResponse
 
 from app.data.sources import IND_SQL
 from app.deps import Ctx, ctx, metered
-from app.services import report, xray as svc
+from app.services import report
+from app.services import xray as svc
 
 router = APIRouter(prefix="/api/v1/xray", tags=["tender x-ray"])
 

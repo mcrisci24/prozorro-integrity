@@ -49,7 +49,7 @@ export function ScrollStory() {
         ScrollTrigger.create({
           trigger: wrap.current,
           start: "top top+=64",
-          end: "+=1600",
+          end: "+=1100",
           pin: true,
           scrub: 0.4,
           onUpdate: (s) => {

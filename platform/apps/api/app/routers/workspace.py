@@ -10,8 +10,22 @@ from sqlalchemy.orm import Session
 
 from app.config import PLANS
 from app.core.security import hash_password, new_api_key
-from app.db.models import (ROLES, AlertEvent, AlertRule, ApiKey, AuditLog, Investigation, Membership, Org, Referral,
-                           UsageEvent, User, WatchItem, Watchlist, now)
+from app.db.models import (
+    ROLES,
+    AlertEvent,
+    AlertRule,
+    ApiKey,
+    AuditLog,
+    Investigation,
+    Membership,
+    Org,
+    Referral,
+    UsageEvent,
+    User,
+    WatchItem,
+    Watchlist,
+    now,
+)
 from app.db.session import get_db
 from app.deps import Ctx, audit, ctx, require
 from app.services import alerts as alert_svc

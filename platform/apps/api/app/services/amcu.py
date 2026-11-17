@@ -5,7 +5,8 @@ import pandas as pd
 
 from app.core.privacy import Viewer
 from app.data import gold
-from app.data.sources import AMCU, CON, ENT, LB, OWN, PAIRS, PKEY, codes as parse_codes
+from app.data.sources import AMCU, CON, ENT, LB, OWN, PAIRS, PKEY
+from app.data.sources import codes as parse_codes
 from app.i18n import translate as tr
 from app.services.common import anchor
 from app.warehouse.snowflake import in_list, wh

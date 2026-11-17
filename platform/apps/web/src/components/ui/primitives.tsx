@@ -328,7 +328,7 @@ export function Loading({ label, className }: { label: string; className?: strin
 export function ErrorState({ error, className }: { error: { status?: number; detail?: string; message?: string; remedy?: string } | null; className?: string }) {
   if (!error) return null;
   return (
-    <div role="alert" className={cn("flex items-start gap-3 rounded-xl bg-[color-mix(in_oklab,var(--crit)_8%,transparent)] p-4 text-sm", className)}>
+    <div role="alert" data-app-error className={cn("flex items-start gap-3 rounded-xl bg-[color-mix(in_oklab,var(--crit)_8%,transparent)] p-4 text-sm", className)}>
       <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-crit-ink" aria-hidden />
       <div className="min-w-0">
         <div className="font-medium text-ink">

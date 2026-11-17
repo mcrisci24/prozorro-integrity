@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* scan this folder even though the repository root git-ignores directories named data/ */
+@source "../components/data";
 
 /* Theme switch: <html data-theme="light|dark">, set before paint by the inline script in layout.tsx. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));

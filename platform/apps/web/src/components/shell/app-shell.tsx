@@ -8,7 +8,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { api, useApi, useMe } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { date } from "@/lib/format";
-import { usePrefs } from "@/lib/prefs";
+import { usePref, usePrefs } from "@/lib/prefs";
 import { CommandPalette } from "./command-palette";
 import { NAV } from "./nav";
 
@@ -72,7 +72,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { t, locale, setLocale, dataEn, setDataEn, theme, setTheme } = usePrefs();
   const me = useMe();
   const meta = useApi<{ anchor: string; fresh: string; personal_data: boolean }>(me.data ? "/meta" : null);
-  const [collapsed, setCollapsed] = useState(false);
+  const [navPref, setNavPref] = usePref("pip-nav", "0");
+  const collapsed = navPref === "1";
   const [mobile, setMobile] = useState(false);
   const [palette, setPalette] = useState(false);
   const router = useRouter();
@@ -91,23 +92,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("keydown", k);
   }, []);
 
-  useEffect(() => {
-    try {
-      setCollapsed(localStorage.getItem("pip-nav") === "1");
-    } catch {
-      /* ignore */
-    }
-  }, []);
-  const toggle = () => {
-    setCollapsed((c) => {
-      try {
-        localStorage.setItem("pip-nav", c ? "0" : "1");
-      } catch {
-        /* ignore */
-      }
-      return !c;
-    });
-  };
+  const toggle = () => setNavPref(collapsed ? "0" : "1");
 
   const logout = async () => {
     await api("/auth/logout", { method: "POST" });

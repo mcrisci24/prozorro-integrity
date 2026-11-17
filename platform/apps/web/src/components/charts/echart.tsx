@@ -43,23 +43,23 @@ const VARS: [keyof Tokens, string][] = [
 /** Current design tokens as plain colour strings (canvas charts cannot read CSS variables). */
 export function useTokens(): Tokens {
   const { theme } = usePrefs();
-  const [tok, setTok] = useState<Tokens | null>(null);
-  useEffect(() => {
+  return useMemo(() => {
+    if (typeof window === "undefined") return FALLBACK;
     const cs = getComputedStyle(document.documentElement);
     const t = Object.fromEntries(VARS.map(([k, v]) => [k, cs.getPropertyValue(v).trim()])) as Tokens;
     t.font = getComputedStyle(document.body).fontFamily;
-    setTok(t);
+    return t.ink ? t : FALLBACK;
+    // theme is the dependency: the CSS variables change when it does
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [theme]);
-  return (
-    tok ??
-    ({
+}
+
+const FALLBACK = ({
       surface: "#1a1a19", page: "#0d0d0d", ink: "#f0efec", ink2: "#c3c2b7", muted: "#8f8e85", axis: "#898781", grid: "#2c2c2a",
       line: "#2c2c2a", lineStrong: "#383835", s1: "#3987e5", s2: "#d95926", s3: "#199e70", s4: "#c98500", s5: "#d55181",
       s7: "#9085e9", good: "#0ca30c", warn: "#fab219", serious: "#ec835a", crit: "#d03b3b", divLo: "#3987e5", divMid: "#383835",
       divHi: "#e66767", font: "Inter, system-ui, sans-serif",
-    } as Tokens)
-  );
-}
+    } as Tokens);
 
 /** Shared chart chrome: recessive axes and grid, the app's type, a tooltip on the page surface. */
 export function base(t: Tokens): EChartsCoreOption {

@@ -88,8 +88,10 @@ export function OverviewView() {
     (tk: Tokens) => {
       const xl = [t("новачок", "newcomer"), "1-2", "3-9", "10+"];
       const yl = [t("до війни · найдешевший", "pre-war · cheapest"), t("до війни · не найдешевший", "pre-war · not cheapest"), t("війна · найдешевший", "war · cheapest"), t("війна · не найдешевший", "war · not cheapest")];
-      const data: [number, number, number | null][] = [];
-      (d?.heatmap.rows ?? []).forEach((r, i) => r.values.forEach((v, j) => data.push([j, i, v])));
+      // label ink follows the cell: dark text on the pale (low) steps, white on the deep (high) steps
+      const data = (d?.heatmap.rows ?? []).flatMap((r, i) =>
+        r.values.map((v, j) => ({ value: [j, i, v], label: { color: (v ?? 0) > 0.55 ? "#ffffff" : "#0b0b0b" } })),
+      );
       return {
         ...base(tk),
         grid: { left: 8, right: 8, top: 8, bottom: 40, containLabel: true },
@@ -102,7 +104,7 @@ export function OverviewView() {
             type: "heatmap",
             data,
             itemStyle: { borderColor: tk.surface, borderWidth: 2, borderRadius: 4 },
-            label: { show: true, formatter: (p: { value: [number, number, number] }) => pct(p.value[2], locale), color: tk.ink, fontSize: 12, textBorderColor: tk.surface, textBorderWidth: 2 },
+            label: { show: true, formatter: (p: { value: [number, number, number] }) => pct(p.value[2], locale), fontSize: 12, fontWeight: 600 },
           },
         ],
       };

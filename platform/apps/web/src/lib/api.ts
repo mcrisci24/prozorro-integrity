@@ -43,6 +43,8 @@ export async function api<T>(path: string, init?: RequestInit & { params?: Param
     }
     if (res.status === 401 && typeof window !== "undefined" && !window.location.pathname.startsWith("/login")) {
       const next = encodeURIComponent(window.location.pathname + window.location.search);
+      // outside React (any fetch can hit an expired session), so a full navigation is intended here
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.assign(`/login?next=${next}`);
     }
     throw new ApiError(res.status, detail, remedy);

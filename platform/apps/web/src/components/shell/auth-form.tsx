@@ -103,7 +103,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
             <Input type="password" required minLength={mode === "signup" ? 10 : 1} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === "login" ? "current-password" : "new-password"} name="password" />
           </Field>
           {err && (
-            <p role="alert" className="text-[13px] text-crit-ink">
+            <p role="alert" data-app-error className="text-[13px] text-crit-ink">
               {err}
             </p>
           )}

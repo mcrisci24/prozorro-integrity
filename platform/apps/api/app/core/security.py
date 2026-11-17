@@ -32,7 +32,7 @@ def verify_password(pw: str, stored: str) -> bool:
 
 def make_token(user_id: int, org_id: int | None) -> str:
     s = settings()
-    now = dt.datetime.now(dt.timezone.utc)
+    now = dt.datetime.now(dt.UTC)
     return jwt.encode({"sub": str(user_id), "org": org_id, "iat": now, "exp": now + dt.timedelta(minutes=s.jwt_ttl_minutes)},
                       s.secret(), algorithm="HS256")
 

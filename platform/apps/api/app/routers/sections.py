@@ -10,8 +10,19 @@ from pydantic import BaseModel, Field
 from app.config import settings
 from app.data.sources import IND_SQL
 from app.deps import Ctx, ctx, metered, require
-from app.services import (amcu, dasu, favouritism, investigations, linked, models, overview, priority, quiet, registers,
-                          subcontracting)
+from app.services import (
+    amcu,
+    dasu,
+    favouritism,
+    investigations,
+    linked,
+    models,
+    overview,
+    priority,
+    quiet,
+    registers,
+    subcontracting,
+)
 
 router = APIRouter(prefix="/api/v1")
 
@@ -120,9 +131,9 @@ def get_fav(level: str = Query("officer", pattern="^(officer|buyer)$"), q: str =
     return favouritism.favouritism(level, q, c.viewer)
 
 
-@router.get("/favouritism/study-a", tags=["6 favouritism"])
-def get_study_a(c: Ctx = Depends(ctx)):
-    return favouritism.STUDY_A
+@router.get("/favouritism/buyer-side", tags=["6 favouritism"])
+def get_buyer_side(c: Ctx = Depends(ctx)):
+    return favouritism.BUYER_SIDE
 
 
 @router.get("/subcontracting", tags=["7 subcontracting"])

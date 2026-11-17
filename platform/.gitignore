@@ -19,3 +19,7 @@ apps/web/.playwright/
 *.p8
 *.pem
 *.key
+
+# The repository root ignores every directory named data/ (the research data). These two are source code.
+!apps/api/app/data/
+!apps/web/src/components/data/

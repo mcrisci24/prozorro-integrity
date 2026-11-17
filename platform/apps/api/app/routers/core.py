@@ -8,7 +8,8 @@ from fastapi import APIRouter, Depends, Query
 from app.config import PLATFORM_DIR, settings
 from app.core.cache import cache
 from app.deps import Ctx, ctx, require
-from app.services import common, search as search_svc
+from app.services import common
+from app.services import search as search_svc
 from app.warehouse.snowflake import wh
 
 router = APIRouter(prefix="/api/v1", tags=["core"])

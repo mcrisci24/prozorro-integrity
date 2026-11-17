@@ -4,9 +4,12 @@ import type { NextConfig } from "next";
 const API_ORIGIN = process.env.API_ORIGIN ?? "http://127.0.0.1:8000";
 
 const nextConfig: NextConfig = {
-  cacheComponents: true,
-  partialPrefetching: true,
+  // Cache Components is off: every page fetches its data in the browser, and Activity-preserved hidden routes
+  // would duplicate element ids (the X-ray's in-page contents relies on unique ids).
+  cacheComponents: false,
   poweredByHeader: false,
+  devIndicators: false,
+  output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
   turbopack: {
     rules: {
       "*.css": {

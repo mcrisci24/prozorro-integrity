@@ -53,7 +53,7 @@ export function checkText(c: Check, loc: Loc) {
   const k = copy.checks[c.key] as Record<string, Record<Loc, string>>;
   let det = "detail";
   if (c.state === "none" && k.detail_none) det = "detail_none";
-  else if (c.state === "clear" && k.detail_clear) det = "detail_clear";
+  else if ((c.state === "clear" || (c.key === "officer_favoured" && !c.n)) && k.detail_clear) det = "detail_clear";
   const officers = (c.officers ?? []).join(", ") || (k.no_officer ? k.no_officer[loc] : "");
   const detail = k[det][loc]
     .replace("{n}", String(c.n ?? ""))

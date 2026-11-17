@@ -6,14 +6,29 @@ validation evidence under each check live in the frontend dictionary, in both la
 Nothing here is a probability of corruption (project rule 1)."""
 from __future__ import annotations
 
-from app.core.jsonx import BadInput
+from concurrent.futures import ThreadPoolExecutor
 
 import pandas as pd
 
+from app.core.jsonx import BadInput
 from app.core.privacy import Viewer, person
 from app.data import gold
-from app.data.sources import (AMCU, API, CON, IND_SQL, LB, MONITORINGS, OFF, OWN, PAIRS, PKEY, TENDER_ID, is_person_code,
-                              name_key, short)
+from app.data.sources import (
+    AMCU,
+    API,
+    CON,
+    IND_SQL,
+    LB,
+    MONITORINGS,
+    OFF,
+    OWN,
+    PAIRS,
+    PKEY,
+    TENDER_ID,
+    is_person_code,
+    name_key,
+    short,
+)
 from app.i18n import translate as tr
 from app.services.common import anchor, buyer_lens, buyer_spend
 from app.warehouse.snowflake import in_list, wh
@@ -75,35 +90,50 @@ def xray(tid_in: str, viewer: Viewer) -> dict | None:
 
     p: dict = {}
     inl = in_list("f", firms, p)
-    am = W.cached(f"SELECT code AS edrpou, COUNT(*) AS n, MAX(decision_date)::DATE::STRING AS last FROM {AMCU} "
-                  f"WHERE code IN ({inl}) GROUP BY 1", p, tag="xray_amcu")
-    own = W.cached(f"SELECT DISTINCT edrpou, party_norm, {PKEY} AS k FROM {OWN} WHERE edrpou IN ({inl})", p, tag="xray_owners")
+    pp: dict = {}
+    il_a = in_list("a", firms, pp)
+    # the lookups are independent of each other: run them concurrently on the connection pool
+    jobs = {
+        "am": (f"SELECT code AS edrpou, COUNT(*) AS n, MAX(decision_date)::DATE::STRING AS last FROM {AMCU} "
+               f"WHERE code IN ({inl}) GROUP BY 1", p, "xray_amcu"),
+        "own": (f"SELECT DISTINCT edrpou, party_norm, {PKEY} AS k FROM {OWN} WHERE edrpou IN ({inl})", p, "xray_owners"),
+        "con": (f"SELECT DISTINCT edrpou, phone9, LOWER(email) AS email FROM {CON} WHERE tid = %(tid)s", {"tid": tid},
+                "xray_contacts"),
+        "pr": (f"SELECT firm_a, firm_b FROM {PAIRS} WHERE firm_a IN ({il_a}) AND firm_b IN ({il_a})", pp, "xray_pairs"),
+        "offi": (f"SELECT DISTINCT officer_name, officer_key FROM {OFF} WHERE tid = %(tid)s", {"tid": tid}, "xray_officers"),
+        "mon": (f"""SELECT RAW_DATA:status::STRING AS status, RAW_DATA:dateCreated::DATE::STRING AS d,
+                          ARRAY_TO_STRING(COALESCE(RAW_DATA:conclusion:violationType, ARRAY_CONSTRUCT()), ', ') AS codes
+                   FROM {MONITORINGS} WHERE RAW_DATA:tender_id::STRING = %(tid)s""", {"tid": tid}, "xray_monitoring"),
+    }
+    with ThreadPoolExecutor(max_workers=len(jobs) + 1) as ex:
+        fut = {k: ex.submit(W.cached, sql, prm, tag=tag) for k, (sql, prm, tag) in jobs.items()}
+        spend = ex.submit(buyer_spend, str(hd["buyer_id"]))
+        res = {k: f.result() for k, f in fut.items()}
+        spend_df = spend.result()
+    am, own, con, pr, offi, mon = (res[k] for k in ("am", "own", "con", "pr", "offi", "mon"))
     own = own[own["k"].str.len() > 12] if len(own) else own
+    # second wave: how common each owner key and contact is (depends on the first wave)
+    second = {}
     if len(own):
         pk: dict = {}
-        kc = W.cached(f"SELECT {PKEY} AS k, COUNT(DISTINCT edrpou) AS n FROM {OWN} WHERE {PKEY} IN "
-                      f"({in_list('k', own['k'].unique(), pk)}) GROUP BY 1", pk, tag="xray_owner_counts")
-    else:
-        kc = pd.DataFrame(columns=["k", "n"])
-    con = W.cached(f"SELECT DISTINCT edrpou, phone9, LOWER(email) AS email FROM {CON} WHERE tid = %(tid)s", {"tid": tid},
-                   tag="xray_contacts")
+        second["kc"] = (f"SELECT {PKEY} AS k, COUNT(DISTINCT edrpou) AS n FROM {OWN} WHERE {PKEY} IN "
+                        f"({in_list('k', own['k'].unique(), pk)}) GROUP BY 1", pk, "xray_owner_counts")
     vals = [v for v in set(con["phone9"].dropna()) | set(con["email"].dropna()) if str(v).strip()] if len(con) else []
     if vals:
         pv: dict = {}
         vl = in_list("v", vals, pv)
-        cu = W.cached(f"""SELECT v, COUNT(DISTINCT edrpou) AS n FROM (
+        second["cu"] = (f"""SELECT v, COUNT(DISTINCT edrpou) AS n FROM (
                            SELECT phone9 AS v, edrpou FROM {CON} WHERE phone9 IN ({vl})
                            UNION ALL SELECT LOWER(email), edrpou FROM {CON} WHERE LOWER(email) IN ({vl}))
-                         GROUP BY 1""", pv, tag="xray_contact_counts")
+                         GROUP BY 1""", pv, "xray_contact_counts")
+    if second:
+        with ThreadPoolExecutor(max_workers=len(second)) as ex:
+            fut = {k: ex.submit(W.cached, sql, prm, tag=tag) for k, (sql, prm, tag) in second.items()}
+            res2 = {k: f.result() for k, f in fut.items()}
     else:
-        cu = pd.DataFrame(columns=["v", "n"])
-    pp: dict = {}
-    il_a = in_list("a", firms, pp)
-    pr = W.cached(f"SELECT firm_a, firm_b FROM {PAIRS} WHERE firm_a IN ({il_a}) AND firm_b IN ({il_a})", pp, tag="xray_pairs")
-    offi = W.cached(f"SELECT DISTINCT officer_name, officer_key FROM {OFF} WHERE tid = %(tid)s", {"tid": tid}, tag="xray_officers")
-    mon = W.cached(f"""SELECT RAW_DATA:status::STRING AS status, RAW_DATA:dateCreated::DATE::STRING AS d,
-                             ARRAY_TO_STRING(COALESCE(RAW_DATA:conclusion:violationType, ARRAY_CONSTRUCT()), ', ') AS codes
-                      FROM {MONITORINGS} WHERE RAW_DATA:tender_id::STRING = %(tid)s""", {"tid": tid}, tag="xray_monitoring")
+        res2 = {}
+    kc = res2.get("kc", pd.DataFrame(columns=["k", "n"]))
+    cu = res2.get("cu", pd.DataFrame(columns=["v", "n"]))
 
     # ---- links between the bidders on this tender
     links: list[tuple] = []
@@ -224,7 +254,7 @@ def xray(tid_in: str, viewer: Viewer) -> dict | None:
             nodes_u.append(n)
     edges_u = [dict(t) for t in {tuple(sorted(e.items())) for e in edges}]
 
-    buyer = buyer_lens(buyer_spend(str(hd["buyer_id"])), set(bids["winner"].dropna()))
+    buyer = buyer_lens(spend_df, set(bids["winner"].dropna()))
     return {
         "tender": {"tid": tid, "date": hd["d"], "method": hd["method"], "buyer_id": str(hd["buyer_id"]),
                    "buyer_name": tr.name(hd["buyer_name"], en), "buyer_region": tr.region(hd["buyer_region"], en),

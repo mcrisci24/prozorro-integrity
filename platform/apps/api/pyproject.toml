@@ -41,3 +41,13 @@ filterwarnings = ["ignore::DeprecationWarning"]
 
 [tool.ruff]
 line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "SIM"]
+# B008: FastAPI's Depends()/Query() defaults are the framework's idiom. S101: asserts are fine in tests.
+# S608: SQL strings are assembled only from module constants; every value is a bound parameter (see warehouse/).
+# E501: long SQL and bilingual strings read better unwrapped. B905: zips are over columns of one frame.
+ignore = ["B008", "B905", "E501", "S101", "S110", "S603", "S607", "S608", "SIM102", "SIM105", "SIM108", "E731"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S105", "S106", "S311"]

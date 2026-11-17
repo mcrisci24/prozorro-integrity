@@ -1,0 +1,68 @@
+# Local, production-shaped stack: PostgreSQL (application data), Redis (shared result cache), API, web.
+#   cd platform
+#   copy .env.example .env      # then edit
+#   docker compose up --build
+# Nothing here is deployed anywhere; all services run on this machine. See docs/DEPLOYMENT.md.
+name: integrity-platform
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: integrity
+      POSTGRES_USER: integrity
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in platform/.env}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U integrity -d integrity"]
+      interval: 5s
+      retries: 20
+    ports: ["127.0.0.1:5432:5432"]
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--maxmemory", "512mb", "--maxmemory-policy", "allkeys-lru"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 20
+
+  api:
+    build: ./apps/api
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    environment:
+      PIP_ENV: ${PIP_ENV:-local}
+      PIP_DATABASE_URL: postgresql+psycopg://integrity:${POSTGRES_PASSWORD}@db:5432/integrity
+      PIP_REDIS_URL: redis://redis:6379/0
+      PIP_JWT_SECRET: ${PIP_JWT_SECRET:?set PIP_JWT_SECRET in platform/.env}
+      PIP_WAREHOUSE_MODE: ${PIP_WAREHOUSE_MODE:-live}
+      PIP_SNOWFLAKE_CONNECTION: ${PIP_SNOWFLAKE_CONNECTION:-prozorro}
+      PIP_ENABLE_CORTEX_TRANSLATE: "false"
+      PIP_CORS_ORIGINS: '["http://localhost:3000"]'
+      SNOWFLAKE_HOME: /home/app/.snowflake
+    volumes:
+      # research code and outputs, read-only
+      - ../analysis:/repo/analysis:ro
+      - ../data/gold:/repo/data/gold:ro
+      - ../data/silver:/repo/data/silver:ro
+      - ./packages:/srv/packages:ro          # shared contracts (PLATFORM_DIR resolves to /srv in the image)
+      # Snowflake profile + key, read-only. The profile's private_key_file must point inside this mount
+      # (see docs/DEPLOYMENT.md, "Snowflake credentials in the container").
+      - ${SNOWFLAKE_DIR:-~/.snowflake}:/home/app/.snowflake:ro
+      - apivar:/srv/api/var
+    ports: ["127.0.0.1:8000:8000"]
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    depends_on: [api]
+    environment:
+      API_ORIGIN: http://api:8000
+    ports: ["127.0.0.1:3000:3000"]
+
+volumes:
+  pgdata: {}
+  apivar: {}

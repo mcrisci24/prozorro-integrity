@@ -11,7 +11,7 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
 def now() -> dt.datetime:
-    return dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
+    return dt.datetime.now(dt.UTC).replace(tzinfo=None)
 
 
 class Base(DeclarativeBase):
@@ -27,7 +27,7 @@ class User(Base):
     locale: Mapped[str] = mapped_column(String(5), default="uk")
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[dt.datetime] = mapped_column(DateTime, default=now)
-    memberships: Mapped[list["Membership"]] = relationship(back_populates="user", cascade="all, delete-orphan")
+    memberships: Mapped[list[Membership]] = relationship(back_populates="user", cascade="all, delete-orphan")
 
 
 class Org(Base):
@@ -36,7 +36,7 @@ class Org(Base):
     name: Mapped[str] = mapped_column(String(200))
     plan: Mapped[str] = mapped_column(String(30), default="free")
     created_at: Mapped[dt.datetime] = mapped_column(DateTime, default=now)
-    memberships: Mapped[list["Membership"]] = relationship(back_populates="org", cascade="all, delete-orphan")
+    memberships: Mapped[list[Membership]] = relationship(back_populates="org", cascade="all, delete-orphan")
 
 
 ROLES = ("owner", "admin", "analyst", "viewer")
@@ -74,7 +74,7 @@ class Watchlist(Base):
     name: Mapped[str] = mapped_column(String(200))
     created_by: Mapped[int] = mapped_column(ForeignKey("users.id"))
     created_at: Mapped[dt.datetime] = mapped_column(DateTime, default=now)
-    items: Mapped[list["WatchItem"]] = relationship(back_populates="watchlist", cascade="all, delete-orphan")
+    items: Mapped[list[WatchItem]] = relationship(back_populates="watchlist", cascade="all, delete-orphan")
 
 
 class WatchItem(Base):

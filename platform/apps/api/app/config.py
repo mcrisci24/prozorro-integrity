@@ -36,7 +36,7 @@ class Settings(BaseSettings):
     warehouse_mode: Literal["live", "offline"] = "live"
     snowflake_connection: str = "prozorro"          # profile in ~/.snowflake/connections.toml
     query_timeout_s: int = 180
-    warehouse_pool: int = 3
+    warehouse_pool: int = 6
 
     # caching
     cache_ttl_s: int = 6 * 3600

@@ -4,7 +4,7 @@ Live state for the Prozorro procurement-corruption project. Written for a cold r
 that has read only `CLAUDE.md` and this file should know exactly where things stand and what to
 run next. Update at every gate and before stopping for any reason.
 
-**Last updated:** 2026-10-14
+**Last updated:** 2026-11-17 (see the dated sections at the end)
 **Updated by:** session 9 (professor's shadow-bidding questions; DASU violation relabelling)
 
 ---
@@ -560,3 +560,32 @@ Next: send Peter the six corrections in P6; re-run A5/A3/A2 on Peter's own favou
 - 2026-11-17 (later 3): Peter's Study A woven into the dashboard. Tab 6: 'The buyer's side' (his headline numbers, excess HHI by buyer group, channel table with our checks, buyer profile from GOLD for any EDRPOU, corrected Case A/B). Tender X-ray: buyer strip (HHI, largest share, direct share, winner's rank) as context, not a 9th check. buyer_spend() reproduces Case A exactly (419.58M, 84.7%, 55.6%, 66.0%; qid 01c879d7-0104-12ff-001b-805b01f230ea). Verified in browser: no exceptions. Deck: 3 slides inserted (model map, text findings, entities+LLM), 18 slides; originals byte-identical.
 - 2026-11-17 (later 4): deck cut to 12 slides (Mark asked: 18 too long); six detail model slides moved to deliverables/Buyer_Steering_Appendix_Nov2026.pptx; slide 9 notes summarise them. Kept slides byte-identical, animations on 5 and 6. Script ~10 min.
 - 2026-11-17 (later 5): deck cut to 7 slides (one point and one visual each): title, Peter's channels (verdict cards with bar charts), where (animated, text trimmed in place), evaluation (one chart, Mark's own takeaway), staged competition (animated, text trimmed in place), models (AUC chart, F1 and top-10% cards, method chips), close (trimmed). 14 cut slides in the appendix. Scripts and audio rebuilt from the notes.
+
+## 2026-11-17: commercial platform build (platform/, branch platform-v0)
+
+**What changed.** A full-stack rebuild of the console now lives in `platform/` on local branch
+`platform-v0` (no remote; nothing pushed). Next.js 16 / React 19 / TypeScript front end, FastAPI back
+end, same Snowflake views and `data/gold` files. The Streamlit console `analysis/dashboard/app.py` is
+unchanged and is the reference. Docs: `platform/README.md` (run commands), `platform/docs/`.
+
+**Evidence (all `reproduced` this session against the live warehouse, anchor 2026-04-17):**
+- Regression baseline captured from the *original* console with Streamlit AppTest
+  (`platform/baseline/streamlit_baseline.json`, 71 s). The API matches it exactly on every captured
+  number: hero 11,860 linked lots; linked bidders 1,080 / 157 / 1,164 / 125 and 1,282 rows; quiet-market
+  zone 91 pairs, 10% vs 3%; favouritism 161; priority 623; models 14 + 16 DASU codes; X-ray queue
+  2,864 / 12,825 lots and 1,009M UAH; one tender's eight tiles word for word; registers 450 / 196 /
+  395.7M / 64.
+- pytest: 73 passed (unit, live contract, regression). One port bug found by the regression and fixed:
+  the officer tile must say "none" whenever no bidder is favoured.
+- Writes: none to the warehouse, none to `data/`. The console's referral log (which appended to
+  `data/gold/referral_log.csv`) is a per-organisation table in the platform's own database.
+
+**Mark's instruction (17 Nov):** no "Peter"/"Пітер" anywhere and no A2/A3/A5/"Study A" codes in the
+platform; done in code, copy, API (`/favouritism/buyer-side`) and baseline. The original console and
+the decks still contain them (not touched).
+
+**Open:** Docker images not yet built (daemon was not running); e2e results go in
+`platform/docs/TEST_REPORT.md`; commercial blockers in `platform/docs/COMMERCIAL_READINESS.md`.
+
+**Next command:** `cd platform\apps\api; .venv\Scripts\python -m uvicorn app.main:app --port 8000`
+then `cd platform\apps\web; npm run dev` and open http://localhost:3000.

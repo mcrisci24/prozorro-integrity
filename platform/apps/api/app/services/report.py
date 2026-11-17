@@ -27,8 +27,8 @@ def check_text(c: dict, lang: str) -> tuple[str, str, str, str]:
     det_key = "detail"
     if state == "none" and "detail_none" in k:
         det_key = "detail_none"
-    elif state == "clear" and "detail_clear" in k:
-        det_key = "detail_clear"
+    elif (state == "clear" or (c["key"] == "officer_favoured" and not c.get("n"))) and "detail_clear" in k:
+        det_key = "detail_clear"          # the officer tile says "none" whenever no bidder is favoured
     officers = ", ".join(c.get("officers") or []) or k.get("no_officer", {}).get(lang, "")
     detail = k[det_key][lang].format(n=c.get("n", ""), of=c.get("of", ""), amount=_fmt(c.get("amount") or 0),
                                      date=c.get("date", ""), status=c.get("status", ""),
@@ -44,7 +44,7 @@ def xray_markdown(x: dict, lang: str = "en") -> str:
     lines = [f"# {L('Рентген тендера', 'Tender X-ray')} · {t['tid']}", "",
              f"**{t['buyer_name']}** · {t['buyer_region']} · CPV {t['cpv']} · {t['method']} · {t['date']}  ",
              f"{t['n_lots']} {L('лот(и)', 'lot(s)')} · {t['n_bidders']} {L('учасників', 'bidders')} · [Prozorro API]({t['prozorro_url']})",
-             "", f"_{L('Створено', 'Generated')} {dt.datetime.now(dt.timezone.utc):%Y-%m-%d %H:%M} UTC_", "",
+             "", f"_{L('Створено', 'Generated')} {dt.datetime.now(dt.UTC):%Y-%m-%d %H:%M} UTC_", "",
              "## " + L("Перевірки", "Checks"), "",
              "| " + " | ".join([L("Перевірка", "Check"), L("Стан", "State"), L("Деталі", "Detail"),
                                L("Наскільки підтверджено", "How well it held up")]) + " |",
@@ -67,7 +67,7 @@ def xray_markdown(x: dict, lang: str = "en") -> str:
         lines += [f"| {lk['a']} | {lk['b']} | {lk['kind']} | {lk['via']} |" for lk in x["links"]]
     if x.get("buyer_side"):
         b = x["buyer_side"]
-        lines += ["", "## " + L("Бік замовника (дослідження A)", "The buyer's side (Study A)"), "",
+        lines += ["", "## " + L("Бік замовника", "The buyer's side"), "",
                   f"- HHI {b['hhi']:,.0f} ({L('медіана', 'national median')} {b['national_hhi']:,})",
                   f"- {L('Частка найбільшого постачальника', 'Largest supplier share')}: {b['top1']:.0%}",
                   f"- {L('Без конкурентних торгів', 'Awarded without a competitive tender')}: {b['direct']:.0%} "

@@ -6,8 +6,6 @@ It is trained once and stored in var/models (keyed by the training file's size a
 instead of being retrained in every process as the console does."""
 from __future__ import annotations
 
-from app.core.jsonx import BadInput
-
 import io
 import logging
 import re
@@ -21,6 +19,7 @@ import pandas as pd
 
 from app.config import settings
 from app.core.cache import cache, key_of
+from app.core.jsonx import BadInput
 from app.data import gold
 
 logger = logging.getLogger("dasu")

@@ -3,6 +3,7 @@
 import { ArrowUpRight, Building2, FileWarning, Landmark } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { axis, base, EChart, type Tokens } from "@/components/charts/echart";
 import { DataTable } from "@/components/data/data-table";
@@ -90,6 +91,7 @@ function Meter({ x }: { x: XRay }) {
 
 export function XRayView({ tid }: { tid: string }) {
   const { t, locale } = usePrefs();
+  const router = useRouter();
   const q = useApi<XRay>(`/xray/${tid}`);
   const x = q.data;
 
@@ -208,7 +210,7 @@ export function XRayView({ tid }: { tid: string }) {
         <section id="buyer" className="scroll-mt-24">
           <Reveal>
             <Panel
-              title={t("Бік замовника (дослідження A, Пітер)", "The buyer's side (Study A, Peter)")}
+              title={t("Бік замовника", "The buyer's side")}
               subtitle={t("Контекст, а не перевірка: концентрація буває природною монополією чи малими закупівлями.", "Context, not a check: concentration can be a natural monopoly or a small buyer.")}
               actions={
                 <Link href={`/buyer/${tn.buyer_id}`} className="inline-flex items-center gap-1 text-[13px] text-s1 hover:underline">
@@ -218,8 +220,8 @@ export function XRayView({ tid }: { tid: string }) {
             >
               {x.buyer_side ? (
                 <Stagger className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                  <Kpi value={num(x.buyer_side.hhi, locale)} compare={`vs ${num(x.buyer_side.national_hhi, locale)}`} label={t("HHI замовника", "Buyer HHI")} sub={t("медіана по Україні (Пітер); понад 2 500 = висока концентрація", "national median (Peter); above 2,500 = highly concentrated")} source="live" />
-                  <Kpi value={pct(x.buyer_side.top1, locale)} compare={`vs ${pct(x.buyer_side.national_top1, locale)}`} label={t("частка найбільшого постачальника", "largest supplier's share")} sub={t("медіана по Україні (Пітер)", "national median (Peter)")} source="live" />
+                  <Kpi value={num(x.buyer_side.hhi, locale)} compare={`vs ${num(x.buyer_side.national_hhi, locale)}`} label={t("HHI замовника", "Buyer HHI")} sub={t("медіана по Україні; понад 2 500 = висока концентрація", "national median; above 2,500 = highly concentrated")} source="live" />
+                  <Kpi value={pct(x.buyer_side.top1, locale)} compare={`vs ${pct(x.buyer_side.national_top1, locale)}`} label={t("частка найбільшого постачальника", "largest supplier's share")} sub={t("медіана по Україні", "national median")} source="live" />
                   <Kpi value={pct(x.buyer_side.direct, locale)} label={t("без конкурентних торгів", "awarded without a competitive tender")} sub={`${t("з", "of")} ${uahShort(x.buyer_side.total, locale)}, 2018-2025, ${t("номінально", "nominal")}`} source="live" />
                   <Kpi
                     value={x.buyer_side.winner_rank ? `#${x.buyer_side.winner_rank}` : t("немає", "none")}
@@ -281,7 +283,7 @@ export function XRayView({ tid }: { tid: string }) {
                   kinds={kinds}
                   height={420}
                   label={t("Граф зв'язків між учасниками", "Graph of links between bidders")}
-                  onNodeClick={(n) => n.kind === "bidder" && window.location.assign(`/company/${n.id}`)}
+                  onNodeClick={(n) => n.kind === "bidder" && router.push(`/company/${n.id}`)}
                 />
               ) : (
                 <p className="text-sm text-ink-2">{t("Спільних власників і контактів між учасниками не знайдено.", "No shared owner or contact between the bidders.")}</p>
