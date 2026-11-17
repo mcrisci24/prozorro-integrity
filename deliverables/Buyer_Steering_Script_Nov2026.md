@@ -2,7 +2,7 @@
 
 Mark Crisci and Peter · 17 November 2026 · goes with `Buyer_Steering_Joint_Nov2026.pptx`
 
-About 1,670 words, roughly 13 minutes at a steady pace with pauses, before questions. Each section is one slide; read it as written. The same text is in the slide notes.
+About 1,733 words, roughly 13 minutes at a steady pace with pauses, before questions. Each section is one slide; read it as written. The same text is in the slide notes. Sections marked [Peter] are his to say; the rest are Mark's.
 
 Peter's figures are as he reported them. Where we checked them in the warehouse, the slide says so. The rebuild of Peter's favoured list (slides 3 and 5) is a first pass made on 17 November and has not been double-checked.
 
@@ -14,11 +14,11 @@ Good afternoon. Peter and I are presenting two studies of Ukraine's public procu
 
 ## Slide 2. The Buyer 
 
-Both studies use the same Prozorro data, in different slices. Peter uses every award, including direct awards. He compares each buyer with neighboring buyers in the same sector, adjusts for volume, and calls a vendor favored when it takes at least five times its peer market share. I use competitive lots with bids, link the bidders through the company register and the phones and emails in their bids, and check the results against AMCU and DASU decisions. Along the bottom: the median buyer's HHI is 2,067, and 39.5 percent of buyer-years are above the 2,500 antitrust line. But concentration alone is not a red flag: 279 of the 290 buyers where I find a favored supplier are not concentrated at all. We both test against an expectation.
+[Peter] Thanks, Mark. My study, Study A, looks at buyers: does a public body send far more of its money to one supplier than neighboring buyers in the same sector do? I use every award, including direct awards, 27.75 million of them. I compare each buyer with its regional peers, adjust for how much it buys, and call a vendor favored when it takes at least five times its peer market share. Mark works from the other side: competitive lots with bids, the company register, and the phones and emails in the bids. Along the bottom are my numbers for the whole market: the median buyer's HHI is 2,067, and 39.5 percent of buyer-years are above the 2,500 antitrust line. But concentration alone is not a red flag, and Mark's data agrees: 279 of the 290 buyers where he finds a favored supplier are not concentrated at all. So we both test against an expectation.
 
 ## Slide 3. How do buyers steer?
 
-Peter tested three ways a buyer could steer money. A2, rejecting a cheaper rival: favored firms gain from it less often, 10.35 against 12.24 percent, so he rejects it. Our data agrees, but the next slide shows evaluation still matters. A5, direct awards: favored vendors get 1.48 times as many large contracts without a tender. When we rebuild his list we get the same gap, but most of it is which buyers and what they buy: within the same buyer it falls to 1.22, and it reverses if utilities are included. A3, a staged rival with the same owner: 1.73 times. It holds, but it is rare and mostly before the invasion. These rebuild figures are a first pass, and we want to re-run them on Peter's own list.
+[Peter] I tested three ways a buyer could steer money to a favored vendor. A2, rejecting a cheaper rival: favored firms gain from it less often, 10.35 against 12.24 percent, so I rejected that channel. A5, direct awards: favored vendors get 1.48 times as many large contracts without a tender. Mark rebuilt my list and got the same gap, but most of it is between buyers: within the same buyer it falls to 1.22, and it reverses if utilities are included, so I want to test it within buyers next. A3, a losing rival that shares an owner with the winner: 1.73 times. It holds, but it is rare and mostly before the invasion. We plan to re-run all three together on my list. Mark will show what the audit data adds on the first one.
 
 ## Slide 4. Bid evaluation bends towards the favorite
 
@@ -30,7 +30,7 @@ Here the two studies agree most strongly. Pairs of firms that keep bidding again
 
 ## Slide 6. Where: local buyers, Zhytomyr, army supply
 
-Both studies point local. In Peter's data, city councils and municipal departments show 3.4 times the excess concentration of central ministries. In mine, lots contested by commonly owned pairs are 4.3 times over-represented in Zhytomyr region, where Peter's Case B is. In wartime, linked bidders concentrate in army clothing and food, and sanctioned firms keep winning in defense 2.6 times as often. One limit: secret wartime defense purchases are not published, so none of this covers them.
+[Peter] Where does it happen? Both studies point local. In my data, city councils and municipal departments show 3.4 times the excess concentration of central ministries, which face more media scrutiny. Mark's data points the same way: lots contested by commonly owned pairs are 4.3 times over-represented in Zhytomyr region, in wartime linked bidders concentrate in army clothing and food, and sanctioned firms keep winning in defense 2.6 times as often. One limit for both of us: secret wartime defense purchases are not published, so none of this covers them. Mark checked my two case studies in the warehouse, and he'll take you through them.
 
 ## Slide 7. Case A is Marhanets, driven by one contract
 

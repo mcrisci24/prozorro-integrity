@@ -1060,7 +1060,7 @@ def write_script() -> None:
     lines = ["# Who steers public money, and how: presentation script", "",
              "Mark Crisci and Peter · 17 November 2026 · goes with `Buyer_Steering_Joint_Nov2026.pptx`", "",
              f"About {words:,} words, roughly {round(words / 130)} minutes at a steady pace with pauses, before questions. "
-             "Each section is one slide; read it as written. The same text is in the slide notes.", "",
+             "Each section is one slide; read it as written. The same text is in the slide notes. Sections marked [Peter] are his to say; the rest are Mark's.", "",
              "Peter's figures are as he reported them. Where we checked them in the warehouse, the slide says so. "
              "The rebuild of Peter's favoured list (slides 3 and 5) is a first pass made on 17 November and has "
              "not been double-checked.", "", "---", ""]
