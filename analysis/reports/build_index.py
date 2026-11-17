@@ -55,6 +55,11 @@ SECTIONS = [
          "5 November findings."),
         ("Presentation_Script.docx", "Speaking script for the deck",
          "Slide by slide, in plain English."),
+        ("Buyer_Steering_Joint_Nov2026.pptx", "Presentation, 17 November (with Peter)",
+         "Eleven slides joining Peter's Study A (buyer steering) with the bidder-side work: his three channel tests, "
+         "what DASU's findings add, and his two case studies with the figures corrected in the warehouse."),
+        ("Buyer_Steering_Script_Nov2026.docx", "Speaking script for the 17 November deck",
+         "Word for word, slide by slide; the same text is in the slide notes."),
         ("Professor_Questions_Status_Mark_Crisci_v4.docx", "The professor's questions",
          "Each question from the first meeting, answered or scoped."),
         ("Cartel_Screening_Audit_Mark_Crisci.docx", "Cartel screening audit",

@@ -1,0 +1,106 @@
+
+### owners view columns  qid=01c878c4-0104-130f-001b-805b01efb3ce  1.4s  rows=5
+COLUMN_NAME | DATA_TYPE
+EDRPOU | TEXT
+ROLE | TEXT
+PARTY_NORM | TEXT
+PERSON | TEXT
+IS_CORPORATE | BOOLEAN
+
+### owners roles  qid=01c878c4-0104-133a-001b-805b01f04fa2  0.1s  rows=3
+ROLE | N | FIRMS
+founder | 2921252 | 1628370
+signer | 2533495 | 1830601
+beneficiary | 807801 | 650756
+
+### Oliivka 04348409 integrity in bid view  qid=01c878c4-0104-13b1-001b-805b01f0b2a2  2.4s  rows=1
+WHO | ROWS_ | DIST_BID_ROWS | LOTS | TENDERS | LOTS_NBFIELD2 | LOTS_ACTUAL2 | NB_MISMATCH | NB_INCONSISTENT | MULTI_WINNER | LOTS2_WITH_WINNER | LOTS2_WINNER_AMONG_BIDDERS | TENDERS_ACTUAL2
+1 / ОЛІЇВСЬКА СІЛЬСЬКА РАДА ЖИТОМИРСЬКОГО РАЙОНУ ЖИТОМИРСЬКОЇ ОБЛАСТІ / Житомирська область / general | 364 | 364 | 117 | 108 | 90 | 90 | 0 | 0 | 0 | 73 | 73 | 83
+
+### national integrity of bid view  qid=01c878c4-0104-133a-001b-805b01f04fa6  2.2s  rows=1
+ROWS_ | DIST_BIDS | LOTS | D0 | D1
+5407083 | 5407083 | 2515965 | 2019-12-31 08:00:00 | 2026-04-17 07:33:00
+
+### rates by group, all roles vs non-signer roles  qid=01c878c4-0104-130f-001b-805b01efb3d2  16.7s  rows=7
+GRP | LOTS2 | L_ANY | L_NONSIGNER | LOTS_W | LW_ANY | LW_NONSIGNER | WL_DYADS | WL_DYADS_LINKED | WL_DYADS_LINKED_NS | DUELS | DUELS_LINKED | DUELS_LINKED_NS
+national | 1297247 | 4263 | 3439 | 1178112 | 1726 | 1261 | 2666683 | 1726 | 1261 | 653768 | 1009 | 740
+national_excl_oliivka | 1296842 | 4256 | 3439 | 1177741 | 1723 | 1261 | 2665565 | 1723 | 1261 | 653610 | 1009 | 740
+zhytomyr | 49768 | 353 | 279 | 46464 | 211 | 170 | 114011 | 211 | 170 | 22067 | 154 | 135
+village_councils | 21916 | 174 | 140 | 19661 | 88 | 68 | 44304 | 88 | 68 | 11206 | 52 | 50
+zhytomyr_vc | 1739 | 84 | 61 | 1545 | 62 | 46 | 3736 | 62 | 46 | 815 | 43 | 41
+zhytomyr_vc_excl_O1 | 1649 | 77 | 61 | 1472 | 59 | 46 | 3536 | 59 | 46 | 786 | 43 | 41
+oliivka_04348409 | 90 | 7 | 0 | 73 | 3 | 0 | 200 | 3 | 0 | 29 | 0 | 0
+
+### Oliivka linked lots detail  qid=01c878c4-0104-11cc-001b-805b01f1d21a  14.9s  rows=7
+TID | LK | D | NB | W | FA | FB | NS | K | NF | ROLES_A | ROLES_B | LOTS_IN_TENDER
+5f0fb48560c2498c83ceae4717c86b3f | 5f0fb48560c2498c83ceae4717c86b3f|__single | 2020-09-11 00:00:00 | 4 | 41198416 | 13577250 | 36427918 | 0 | КОВАЛЬЧУКРУСЛАНАМИКОЛАЇВНА | 4 | signer | signer | 1
+2b23e95a42c84f9e855003fe599f7972 | 2b23e95a42c84f9e855003fe599f7972|__single | 2020-09-11 00:00:00 | 4 | 31481658 | 13577250 | 36427918 | 0 | КОВАЛЬЧУКРУСЛАНАМИКОЛАЇВНА | 4 | signer | signer | 1
+6a3f319bccd74a6c855ffa99157d2700 | 6a3f319bccd74a6c855ffa99157d2700|__single | 2021-08-01 00:00:00 | 5 | 36427918 | 13577250 | 36427918 | 0 | КОВАЛЬЧУКРУСЛАНАМИКОЛАЇВНА | 4 | signer | signer | 1
+b4c9ed4556d349729c5b4417dd19bfbe | b4c9ed4556d349729c5b4417dd19bfbe|__single | 2021-09-07 10:17:00 | 3 | 13577250 | 13577250 | 36427918 | 0 | КОВАЛЬЧУКРУСЛАНАМИКОЛАЇВНА | 4 | signer | signer | 1
+84a3f2cc933d42cf877ad86b6aedd581 | 84a3f2cc933d42cf877ad86b6aedd581|__single | 2021-09-13 08:06:00 | 5 | 36427918 | 13577250 | 36427918 | 0 | КОВАЛЬЧУКРУСЛАНАМИКОЛАЇВНА | 4 | signer | signer | 1
+60a2889768d0445bb718b3492593c2cc | 60a2889768d0445bb718b3492593c2cc|__single | 2021-09-15 09:43:00 | 5 | 41198416 | 13577250 | 36427918 | 0 | КОВАЛЬЧУКРУСЛАНАМИКОЛАЇВНА | 4 | signer | signer | 1
+972943ee35404d3c846fd93d85a8d77e | 972943ee35404d3c846fd93d85a8d77e|__single | 2021-11-11 10:01:00 | 3 | 41198416 | 13577250 | 36427918 | 0 | КОВАЛЬЧУКРУСЛАНАМИКОЛАЇВНА | 4 | signer | signer | 1
+
+### Oliivka lots by year x method (actual >=2 bidders)  qid=01c878c4-0104-11cc-001b-805b01f1d21e  6.9s  rows=17
+YR | METHOD | LOTS2 | LOTS_W | TENDERS_W | DUELS | LINKED | WL_LINKED
+2020 | aboveThresholdUA | 15 | 12 | 12 | 5 | 2 | 0
+2020 | belowThreshold | 13 | 12 | 12 | 2 | 0 | 0
+2020 | None | 28 | 24 | 24 | 7 | 2 | 0
+2021 | aboveThresholdUA | 32 | 21 | 20 | 13 | 4 | 2
+2021 | belowThreshold | 7 | 6 | 6 | 3 | 1 | 1
+2021 | priceQuotation | 7 | 6 | 6 | 0 | 0 | 0
+2021 | None | 46 | 33 | 32 | 16 | 5 | 3
+2022 | aboveThreshold | 1 | 1 | 1 | 0 | 0 | 0
+2022 | aboveThresholdUA | 3 | 3 | 3 | 0 | 0 | 0
+2022 | belowThreshold | 6 | 6 | 4 | 6 | 0 | 0
+2022 | priceQuotation | 1 | 1 | 1 | 0 | 0 | 0
+2022 | None | 11 | 11 | 9 | 6 | 0 | 0
+2024 | priceQuotation | 3 | 3 | 3 | 0 | 0 | 0
+2024 | None | 3 | 3 | 3 | 0 | 0 | 0
+2025 | priceQuotation | 2 | 2 | 2 | 0 | 0 | 0
+2025 | None | 2 | 2 | 2 | 0 | 0 | 0
+None | None | 90 | 73 | 70 | 29 | 7 | 3
+
+### GOLD 04348409 versions  qid=01c878c4-0104-14ca-001b-805b01f1f1d2  0.4s  rows=1
+ROWS_ | TID | HID | NAMES | NM | RG
+2235 | 2235 | 2235 | 2 | ОЛІЇВСЬКА СІЛЬСЬКА РАДА ЖИТОМИРСЬКОГО РАЙОНУ ЖИТОМИРСЬКОЇ ОБЛАСТІ | Житомирська область
+
+### GOLD 04348409 method mix, latest version per tender  qid=01c878c4-0104-130f-001b-805b01efb3e6  0.4s  rows=26
+PROCUREMENT_METHOD | STATUS | VALUE_CURRENCY | N | VAL | CONTRACT | N_CONTRACT_NONNULL | N_SUBC | SUBC2 | SUBC2_1825
+limited | active | UAH | 7 | 492362 | 0 | 4 | 7 | 0 | 0
+limited | active | None | 7 | 492362 | 0 | 4 | 7 | 0 | 0
+limited | cancelled | UAH | 19 | 1804429 | 0 | 14 | 19 | 0 | 0
+limited | cancelled | None | 19 | 1804429 | 0 | 14 | 19 | 0 | 0
+limited | complete | UAH | 2044 | 220821817 | 221836734 | 2044 | 2044 | 0 | 0
+limited | complete | None | 2044 | 220821817 | 221836734 | 2044 | 2044 | 0 | 0
+limited | None | None | 2070 | 223118608 | 221836734 | 2062 | 2070 | 0 | 0
+open | active.awarded | UAH | 1 | 2640918 | 0 | 1 | 1 | 1 | 1
+open | active.awarded | None | 1 | 2640918 | 0 | 1 | 1 | 1 | 1
+open | active.qualification | UAH | 1 | 2444214 | None | 0 | 1 | 1 | 1
+open | active.qualification | None | 1 | 2444214 | None | 0 | 1 | 1 | 1
+open | cancelled | UAH | 32 | 122901073 | 0 | 10 | 32 | 17 | 17
+open | cancelled | None | 32 | 122901073 | 0 | 10 | 32 | 17 | 17
+open | complete | UAH | 88 | 95992510 | 70312926 | 88 | 88 | 71 | 71
+open | complete | None | 88 | 95992510 | 70312926 | 88 | 88 | 71 | 71
+open | unsuccessful | UAH | 25 | 17453391 | 0 | 1 | 25 | 6 | 6
+open | unsuccessful | None | 25 | 17453391 | 0 | 1 | 25 | 6 | 6
+open | None | None | 147 | 241432105 | 70312926 | 100 | 147 | 96 | 96
+selective | cancelled | UAH | 3 | 1904840 | 0 | 1 | 3 | 1 | 1
+selective | cancelled | None | 3 | 1904840 | 0 | 1 | 3 | 1 | 1
+selective | complete | UAH | 12 | 3851072 | 3178606 | 12 | 12 | 11 | 11
+selective | complete | None | 12 | 3851072 | 3178606 | 12 | 12 | 11 | 11
+selective | unsuccessful | UAH | 3 | 78362 | 0 | 1 | 3 | 1 | 1
+selective | unsuccessful | None | 3 | 78362 | 0 | 1 | 3 | 1 | 1
+selective | None | None | 18 | 5834274 | 3178606 | 14 | 18 | 13 | 13
+None | None | None | 2235 | 470384987 | 295328266 | 2176 | 2235 | 109 | 109
+
+### query log
+('owners view columns', '01c878c4-0104-130f-001b-805b01efb3ce', 1.4)
+('owners roles', '01c878c4-0104-133a-001b-805b01f04fa2', 0.1)
+('Oliivka 04348409 integrity in bid view', '01c878c4-0104-13b1-001b-805b01f0b2a2', 2.4)
+('national integrity of bid view', '01c878c4-0104-133a-001b-805b01f04fa6', 2.2)
+('rates by group, all roles vs non-signer roles', '01c878c4-0104-130f-001b-805b01efb3d2', 16.7)
+('Oliivka linked lots detail', '01c878c4-0104-11cc-001b-805b01f1d21a', 14.9)
+('Oliivka lots by year x method (actual >=2 bidders)', '01c878c4-0104-11cc-001b-805b01f1d21e', 6.9)
+('GOLD 04348409 versions', '01c878c4-0104-14ca-001b-805b01f1f1d2', 0.4)
+('GOLD 04348409 method mix, latest version per tender', '01c878c4-0104-130f-001b-805b01efb3e6', 0.4)

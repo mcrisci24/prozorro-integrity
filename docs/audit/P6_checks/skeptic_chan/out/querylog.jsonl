@@ -1,0 +1,6 @@
+{"query": "k1_gold_dupes", "qid": "01c878c3-0104-14cd-001b-805b01f1e266", "sec": 1.8, "rows": 1}
+{"query": "k2a_a5_buyer200k", "qid": "01c878c3-0104-14cd-001b-805b01f1e26a", "sec": 3.7, "rows": 6}
+{"query": "k2b_a5_pair200k", "qid": "01c878c4-0104-133a-001b-805b01f04f9a", "sec": 9.5, "rows": 2}
+{"query": "k3_a3_edr_g1", "qid": "01c878c4-0104-130f-001b-805b01efb3d6", "sec": 10.3, "rows": 6}
+{"query": "k4a_dasu_method", "qid": "01c878c4-0104-130f-001b-805b01efb3e2", "sec": 3.9, "rows": 35}
+{"query": "k4b_dasu_buyer", "qid": "01c878c4-0104-11cc-001b-805b01f1d216", "sec": 2.9, "rows": 322}

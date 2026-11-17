@@ -1,0 +1,17 @@
+d,period,grp,lots,linked
+P5_all,prewar,fav,226039,824
+P5_all,prewar,other,262096,444
+P5_all,war,fav,227748,184
+P5_all,war,other,462229,274
+P5_all_strict,prewar,fav,63921,353
+P5_all_strict,prewar,other,424214,915
+P5_all_strict,war,fav,50864,32
+P5_all_strict,war,other,639113,426
+P5_half,prewar,fav,163504,612
+P5_half,prewar,other,324631,656
+P5_half,war,fav,158349,87
+P5_half,war,other,531628,371
+ours_2x,prewar,fav,4849,34
+ours_2x,prewar,other,483286,1234
+ours_2x,war,fav,3032,0
+ours_2x,war,other,686945,458

@@ -1,0 +1,43 @@
+
+### EDR rows of the two firms  qid=01c878c5-0104-11cc-001b-805b01f1d22a  0.2s  rows=17
+EDRPOU | ROLE | PARTY_NORM | IS_CORPORATE
+13577250 | beneficiary | САРОЯН АРМЕН АЗАТОВИЧ | False
+13577250 | beneficiary | САРОЯН АРМЕН АЗАТОВИЧ | False
+13577250 | founder | САРОЯН АРМЕН АЗАТОВИЧ | False
+13577250 | founder | САРОЯН АРМЕН АЗАТОВИЧ | False
+13577250 | signer | КОВАЛЬЧУК РУСЛАНА МИКОЛАЇВНА | False
+13577250 | signer | КОВАЛЬЧУК РУСЛАНА МИКОЛАЇВНА | False
+13577250 | signer | КРИСЮК РОМАН АНАТОЛІЙОВИЧ | False
+13577250 | signer | КРИСЮК РОМАН АНАТОЛІЙОВИЧ | False
+13577250 | signer | КРИСЮК РОМАН АНАТОЛІЙОВИЧ КЕРІВНИК | False
+13577250 | signer | КРИСЮК РОМАН АНАТОЛІЙОВИЧ КЕРІВНИК | False
+13577250 | signer | САРОЯН АЗАТ АБРАМОВИЧ | False
+13577250 | signer | САРОЯН АЗАТ АБРАМОВИЧ | False
+36427918 | beneficiary | ГРИГОРЯН АРТАШЕС ВААГНІ | False
+36427918 | founder | ГРИГОРЯН АРТАШЕС ВААГНІ | False
+36427918 | signer | ГРИГОРЯН АРТАШЕС ВААГНІ | False
+36427918 | signer | ГРИГОРЯН АРТАШЕС ВААГНІ КЕРІВНИК | False
+36427918 | signer | КОВАЛЬЧУК РУСЛАНА МИКОЛАЇВНА | False
+
+### all EDR rows carrying the Kovalchuk key  qid=01c878c5-0104-133a-001b-805b01f04faa  0.8s  rows=5
+EDRPOU | ROLE | PARTY_NORM
+13577250 | signer | КОВАЛЬЧУК РУСЛАНА МИКОЛАЇВНА
+13577250 | signer | КОВАЛЬЧУК РУСЛАНА МИКОЛАЇВНА
+36427918 | signer | КОВАЛЬЧУК РУСЛАНА МИКОЛАЇВНА
+37572918 | signer | КОВАЛЬЧУК РУСЛАНА МИКОЛАЇВНА
+41498909 | signer | КОВАЛЬЧУК РУСЛАНА МИКОЛАЇВНА
+
+### rates: all roles vs founder/beneficiary/head only; construction baselines  qid=01c878c5-0104-130f-001b-805b01efb3f2  11.1s  rows=7
+GRP | LOTS2 | L_ANY | L_OWNER_OR_HEAD | LOTS_W | LW_ANY | LW_OWNER_OR_HEAD
+national | 1297247 | 4263 | 3595 | 1178112 | 1726 | 1363
+national_cpv45 | 92182 | 371 | 200 | 76946 | 219 | 121
+zhytomyr_cpv45 | 2897 | 67 | 6 | 2455 | 39 | 3
+vc_cpv45 | 5238 | 44 | 12 | 4474 | 25 | 5
+zhytomyr_vc | 1739 | 84 | 61 | 1545 | 62 | 46
+oliivka_04348409 | 90 | 7 | 0 | 73 | 3 | 0
+oliivka_cpv45 | 30 | 7 | 0 | 25 | 3 | 0
+
+### query log
+('EDR rows of the two firms', '01c878c5-0104-11cc-001b-805b01f1d22a', 0.2)
+('all EDR rows carrying the Kovalchuk key', '01c878c5-0104-133a-001b-805b01f04faa', 0.8)
+('rates: all roles vs founder/beneficiary/head only; construction baselines', '01c878c5-0104-130f-001b-805b01efb3f2', 11.1)

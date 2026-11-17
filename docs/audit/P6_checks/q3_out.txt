@@ -1,0 +1,230 @@
+
+### sample ids + ubc distribution on competitive complete  qid=01c878b1-0104-14ca-001b-805b01f1f09a  1.1s
+PMT | UBC | SB | N | TID_EX | HASH_EX
+aboveThreshold | 1 | True | 213 | UA-2025-11-25-014388-a | a8813a6abf514aa29a9e1b33eb957c45
+aboveThreshold | 2 | False | 106 | UA-2025-06-19-010478-a | 56351033561f44cbb9354e525e61a2fa
+aboveThreshold | 3 | False | 66 | UA-2025-08-13-011140-a | 61b1827368794bdab492ce4f14bb43d4
+aboveThreshold | 4 | False | 25 | UA-2025-08-26-010603-a | 9dcd8d654a4e40ef90d406c9a3dda2c0
+aboveThreshold | 5 | False | 13 | UA-2025-02-26-009524-a | 20622dc1c06046a7aadcc5e6fd784458
+aboveThreshold | 6 | False | 2 | UA-2024-02-14-009643-a | 8e50f9e5efed4752b28f8b3d5fd80d51
+aboveThreshold | 7 | False | 1 | UA-2024-09-09-011569-a | d2461d0bd8a84eb5aa891ad40846681a
+aboveThresholdEU | 2 | False | 2 | UA-2017-01-17-000832-b | 28ef26bffde246008302dc0058ed6939
+aboveThresholdEU | 3 | False | 2 | UA-2020-12-18-016439-c | e60bdd47d20d490bbeb0b83a813c8c69
+aboveThresholdEU | 4 | False | 3 | UA-2021-12-10-008740-c | bbe7f2607d16497493d5c6395c95ac12
+aboveThresholdEU | 5 | False | 1 | UA-2020-12-09-015792-c | 525ba2747ddf4866ad616415c3021e8f
+aboveThresholdEU | 6 | False | 1 | UA-2021-02-15-010763-c | 307665b94c6f44b2b46b1a247b8ad623
+aboveThresholdUA | 2 | False | 147 | UA-2020-08-04-007830-a | b7268d248d0f43ee9b9ac3d8dde2881f
+aboveThresholdUA | 3 | False | 70 | UA-2021-10-13-004756-b | 110db001b3964ba2b3754dfb5b478158
+aboveThresholdUA | 4 | False | 26 | UA-2020-12-18-014835-c | 4f5ce982d9d14dacb5ef519d3ac2c9da
+aboveThresholdUA | 5 | False | 12 | UA-2021-09-21-004424-b | 5440062e8d8b49799d854df1ec5aca21
+aboveThresholdUA | 6 | False | 8 | UA-2017-04-20-001153-b | 6c07442cf2d043509e9ec10e8bc45e54
+aboveThresholdUA | 7 | False | 4 | UA-2020-04-16-008956-b | d8c512a305594c7d8b565bc3782d98a3
+aboveThresholdUA | 10 | False | 1 | UA-2021-02-19-012594-b | d87a78284e3a46f8ad9db203ca7aa6c3
+aboveThresholdUA | 12 | False | 1 | UA-2021-02-19-012379-b | e189333d738742288e65783f8d02d5a1
+belowThreshold | 1 | True | 37 | UA-2016-03-25-000242-a | 7d397f09323c469bb42b82a756c1f889
+belowThreshold | 2 | False | 18 | UA-2016-06-14-000465-c | 66f703ccf0ef4faf8f01b80ebb1bcbbd
+belowThreshold | 3 | False | 16 | UA-2016-09-19-000943-c | 810e6fe83dda445c80f76409663eaf64
+belowThreshold | 4 | False | 13 | UA-2016-05-06-000127-b | 2dba7fdaa76949dabbfc09f158429787
+belowThreshold | 5 | False | 2 | UA-2020-09-24-013971-a | 13b27dbb995349b69e692f73fedafe4a
+belowThreshold | 6 | False | 1 | UA-2016-07-07-000585-c | fe848c627cae430bbd36e1960273f24f
+belowThreshold | 7 | False | 3 | UA-2021-02-12-008327-c | f53a81fb707b41ae9cb546ef88ee307f
+belowThreshold | 8 | False | 3 | UA-2016-04-06-000341-c | b01af58a4fe846f5b36c946cbedac198
+belowThreshold | 9 | False | 1 | UA-2016-06-30-000054-c | 35336559f06447fd9ee64ad41a253a2f
+esco | 2 | False | 29 | UA-2017-11-08-002310-c | 0f9b51a2e06b4d1f842a783824559c1e
+esco | 3 | False | 5 | UA-2020-04-16-008500-b | c08d33bc002a4ccfad7647a3cc2bcaa0
+negotiation | 0 | True | 67 | UA-2019-04-18-001828-a | 743995ad8186435a912d74716eff1950
+negotiation.quick | 0 | True | 57 | UA-2022-01-31-010083-b | 7bacb48ec7e14eac8f41c79f55aacab9
+priceQuotation | 1 | True | 5 | UA-2021-03-24-001998-c | 091c773f0be346c8bef827997e03df73
+priceQuotation | 2 | False | 12 | UA-2025-07-16-002281-a | 4ac2f1b438b54516b2727fa58e58587f
+priceQuotation | 3 | False | 9 | UA-2025-05-27-010008-a | ba0f17991ef74a5a92dd433f3225b50f
+priceQuotation | 4 | False | 2 | UA-2025-09-25-013339-a | c00c3bcd967944f0b9d2328d05330a6d
+priceQuotation | 5 | False | 4 | UA-2025-08-12-006767-a | 60f8349b59ac430392a3a0ec74508ab2
+priceQuotation | 6 | False | 4 | UA-2023-03-09-009633-a | b3a9f89756e848cf8c6a8f59b67d0450
+priceQuotation | 7 | False | 2 | UA-2024-10-23-015104-a | b6326c01b8bf4f0db09202760e69a8dd
+priceQuotation | 8 | False | 1 | UA-2025-12-04-019344-a | 66d24dfbafb04210bad40ee35e8543d5
+priceQuotation | 12 | False | 1 | UA-2024-11-13-010811-a | 837f06f82ea54affb731dfa73eedbdd2
+priceQuotation | 15 | False | 1 | UA-2024-11-22-012794-a | 2d47fbeb07fa41b8bce38a5c3aa32094
+priceQuotation | 17 | False | 1 | UA-2024-11-13-010492-a | 63a100430f9f420d84026b70425b497a
+reporting | 0 | True | 7833 | UA-2017-09-29-000033-c | 7175195287db4c43a3cb62c25036ea6e
+
+### shares: all years  qid=01c878b1-0104-130e-001b-805b01f1b116  0.9s
+W | N_ALL | N_NC_A | N_NC_B | N_NC_C | CNT_PCT_A | CNT_PCT_B | CNT_PCT_C | TCA_MUSD_UAH | TCA_PCT_A | TCA_PCT_B | TCA_PCT_C | WAA_M | WAA_PCT_A | WAA_PCT_C | VA_M | VA_PCT_A | VA_PCT_C | TCA_POP | WAA_POP | VA_POP
+all | 8831 | 7957 | 7957 | 8212 | 90.1 | 90.1 | 93.0 | 4628.9 | 45.5 | 45.5 | 69.9 | 4255.8 | 42.2 | 68.7 | 4755.3 | 44.4 | 68.2 | 8831 | 8831 | 8797
+
+### shares: since 2022-02-24  qid=01c878b1-0104-133a-001b-805b01f04e8a  0.7s
+W | N_ALL | N_NC_A | N_NC_B | N_NC_C | CNT_PCT_A | CNT_PCT_B | CNT_PCT_C | TCA_MUSD_UAH | TCA_PCT_A | TCA_PCT_B | TCA_PCT_C | WAA_M | WAA_PCT_A | WAA_PCT_C | VA_M | VA_PCT_A | VA_PCT_C | TCA_POP | WAA_POP | VA_POP
+since_inv | 2279 | 1804 | 1804 | 2026 | 79.2 | 79.2 | 88.9 | 2752.6 | 42.1 | 42.1 | 82.9 | 2738.5 | 42.3 | 83.3 | 2812.8 | 41.2 | 81.3 | 2279 | 2279 | 2279
+
+### shares: since 2022-10-19  qid=01c878b1-0104-133a-001b-805b01f04e8e  0.4s
+W | N_ALL | N_NC_A | N_NC_B | N_NC_C | CNT_PCT_A | CNT_PCT_B | CNT_PCT_C | TCA_MUSD_UAH | TCA_PCT_A | TCA_PCT_B | TCA_PCT_C | WAA_M | WAA_PCT_A | WAA_PCT_C | VA_M | VA_PCT_A | VA_PCT_C | TCA_POP | WAA_POP | VA_POP
+since_1178 | 2231 | 1764 | 1764 | 1981 | 79.1 | 79.1 | 88.8 | 2716.2 | 42.4 | 42.4 | 83.0 | 2702.1 | 42.6 | 83.4 | 2776.3 | 41.5 | 81.4 | 2231 | 2231 | 2231
+
+### shares by period  qid=01c878b1-0104-133a-001b-805b01f04e92  0.4s
+PERIOD | N_ALL | N_NC_A | N_NC_B | N_NC_C | CNT_PCT_A | CNT_PCT_B | CNT_PCT_C | TCA_MUSD_UAH | TCA_PCT_A | TCA_PCT_B | TCA_PCT_C | WAA_M | WAA_PCT_A | WAA_PCT_C | VA_M | VA_PCT_A | VA_PCT_C | TCA_POP | WAA_POP | VA_POP
+1_pre_invasion | 6552 | 6153 | 6153 | 6186 | 93.9 | 93.9 | 94.4 | 1876.3 | 50.6 | 50.6 | 50.8 | 1517.4 | 42.0 | 42.3 | 1942.5 | 49.0 | 49.2 | 6552 | 6552 | 6518
+2_inv_to_1178 | 48 | 40 | 40 | 45 | 83.3 | 83.3 | 93.8 | 36.4 | 22.7 | 22.7 | 77.0 | 36.4 | 22.7 | 77.0 | 36.6 | 22.6 | 76.6 | 48 | 48 | 48
+3_post_1178 | 2231 | 1764 | 1764 | 1981 | 79.1 | 79.1 | 88.8 | 2716.2 | 42.4 | 42.4 | 83.0 | 2702.1 | 42.6 | 83.4 | 2776.3 | 41.5 | 81.4 | 2231 | 2231 | 2231
+
+### shares by year  qid=01c878b1-0104-11cc-001b-805b01f1d10e  0.4s
+YR | N_ALL | N_NC_A | N_NC_B | N_NC_C | CNT_PCT_A | CNT_PCT_B | CNT_PCT_C | TCA_MUSD_UAH | TCA_PCT_A | TCA_PCT_B | TCA_PCT_C | WAA_M | WAA_PCT_A | WAA_PCT_C | VA_M | VA_PCT_A | VA_PCT_C | TCA_POP | WAA_POP | VA_POP
+2016 | 677 | 626 | 626 | 631 | 92.5 | 92.5 | 93.2 | 163.1 | 90.3 | 90.3 | 90.5 | 85.5 | 81.6 | 81.9 | 166.1 | 88.7 | 88.9 | 677 | 677 | 677
+2017 | 1004 | 939 | 939 | 939 | 93.5 | 93.5 | 93.5 | 412.9 | 34.6 | 34.6 | 34.6 | 312.9 | 23.5 | 23.5 | 424.0 | 33.7 | 33.7 | 1004 | 1004 | 981
+2018 | 1417 | 1378 | 1378 | 1378 | 97.2 | 97.2 | 97.2 | 260.6 | 48.9 | 48.9 | 48.9 | 184.1 | 30.9 | 30.9 | 265.6 | 48.0 | 48.0 | 1417 | 1417 | 1416
+2019 | 1675 | 1637 | 1637 | 1637 | 97.7 | 97.7 | 97.7 | 256.5 | 40.1 | 40.1 | 40.1 | 253.8 | 40.3 | 40.3 | 266.3 | 39.5 | 39.5 | 1675 | 1675 | 1675
+2020 | 915 | 818 | 818 | 830 | 89.4 | 89.4 | 90.7 | 418.3 | 37.6 | 37.6 | 38.1 | 334.2 | 22.9 | 23.6 | 422.5 | 37.2 | 37.7 | 915 | 915 | 905
+2021 | 830 | 722 | 722 | 738 | 87.0 | 87.0 | 88.9 | 160.5 | 43.8 | 43.8 | 45.4 | 149.2 | 42.8 | 44.6 | 193.4 | 36.3 | 37.7 | 830 | 830 | 830
+2022 | 211 | 197 | 197 | 204 | 93.4 | 93.4 | 96.7 | 314.6 | 72.3 | 72.3 | 82.8 | 307.9 | 71.7 | 82.4 | 323.9 | 70.2 | 80.4 | 211 | 211 | 211
+2023 | 685 | 541 | 541 | 598 | 79.0 | 79.0 | 87.3 | 627.4 | 43.0 | 43.0 | 82.8 | 626.5 | 43.1 | 82.9 | 649.5 | 41.5 | 80.2 | 685 | 685 | 685
+2024 | 669 | 540 | 540 | 601 | 80.7 | 80.7 | 89.8 | 761.7 | 46.1 | 46.1 | 84.7 | 755.2 | 46.5 | 85.4 | 778.9 | 45.1 | 83.1 | 669 | 669 | 669
+2025 | 640 | 468 | 468 | 558 | 73.1 | 73.1 | 87.2 | 697.0 | 30.6 | 30.6 | 82.9 | 691.3 | 30.8 | 83.5 | 707.2 | 30.1 | 82.0 | 640 | 640 | 640
+2026 | 108 | 91 | 91 | 98 | 84.3 | 84.3 | 90.7 | 556.3 | 53.7 | 53.7 | 86.2 | 555.2 | 53.8 | 86.3 | 557.8 | 53.5 | 85.9 | 108 | 108 | 108
+
+### value by method type x period (TCA, M UAH)  qid=01c878b1-0104-13b1-001b-805b01f0b1d6  0.4s
+PERIOD | PMT | N | TCA_M | PCT
+1_pre_invasion | negotiation.quick | 53 | 516.3 | 27.5
+1_pre_invasion | aboveThresholdEU | 9 | 494.0 | 26.3
+1_pre_invasion | aboveThresholdUA | 266 | 400.7 | 21.4
+1_pre_invasion | reporting | 6036 | 218.8 | 11.7
+1_pre_invasion | negotiation | 64 | 213.5 | 11.4
+1_pre_invasion | esco | 34 | 22.5 | 1.2
+1_pre_invasion | belowThreshold | 89 | 10.5 | 0.6
+1_pre_invasion | priceQuotation | 1 | 0.0 | 0.0
+2_inv_to_1178 | belowThreshold | 5 | 19.7 | 54.3
+2_inv_to_1178 | aboveThresholdUA | 3 | 8.4 | 23.0
+2_inv_to_1178 | reporting | 33 | 3.8 | 10.3
+2_inv_to_1178 | negotiation.quick | 4 | 3.7 | 10.1
+2_inv_to_1178 | negotiation | 3 | 0.8 | 2.3
+3_post_1178 | aboveThreshold | 426 | 1354.7 | 49.9
+3_post_1178 | reporting | 1764 | 1151.3 | 42.4
+3_post_1178 | priceQuotation | 41 | 210.3 | 7.7
+
+### reporting contracts by size bucket x period  qid=01c878b1-0104-130e-001b-805b01f1b11a  0.3s
+PERIOD | BUCKET | N | TCA_M
+1_pre_invasion | a <50k | 5036 | 56.5
+1_pre_invasion | b 50-200k | 967 | 102.7
+1_pre_invasion | c 200k-1.5M | 114 | 75.3
+1_pre_invasion | d 1.5-10M | 23 | 86.6
+1_pre_invasion | e >=10M | 13 | 627.6
+2_inv_to_1178 | a <50k | 27 | 0.7
+2_inv_to_1178 | b 50-200k | 3 | 0.5
+2_inv_to_1178 | c 200k-1.5M | 9 | 4.2
+2_inv_to_1178 | d 1.5-10M | 1 | 2.9
+3_post_1178 | a <50k | 1443 | 35.9
+3_post_1178 | b 50-200k | 164 | 19.5
+3_post_1178 | c 200k-1.5M | 113 | 71.8
+3_post_1178 | d 1.5-10M | 28 | 91.0
+3_post_1178 | e >=10M | 16 | 932.9
+
+### non-competitive value by CPV4 (top 15)  qid=01c878b1-0104-14ca-001b-805b01f1f09e  0.8s
+CPV4 | N | TCA_M | PCT | FOOD | ENERGY | CONSTR
+0932 | 37 | 1294.0 | 61.4 | False | True | False
+6531 | 17 | 109.0 | 5.2 | False | False | False
+4545 | 157 | 97.1 | 4.6 | False | False | True
+4521 | 1476 | 85.3 | 4.0 | False | False | True
+0931 | 8 | 73.1 | 3.5 | False | True | False
+0930 | 1 | 69.1 | 3.3 | False | True | False
+5551 | 3 | 56.9 | 2.7 | True | False | False
+6511 | 20 | 37.2 | 1.8 | False | False | False
+9043 | 13 | 32.3 | 1.5 | False | False | False
+0912 | 13 | 23.4 | 1.1 | False | True | False
+9999 | 380 | 23.4 | 1.1 | False | False | False
+3916 | 19 | 22.0 | 1.0 | False | False | False
+7124 | 301 | 14.3 | 0.7 | False | False | False
+5072 | 315 | 10.2 | 0.5 | False | False | False
+9051 | 18 | 9.6 | 0.5 | False | False | False
+
+### top vendors, all complete, all years (TCA)  qid=01c878b1-0104-130e-001b-805b01f1b11e  0.4s
+SUP | N | TCA_M | PCT | N_NC | NC_TCA_M | PMTS | FIRST_D | LAST_D
+05475854 | 18 | 1362.39 | 29.4 | 3 | 56.87 | reporting,aboveThresholdEU,aboveThreshold,negotiation.quick | 2017-01-17 | 2026-01-21
+31319242 | 32 | 824.89 | 17.8 | 32 | 824.89 | negotiation.quick,reporting | 2018-07-24 | 2026-02-10
+30083966 | 16 | 538.27 | 11.6 | 16 | 538.27 | reporting,negotiation,negotiation.quick | 2016-12-16 | 2026-01-05
+44571750 | 2 | 121.36 | 2.6 | 0 | 0.00 | priceQuotation | 2024-11-22 | 2025-12-23
+42129888 | 8 | 117.21 | 2.5 | 5 | 19.48 | reporting,aboveThresholdEU,negotiation.quick,negotiation,aboveThreshold | 2019-01-11 | 2023-11-28
+24789699 | 85 | 103.13 | 2.2 | 85 | 103.13 | reporting,negotiation,negotiation.quick | 2016-12-16 | 2026-01-14
+42588390 | 1 | 70.57 | 1.5 | 0 | 0.00 | priceQuotation | 2026-02-05 | 2026-02-05
+31448144 | 38 | 69.80 | 1.5 | 38 | 69.80 | reporting,negotiation,negotiation.quick | 2017-01-13 | 2026-01-16
+
+### top vendors, non-competitive (a) only, all years  qid=01c878b1-0104-11cc-001b-805b01f1d112  0.4s
+SUP | N | TCA_M | PCT | N_NC | NC_TCA_M | PMTS | FIRST_D | LAST_D
+31319242 | 32 | 824.89 | 39.1 | 32 | 824.89 | reporting,negotiation.quick | 2018-07-24 | 2026-02-10
+30083966 | 16 | 538.27 | 25.5 | 16 | 538.27 | negotiation.quick,reporting,negotiation | 2016-12-16 | 2026-01-05
+24789699 | 85 | 103.13 | 4.9 | 85 | 103.13 | reporting,negotiation.quick,negotiation | 2016-12-16 | 2026-01-14
+31448144 | 38 | 69.80 | 3.3 | 38 | 69.80 | negotiation.quick,negotiation,reporting | 2017-01-13 | 2026-01-16
+23399393 | 47 | 59.65 | 2.8 | 47 | 59.65 | negotiation,reporting,negotiation.quick | 2017-11-25 | 2025-12-08
+05475854 | 3 | 56.87 | 2.7 | 3 | 56.87 | negotiation.quick,reporting | 2022-01-18 | 2026-01-21
+42399676 | 10 | 22.53 | 1.1 | 10 | 22.53 | reporting,negotiation.quick | 2021-10-23 | 2026-03-30
+42129888 | 5 | 19.48 | 0.9 | 5 | 19.48 | negotiation,negotiation.quick,reporting | 2019-01-11 | 2022-11-03
+
+### top vendors, all complete, since 2022-02-24  qid=01c878b1-0104-14cd-001b-805b01f1e13e  0.4s
+SUP | N | TCA_M | PCT | N_NC | NC_TCA_M | PMTS | FIRST_D | LAST_D
+05475854 | 12 | 908.38 | 33.0 | 2 | 26.15 | aboveThreshold,reporting | 2023-05-04 | 2026-01-21
+31319242 | 15 | 594.66 | 21.6 | 15 | 594.66 | reporting | 2022-11-11 | 2026-02-10
+30083966 | 8 | 233.15 | 8.5 | 8 | 233.15 | reporting | 2023-01-18 | 2026-01-05
+44571750 | 2 | 121.36 | 4.4 | 0 | 0.00 | priceQuotation | 2024-11-22 | 2025-12-23
+42129888 | 3 | 88.16 | 3.2 | 1 | 0.76 | reporting,aboveThreshold | 2022-11-03 | 2023-11-28
+42588390 | 1 | 70.57 | 2.6 | 0 | 0.00 | priceQuotation | 2026-02-05 | 2026-02-05
+42831727 | 9 | 61.46 | 2.2 | 0 | 0.00 | priceQuotation,aboveThreshold | 2022-11-22 | 2025-11-20
+23399393 | 37 | 56.95 | 2.1 | 37 | 56.95 | reporting | 2023-01-19 | 2025-12-08
+
+### top vendors, non-competitive (a), since 2022-02-24  qid=01c878b1-0104-14cd-001b-805b01f1e142  0.4s
+SUP | N | TCA_M | PCT | N_NC | NC_TCA_M | PMTS | FIRST_D | LAST_D
+31319242 | 15 | 594.66 | 51.3 | 15 | 594.66 | reporting | 2022-11-11 | 2026-02-10
+30083966 | 8 | 233.15 | 20.1 | 8 | 233.15 | reporting | 2023-01-18 | 2026-01-05
+23399393 | 37 | 56.95 | 4.9 | 37 | 56.95 | reporting | 2023-01-19 | 2025-12-08
+31448144 | 15 | 41.54 | 3.6 | 15 | 41.54 | reporting | 2023-01-12 | 2026-01-16
+05475854 | 2 | 26.15 | 2.3 | 2 | 26.15 | reporting | 2026-01-07 | 2026-01-21
+24789699 | 25 | 22.35 | 1.9 | 25 | 22.35 | reporting | 2022-11-28 | 2026-01-14
+42399676 | 9 | 17.52 | 1.5 | 9 | 17.52 | reporting | 2022-12-06 | 2026-03-30
+44184909 | 1 | 11.88 | 1.0 | 1 | 11.88 | reporting | 2024-12-11 | 2024-12-11
+
+### top vendors, all complete, since 2022-10-19  qid=01c878b1-0104-133a-001b-805b01f04e96  0.4s
+SUP | N | TCA_M | PCT | N_NC | NC_TCA_M | PMTS | FIRST_D | LAST_D
+05475854 | 12 | 908.38 | 33.4 | 2 | 26.15 | aboveThreshold,reporting | 2023-05-04 | 2026-01-21
+31319242 | 15 | 594.66 | 21.9 | 15 | 594.66 | reporting | 2022-11-11 | 2026-02-10
+30083966 | 8 | 233.15 | 8.6 | 8 | 233.15 | reporting | 2023-01-18 | 2026-01-05
+44571750 | 2 | 121.36 | 4.5 | 0 | 0.00 | priceQuotation | 2024-11-22 | 2025-12-23
+42129888 | 3 | 88.16 | 3.2 | 1 | 0.76 | reporting,aboveThreshold | 2022-11-03 | 2023-11-28
+42588390 | 1 | 70.57 | 2.6 | 0 | 0.00 | priceQuotation | 2026-02-05 | 2026-02-05
+42831727 | 9 | 61.46 | 2.3 | 0 | 0.00 | aboveThreshold,priceQuotation | 2022-11-22 | 2025-11-20
+23399393 | 37 | 56.95 | 2.1 | 37 | 56.95 | reporting | 2023-01-19 | 2025-12-08
+
+### top vendors, nc (a), since 2022-10-19  qid=01c878b1-0104-11cc-001b-805b01f1d116  0.4s
+SUP | N | TCA_M | PCT | N_NC | NC_TCA_M | PMTS | FIRST_D | LAST_D
+31319242 | 15 | 594.66 | 51.7 | 15 | 594.66 | reporting | 2022-11-11 | 2026-02-10
+30083966 | 8 | 233.15 | 20.3 | 8 | 233.15 | reporting | 2023-01-18 | 2026-01-05
+23399393 | 37 | 56.95 | 4.9 | 37 | 56.95 | reporting | 2023-01-19 | 2025-12-08
+31448144 | 15 | 41.54 | 3.6 | 15 | 41.54 | reporting | 2023-01-12 | 2026-01-16
+05475854 | 2 | 26.15 | 2.3 | 2 | 26.15 | reporting | 2026-01-07 | 2026-01-21
+24789699 | 25 | 22.35 | 1.9 | 25 | 22.35 | reporting | 2022-11-28 | 2026-01-14
+42399676 | 9 | 17.52 | 1.5 | 9 | 17.52 | reporting | 2022-12-06 | 2026-03-30
+44184909 | 1 | 11.88 | 1.0 | 1 | 11.88 | reporting | 2024-12-11 | 2024-12-11
+
+### top-2 share summary by window and set (TCA and WAA)  qid=01c878b1-0104-11cc-001b-805b01f1d11a  0.9s
+W | ST | N_SUP | TOT_M | TOP1_PCT | TOP2_PCT_TCA | TOP2_PCT_WAA | TOP2
+all | all | 1055 | 4628.9 | 29.4 | 47.3 | 50.0 | 05475854,31319242
+all | nc_a | 881 | 2108.1 | 39.1 | 64.7 | 63.9 | 31319242,30083966
+all | nc_c | 926 | 3234.9 | 29.0 | 54.5 | 58.3 | 05475854,31319242
+pre_inv | all | 830 | 1876.3 | 24.2 | 40.5 | 41.1 | 05475854,30083966
+pre_inv | nc_a | 748 | 948.6 | 32.2 | 56.4 | 50.2 | 30083966,31319242
+since_1178 | all | 336 | 2716.2 | 33.4 | 55.3 | 55.6 | 05475854,31319242
+since_1178 | nc_a | 223 | 1151.3 | 51.7 | 71.9 | 71.9 | 31319242,30083966
+since_inv | all | 340 | 2752.6 | 33.0 | 54.6 | 54.9 | 05475854,31319242
+since_inv | nc_a | 229 | 1159.5 | 51.3 | 71.4 | 71.4 | 31319242,30083966
+
+### largest 15 complete tenders by TCA  qid=01c878b1-0104-14ca-001b-805b01f1f0a2  0.3s
+TENDER_ID | D | PMT | UBC | TCA_M | WAA_M | SUP | CPV4
+UA-2024-12-19-018053-a | 2024-12-19 | aboveThreshold | 1 | 166.92 | 166.92 | 05475854 | 5551
+UA-2026-02-10-005344-a | 2026-02-10 | reporting | 0 | 160.57 | 160.57 | 31319242 | 0932
+UA-2025-01-13-011012-a | 2025-01-13 | reporting | 0 | 158.93 | 158.93 | 31319242 | 0932
+UA-2025-07-30-009207-a | 2025-07-30 | aboveThreshold | 1 | 146.30 | 146.30 | 05475854 | 5551
+UA-2024-01-24-011267-a | 2024-01-24 | reporting | 0 | 134.44 | 134.44 | 31319242 | 0932
+UA-2023-01-16-011793-a | 2023-01-16 | reporting | 0 | 132.29 | 132.29 | 31319242 | 0932
+UA-2020-12-18-016439-c | 2020-12-18 | aboveThresholdEU | 3 | 120.50 | 120.50 | 05475854 | 5551
+UA-2022-01-25-013456-b | 2022-01-25 | negotiation.quick | 0 | 117.34 | 117.34 | 31319242 | 0932
+UA-2026-01-19-010244-a | 2026-01-19 | aboveThreshold | 1 | 102.62 | 102.62 | 05475854 | 5551
+UA-2023-05-04-012005-a | 2023-05-04 | aboveThreshold | 1 | 100.76 | 100.76 | 05475854 | 5551
+UA-2019-12-18-003264-c | 2019-12-18 | aboveThresholdEU | 3 | 93.48 | 93.48 | 05475854 | 5551
+UA-2018-10-16-002053-b | 2018-10-16 | aboveThresholdEU | 2 | 82.82 | 82.82 | 05475854 | 5551
+UA-2018-12-21-002804-a | 2018-12-21 | negotiation | 0 | 81.30 | 20.37 | 30083966 | 0932
+UA-2026-01-19-004797-a | 2026-01-19 | aboveThreshold | 1 | 76.09 | 76.09 | 05475854 | 5551
+UA-2025-10-07-014002-a | 2025-10-07 | aboveThreshold | 1 | 72.80 | 72.80 | 05475854 | 5551

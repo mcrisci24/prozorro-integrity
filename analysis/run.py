@@ -74,7 +74,7 @@ BUILD_ALL = ["build_network_data", "build_pairs_data", "build_visuals",
              "build_methods_tree", "build_brief_docx", "build_results_docx",
              "build_roman_one_pager_docx",
              "build_dashboard_script_docx", "build_methods_docx", "build_strategy_docx",
-             "build_professor_questions_docx", "build_summary_docx",
+             "build_professor_questions_docx", "build_summary_docx", "build_buyer_steering_deck",
              "build_index"]
 
 

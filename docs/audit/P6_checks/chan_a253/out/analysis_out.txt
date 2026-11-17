@@ -1,0 +1,135 @@
+==================================================================================================== 
+A2  winner was not the cheapest bid (lots with every bid priced, 2+ bidders)
+  lots: G1 fav-supplier wins at its favouring buyer 7,803 of which priced 3,004; G2 other lots at favouring buyers 139,117 / priced 67,404; G3 non-favouring buyers 752,524 / priced 205,888; national 1,178,143 / 347,255
+    method pq        : G1 lots 1,217 priced 0 | G3 lots 280,599 priced 0
+    method below     : G1 lots 1,449 priced 469 | G3 lots 155,112 priced 29,643
+    method open_above: G1 lots 4,986 priced 2,385 | G3 lots 314,947 priced 174,610
+    method other     : G1 lots 151 priced 150 | G3 lots 1,866 priced 1,635
+  G1 vs G2: 775/3,004 = 25.80% vs 16,658/67,404 = 24.71%  (x1.04, OR 1.06, Fisher p=0.18)
+  G1 vs G3: 775/3,004 = 25.80% vs 50,497/205,888 = 24.53%  (x1.05, OR 1.07, Fisher p=0.11)
+  G2 vs G3: 16,658/67,404 = 24.71% vs 50,497/205,888 = 24.53%  (x1.01, OR 1.01, Fisher p=0.33)
+  national : 85,993/347,255 = 24.76%
+  G1 vs G2 stratified by method x period: MH OR 1.29, CMH chi2 34.43, p=4.4e-09
+  G1 vs G3 stratified by method x period: MH OR 1.29, CMH chi2 36.56, p=1.5e-09
+  open_above: G1 vs G3: 596/2,385 = 24.99% vs 43,398/174,610 = 24.85%  (x1.01, OR 1.01, Fisher p=0.89)
+  below: G1 vs G3: 162/469 = 34.54% vs 6,723/29,643 = 22.68%  (x1.52, OR 1.80, Fisher p=6.6e-09)
+  1_prewar: G1 vs G3: 313/1,436 = 21.80% vs 6,339/37,804 = 16.77%  (x1.30, OR 1.38, Fisher p=1.5e-06)
+  2_war_pre1178: G1 vs G3: 11/64 = 17.19% vs 332/2,380 = 13.95%  (x1.23, OR 1.28, Fisher p=0.46)
+  3_post1178: G1 vs G3: 451/1,504 = 29.99% vs 43,826/165,704 = 26.45%  (x1.13, OR 1.19, Fisher p=0.0023)
+  G1 (q2 pooled) vs same supplier elsewhere: 804/3,061 = 26.27% vs 2,010/8,481 = 23.70%  (x1.11, OR 1.15, Fisher p=0.0048)
+  G1 cluster-robust: rate 26.27% SE 2.72% over 244 pairs with priced wins; 95% CI 20.93%..31.60%; MDE (80% power, vs G3 24.53%) ~ +/-7.62% absolute = x1.31 upward
+  per pair (>=5 priced wins here & elsewhere, n=85): mean diff here-elsewhere -0.007, median -0.030, higher 30 lower 45 tie 10, Wilcoxon p=0.3
+  per pair vs buyer's other lots (n=166): mean diff +0.000, median -0.087, higher 63 lower 101, Wilcoxon p=0.14
+  fav pairs with any priced win at buyer: 244 of 371; share of G1 wins as cheapest bid: 73.73%
+==================================================================================================== 
+A3  a rival on the won lot is linked to the winner
+  [EDR person-key OR shared phone/email]
+    G1 vs G2: 109/7,803 = 1.40% vs 1,292/139,117 = 0.93%  (x1.50, OR 1.51, Fisher p=9.4e-05)
+    G1 vs G3: 109/7,803 = 1.40% vs 7,822/752,524 = 1.04%  (x1.34, OR 1.35, Fisher p=0.0029)
+    national: 12,299/1,178,143 = 1.04%
+  [EDR person key]
+    G1 vs G2: 34/7,803 = 0.44% vs 200/139,117 = 0.14%  (x3.03, OR 3.04, Fisher p=1.1e-07)
+    G1 vs G3: 34/7,803 = 0.44% vs 977/752,524 = 0.13%  (x3.36, OR 3.37, Fisher p=3.8e-09)
+    national: 1,726/1,178,143 = 0.15%
+  [shared phone/email]
+    G1 vs G2: 78/7,803 = 1.00% vs 1,119/139,117 = 0.80%  (x1.24, OR 1.25, Fisher p=0.07)
+    G1 vs G3: 78/7,803 = 1.00% vs 7,078/752,524 = 0.94%  (x1.06, OR 1.06, Fisher p=0.6)
+    national: 10,927/1,178,143 = 0.93%
+  [188 strict pairs]
+    G1 vs G2: 31/7,803 = 0.40% vs 142/139,117 = 0.10%  (x3.89, OR 3.90, Fisher p=2.8e-09)
+    G1 vs G3: 31/7,803 = 0.40% vs 586/752,524 = 0.08%  (x5.10, OR 5.12, Fisher p=1.1e-12)
+    national: 1,089/1,178,143 = 0.09%
+  any_link G1 vs G3 stratified method x period: MH OR 1.31, CMH chi2 7.7, p=0.0056
+  G1 (q2 pooled) vs same supplier elsewhere: 110/7,881 = 1.40% vs 335/36,010 = 0.93%  (x1.50, OR 1.51, Fisher p=0.00031)
+  G1 cluster-robust linked rate 1.40% SE 0.38% over 371 pairs, 95% CI 0.64%..2.15%
+  pairs with >=1 linked-rival win at buyer: 21/371; with >=50% of wins linked: 5; top 5 pairs share of all G1 linked lots: 50.0%; top 10: 78.2%
+  per pair vs same supplier elsewhere (n=227): mean diff +0.002, median +0.000, higher 11 lower 17 tie 199, Wilcoxon p=0.97
+  per pair vs buyer's other lots (n=370): mean diff +0.007, higher 20 lower 248 tie 102, Wilcoxon p=1.5e-24
+pair_buyer                                                                                                                                                buyer_name                   region pair_supplier                                            supplier_name  w_here  lk_here  own_here  con_here  w_else  lk_else
+  04343470                                                                                                                                      Олевська міська рада      Житомирська область      40470243 ТОВАРИСТВО З ОБМЕЖЕНОЮ ВІДПОВІДАЛЬНІСТЮ "АЙЕСПІ ЕНЕРДЖІ"      16       15        15         0      24       23
+  04412656                                                                                                                                    Сосницька селищна рада     Чернігівська область      38688758                                       ТОВ "ГЕЛЕКСІ ПЛЮС"      15       15        15         0      10        3
+  21313677 ФІЛІЯ «ВІДОКРЕМЛЕНИЙ ПІДРОЗДІЛ  «ХМЕЛЬНИЦЬКА АТОМНА ЕЛЕКТРИЧНА СТАНЦІЯ» АКЦІОНЕРНОГО ТОВАРИСТВА «НАЦІОНАЛЬНА АТОМНА ЕНЕРГОГЕНЕРУЮЧА КОМПАНІЯ «ЕНЕРГОАТОМ»      Хмельницька область    2539300174                           ФОП Попович Василь Ярославович      61       10         0        10       1        0
+  32270664                                                                                                       "Служба єдиного замовника" Авдіївської міської ради         Донецька область      38531207                                ТОВ Донбасстройінжиніринг       9        8         0         8       7        3
+  02143815                                                                    УПРАВЛІННЯ ОСВІТИ І НАУКИ ІРПІНСЬКОЇ МІСЬКОЇ РАДИ БУЧАНСЬКОГО РАЙОНУ КИЇВСЬКОЇ ОБЛАСТІ         Київська область    2222805948                         ФОП БОНДАРЧУК НАТАЛІЯ ВІКТОРІВНА       8        7         0         7       0        0
+  02005585                                                                 КОМУНАЛЬНЕ НЕКОМЕРЦІЙНЕ ПІДПРИЄМСТВО “ЧЕРКАСЬКА ОБЛАСНА ЛІКАРНЯ ЧЕРКАСЬКОЇ ОБЛАСНОЇ РАДИ”        Черкаська область      31467020                    ДОЧІРНЄ ПІДПРИЄМСТВО "ДІАСЕРВІС ПЛЮС"      20        7         0         7      28        5
+  43326090                                                                    КОМУНАЛЬНА УСТАНОВА "ЦЕНТР ОБСЛУГОВУВАННЯ ЗАКЛАДІВ ОСВІТИ" ПАВЛОГРАДСЬКОЇ МІСЬКОЇ РАДИ Дніпропетровська область      30256061                      ТОВ "ДІАВЕСТЕНД КОМПЛЕКСНІ РІШЕННЯ"      30        7         0         7    1882       29
+  40150216                                                                     Регіональна філія "Донецька залізниця" акціонерного товариства "Українська залізниця"         Донецька область      43809247    ТОВАРИСТВО З ОБМЕЖЕНОЮ ВІДПОВІДАЛЬНІСТЮ "АНТАРІС БУД"       7        7         0         7       0        0
+==================================================================================================== 
+A5  direct award (reporting / negotiation / negotiation.quick), GOLD complete UAH contracts 2020-01-01..2026-04-17
+C:\Users\markc\AppData\Local\Programs\Python\Python312\Lib\site-packages\scipy\_lib\_util.py:951: SmallSampleWarning: One or more sample arguments is too small; all returned values will be NaN. See documentation for sample size requirements.
+  return fun(*args, **kwargs)
+  favouring buyers (>=30 comp lots): 285 buyers, DA contracts 483,537/708,757 = 68.2%, DA money 436.9/1,808.5 bn UAH = 24.2%
+  non-favouring buyers (>=30 comp lots): 5,160 buyers, DA contracts 7,832,681/9,106,797 = 86.0%, DA money 1,534.7/3,774.6 bn UAH = 40.7%
+  per-buyer DA share of contracts: favouring mean 67.1% (n=285) vs non-favouring 80.6% (n=5160), Welch t=-8.41 p=1.6e-15; within buyer class x size strata (20 strata, 284 fav buyers): diff -5.7% (SE 1.3%, z=-4.43)
+  per-buyer DA share of money: favouring mean 31.1% (n=285) vs non-favouring 43.7% (n=5160), Welch t=-9.86 p=3.8e-20; within buyer class x size strata (20 strata, 284 fav buyers): diff -6.1% (SE 1.2%, z=-5.12)
+  favouring buyers by class:
+    council    fav   32 buyers DA contracts 88.4% | non-fav   491 buyers 92.6%
+    edu_admin  fav   37 buyers DA contracts 77.4% | non-fav   507 buyers 91.4%
+    enterprise fav   82 buyers DA contracts 52.8% | non-fav   748 buyers 78.9%
+    health     fav   33 buyers DA contracts 76.5% | non-fav  1121 buyers 85.3%
+    military   fav   12 buyers DA contracts 54.0% | non-fav   286 buyers 66.7%
+    other      fav   77 buyers DA contracts 73.9% | non-fav  1334 buyers 86.0%
+    school     fav   12 buyers DA contracts 71.3% | non-fav   673 buyers 87.3%
+  pair level (q3b, pairs with >=10 bids here & elsewhere, >=5 wins here, buyer >=30 lots):
+    favoured pairs 365 (both sides 348): DA contracts here 9,572/19,921 = 48.0%, elsewhere 70.9%; DA money here 10.4%, elsewhere 14.9%; per-pair mean DA share here 26.0% vs elsewhere 55.0% (diff -0.289, sd 0.332); here higher 53 lower 281
+    non-favoured pairs 21,302 (both sides 21,177): DA contracts here 297,985/631,764 = 47.2%, elsewhere 81.6%; DA money here 10.0%, elsewhere 15.9%; per-pair mean DA share here 21.2% vs elsewhere 47.7% (diff -0.266, sd 0.284); here higher 2,934 lower 17,971
+    favoured vs non-favoured, diff-in-diff (contracts) -0.024, Welch p=0.19; (money) -0.092, p=1.6e-07
+    q2 favoured pairs with contracts both sides n=354: DA share here higher 53, lower 287, sign test p=5.2e-40
+  favoured suppliers' share of their buyer's money: of DA money pooled 2.9% vs of competitive money 8.0%; per buyer (n=291) median DA 0.2% vs comp 3.8%; DA share higher at 40, lower at 249, Wilcoxon p=3.9e-29
+  favouring buyers' own DA share of money: median 29.3%; buyers with DA money share >= 80%: 8 of 291
+==================================================================================================== 
+DASU  monitorings joined to competitive tenders (tender-level)
+  1_favwin_at_favbuyer     tenders 6,438 audited 406 (6.3%), violation 251; among violation-coded: corruptionAwarded 137/251 = 54.6%, rejectionOfBidsNotByLaw 4 = 1.6%, other-only 112 = 44.6%; rj on priced tenders where cheapest lost 4/4
+  2_other_at_favbuyer      tenders 122,972 audited 5,089 (4.1%), violation 2,668; among violation-coded: corruptionAwarded 1005/2668 = 37.7%, rejectionOfBidsNotByLaw 64 = 2.4%, other-only 1621 = 60.8%; rj on priced tenders where cheapest lost 28/30
+  4_nonfav_buyer_lt30      tenders 9,805 audited 224 (2.3%), violation 184; among violation-coded: corruptionAwarded 66/184 = 35.9%, rejectionOfBidsNotByLaw 3 = 1.6%, other-only 115 = 62.5%; rj on priced tenders where cheapest lost 3/3
+  5_untested_buyer         tenders 262,341 audited 8,673 (3.3%), violation 6,817; among violation-coded: corruptionAwarded 2888/6817 = 42.4%, rejectionOfBidsNotByLaw 127 = 1.9%, other-only 3840 = 56.3%; rj on priced tenders where cheapest lost 77/78
+  3_nonfav_buyer_30plus    tenders 722,721 audited 18,756 (2.6%), violation 12,143; among violation-coded: corruptionAwarded 4820/12143 = 39.7%, rejectionOfBidsNotByLaw 290 = 2.4%, other-only 7093 = 58.4%; rj on priced tenders where cheapest lost 180/183
+  audit rate fav-win vs other at fav buyer: 406/6,438 = 6.31% vs 5,089/122,972 = 4.14%  (x1.52, OR 1.56, Fisher p=2.9e-15)
+  corruptionAwarded | coded: fav-win vs other@favbuyer: 137/251 = 54.58% vs 1,005/2,668 = 37.67%  (x1.45, OR 1.99, Fisher p=2.3e-07)
+  corruptionAwarded | coded: fav-win vs non-fav buyers: 137/251 = 54.58% vs 4,820/12,143 = 39.69%  (x1.38, OR 1.83, Fisher p=3.3e-06)
+  corruptionAwarded | audited: fav-win vs other@favbuyer: 137/406 = 33.74% vs 1,005/5,089 = 19.75%  (x1.71, OR 2.07, Fisher p=3e-10)
+  rejectionOfBidsNotByLaw | coded: fav-win vs other@favbuyer: 4/251 = 1.59% vs 64/2,668 = 2.40%  (x0.66, OR 0.66, Fisher p=0.52)
+  rejectionOfBidsNotByLaw | coded: fav-win vs non-fav buyers: 4/251 = 1.59% vs 290/12,143 = 2.39%  (x0.67, OR 0.66, Fisher p=0.53)
+  rejectionOfBidsNotByLaw | audited: fav-win vs other@favbuyer: 4/406 = 0.99% vs 64/5,089 = 1.26%  (x0.78, OR 0.78, Fisher p=0.82)
+  other codes only | coded: fav-win vs other@favbuyer: 112/251 = 44.62% vs 1,621/2,668 = 60.76%  (x0.73, OR 0.52, Fisher p=1.1e-06)
+  other codes only | coded: fav-win vs non-fav buyers: 112/251 = 44.62% vs 7,093/12,143 = 58.41%  (x0.76, OR 0.57, Fisher p=1.8e-05)
+  other codes only | audited: fav-win vs other@favbuyer: 112/406 = 27.59% vs 1,621/5,089 = 31.85%  (x0.87, OR 0.82, Fisher p=0.076)
+  violation | audited: fav-win vs other@favbuyer: 251/406 = 61.82% vs 2,668/5,089 = 52.43%  (x1.18, OR 1.47, Fisher p=0.00029)
+grp                         1_favwin_at_favbuyer  1_favwin_at_favbuyer_rate  2_other_at_favbuyer_rate  3_nonfav_buyer_30plus_rate
+code                                                                                                                             
+corruptionAwarded                          137.0                      0.546                     0.377                       0.397
+corruptionBiddingDocuments                  97.0                      0.386                     0.295                       0.375
+other                                       94.0                      0.375                     0.469                       0.439
+corruptionPublicDisclosure                  29.0                      0.116                     0.071                       0.100
+documentsForm                               29.0                      0.116                     0.063                       0.053
+corruptionContracting                       15.0                      0.060                     0.025                       0.033
+corruptionCancelled                         13.0                      0.052                     0.060                       0.077
+corruptionFailureDocuments                  10.0                      0.040                     0.052                       0.041
+corruptionDescription                        8.0                      0.032                     0.015                       0.014
+corruptionChanges                            7.0                      0.028                     0.017                       0.038
+==================================================================================================== 
+STRATUM-ADJUSTED O/E (expected from non-favouring buyers >=30 lots: cheapest-lost by method x period; linked by method x period x region), cluster-robust
+  G1 fav supplier at favouring buyer (pairs): A2 cheapest lost, all priced O 804 / E 650.8 = O/E 1.24 (cluster SE 0.13, 95% CI 0.98-1.49, z=1.80, p=0.072, clusters 244)
+  G2 other lots at favouring buyers (buyers): A2 cheapest lost, all priced O 16,658 / E 16,433.1 = O/E 1.01 (cluster SE 0.03, 95% CI 0.96-1.07, z=0.47, p=0.64, clusters 274)
+  same fav supplier at other buyers (pairs): A2 cheapest lost, all priced O 2,010 / E 1,965.1 = O/E 1.02 (cluster SE 0.08, 95% CI 0.86-1.18, z=0.28, p=0.78, clusters 234)
+  G1 fav supplier at favouring buyer (pairs): A2 cheapest lost, belowThreshold O 170 / E 112.0 = O/E 1.52 (cluster SE 0.28, 95% CI 0.96-2.07, z=1.83, p=0.067, clusters 40)
+  G2 other lots at favouring buyers (buyers): A2 cheapest lost, belowThreshold O 2,714 / E 2,516.3 = O/E 1.08 (cluster SE 0.09, 95% CI 0.90-1.26, z=0.87, p=0.39, clusters 109)
+  same fav supplier at other buyers (pairs): A2 cheapest lost, belowThreshold O 283 / E 246.2 = O/E 1.15 (cluster SE 0.12, 95% CI 0.92-1.38, z=1.25, p=0.21, clusters 96)
+  G1 fav supplier at favouring buyer (pairs): A2 cheapest lost, open aboveThreshold* O 617 / E 505.4 = O/E 1.22 (cluster SE 0.15, 95% CI 0.92-1.52, z=1.45, p=0.15, clusters 210)
+  G2 other lots at favouring buyers (buyers): A2 cheapest lost, open aboveThreshold* O 13,801 / E 13,725.3 = O/E 1.01 (cluster SE 0.03, 95% CI 0.95-1.06, z=0.19, p=0.85, clusters 255)
+  same fav supplier at other buyers (pairs): A2 cheapest lost, open aboveThreshold* O 1,724 / E 1,709.9 = O/E 1.01 (cluster SE 0.08, 95% CI 0.85-1.17, z=0.10, p=0.92, clusters 223)
+  G1 fav supplier at favouring buyer (pairs): A3 linked rival (EDR key or phone/email) O 110 / E 90.2 = O/E 1.22 (cluster SE 0.34, 95% CI 0.56-1.88, z=0.65, p=0.51, clusters 369)
+  G2 other lots at favouring buyers (buyers): A3 linked rival (EDR key or phone/email) O 1,292 / E 1,247.8 = O/E 1.04 (cluster SE 0.08, 95% CI 0.87-1.20, z=0.42, p=0.67, clusters 285)
+  same fav supplier at other buyers (pairs): A3 linked rival (EDR key or phone/email) O 335 / E 416.1 = O/E 0.81 (cluster SE 0.37, 95% CI 0.08-1.53, z=-0.52, p=0.6, clusters 324)
+  G1 fav supplier at favouring buyer (pairs): A3 linked rival (EDR key only) O 34 / E 16.9 = O/E 2.01 (cluster SE 1.25, 95% CI -0.44-4.46, z=0.81, p=0.42, clusters 347)
+  G2 other lots at favouring buyers (buyers): A3 linked rival (EDR key only) O 200 / E 224.5 = O/E 0.89 (cluster SE 0.11, 95% CI 0.67-1.11, z=-0.96, p=0.34, clusters 285)
+  same fav supplier at other buyers (pairs): A3 linked rival (EDR key only) O 36 / E 53.9 = O/E 0.67 (cluster SE 0.46, 95% CI -0.23-1.56, z=-0.73, p=0.47, clusters 317)
+  paired A2 O/E here minus elsewhere (pairs with E>=1 both sides n=84): median -0.03, higher 34 lower 43 tie 7, Wilcoxon p=0.69
+  paired A3 O/E here minus elsewhere (pairs with E>=1 both sides n=2): median +0.00, higher 0 lower 0 tie 2, Wilcoxon p=nan
+  below-threshold excess cheapest-lost lots: total 58.0; top 5 pairs 62.6; pairs with any below priced win 40
+pair_buyer                                                              buyer_name pair_supplier  p_b  cl_b       e_b
+  45134733 База забезпечення Національної гвардії України (Військова частина 3075)      45185002   60    34 13.063860
+  25574423                     Військова частина 3078 Національної гвардії України      40130226   25    23  5.443275
+  08029701                  ДЕРЖАВНЕ ПІДПРИЄМСТВО "ЛУЦЬКИЙ РЕМОНТНИЙ ЗАВОД "МОТОР"      37017821   25    16  6.213050
+  03327664     ПРИВАТНЕ АКЦІОНЕРНЕ ТОВАРИСТВО "АКЦІОНЕРНА КОМПАНІЯ "КИЇВВОДОКАНАЛ"      40188737   28    15  7.050422
+  45134733 База забезпечення Національної гвардії України (Військова частина 3075)      39557430   26    12  5.661006

@@ -1,0 +1,15 @@
+from caseB_common import connect, q
+conn, cur = connect()
+B = "PROZORRO.DEV.MC_V_LOT_BIDS_UNMASKED"
+try:
+    q(cur, "DEV tables like EDR/ADDR", """SELECT TABLE_NAME, TABLE_TYPE, ROW_COUNT FROM PROZORRO.INFORMATION_SCHEMA.TABLES
+       WHERE TABLE_SCHEMA='DEV' AND (TABLE_NAME ILIKE '%EDR%' OR TABLE_NAME ILIKE '%ADDR%' OR TABLE_NAME ILIKE '%CONTACT%') ORDER BY 1""")
+    q(cur, "columns named like address anywhere", """SELECT TABLE_SCHEMA, TABLE_NAME, COLUMN_NAME FROM PROZORRO.INFORMATION_SCHEMA.COLUMNS
+       WHERE (COLUMN_NAME ILIKE '%ADDR%' OR COLUMN_NAME ILIKE '%STREET%') ORDER BY 1,2 LIMIT 200""")
+    q(cur, "winner values", f"SELECT WINNER, COUNT(*) FROM {B} GROUP BY 1 ORDER BY 2 DESC LIMIT 20")
+    q(cur, "oliivka methods / winners", f"""
+      SELECT METHOD, N_BIDDERS, COUNT(DISTINCT TID||'|'||COALESCE(LOT_ID,'')) lots, COUNT(*) rows_,
+        COUNT_IF(WINNER IS NOT NULL) winner_nonnull_rows, ANY_VALUE(WINNER) ex
+      FROM {B} WHERE BUYER_ID='04348409' GROUP BY 1,2 ORDER BY 1,2""")
+finally:
+    conn.close()

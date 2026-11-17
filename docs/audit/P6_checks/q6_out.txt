@@ -1,0 +1,63 @@
+
+### since 1178: value split into direct (a) vs single-bidder competitive, by supplier (top 6 each)  qid=01c878b4-0104-14ca-001b-805b01f1f0e6  0.6s
+KIND | SUP | N | M | PCT_OF_TOTAL
+direct_a | 31319242 | 15 | 594.7 | 21.9
+direct_a | 30083966 | 8 | 233.2 | 8.6
+direct_a | 23399393 | 37 | 57.0 | 2.1
+direct_a | 31448144 | 15 | 41.5 | 1.5
+direct_a | 05475854 | 2 | 26.1 | 1.0
+direct_a | 24789699 | 25 | 22.3 | 0.8
+single_bid_comp | 05475854 | 10 | 882.2 | 32.5
+single_bid_comp | 42831727 | 6 | 27.9 | 1.0
+single_bid_comp | 32819771 | 4 | 12.4 | 0.5
+single_bid_comp | 41703152 | 11 | 11.2 | 0.4
+single_bid_comp | 40772555 | 9 | 9.9 | 0.4
+single_bid_comp | 42655189 | 9 | 8.8 | 0.3
+
+### since 1178: kind totals  qid=01c878b4-0104-133a-001b-805b01f04eca  0.4s
+KIND | N | M | PCT
+competitive_2plus | 250 | 462.9 | 17.0
+direct_a | 1764 | 1151.3 | 42.4
+single_bid_comp | 217 | 1102.1 | 40.6
+
+### since 1178: top-2 share of non-competitive (c) value  qid=01c878b4-0104-133a-001b-805b01f04ece  0.4s
+TOP2_PCT | TOP2
+66.7 | 05475854,31319242
+
+### catering firm 05475854 by period: tenders, bidder counts, value  qid=01c878b4-0104-130f-001b-805b01efb302  0.4s
+PER | PMT | N | AVG_UBC | N_SINGLE | M
+1_pre | aboveThresholdEU | 5 | 2.80 | 0 | 423.3
+1_pre | negotiation.quick | 1 | 0.00 | 0 | 30.7
+3_post1178 | aboveThreshold | 10 | 1.00 | 10 | 882.2
+3_post1178 | reporting | 2 | 0.00 | 0 | 26.1
+
+### school catering CPV 5551/5552/5552 all suppliers by period (competitive only)  qid=01c878b4-0104-14ca-001b-805b01f1f0ea  0.4s
+PER | CPV4 | N | AVG_UBC | N_SINGLE | M | SUPS
+1_pre | 5551 | 5 | 2.80 | 0 | 423.3 | 05475854
+3_post1178 | 5551 | 10 | 1.00 | 10 | 882.2 | 05475854
+
+### heat CPV 0932 by period  qid=01c878b4-0104-130f-001b-805b01efb306  0.3s
+PER | PMT | N | M | SUPS
+1_pre | negotiation | 1 | 81.3 | 30083966
+1_pre | negotiation.quick | 13 | 384.9 | 30083966,31319242
+3_post1178 | reporting | 23 | 827.8 | 30083966,31319242
+
+### pre-1178 unsuccessful competitive tenders (single-bid rule)  qid=01c878b4-0104-130f-001b-805b01efb30a  0.2s
+PMT | PER | STATUS | N | N_ONE_BID | N_ZERO
+aboveThreshold | post | unsuccessful | 171 | 20 | 125
+aboveThresholdEU | post | unsuccessful | 1 | 0 | 1
+aboveThresholdEU | pre | unsuccessful | 8 | 0 | 3
+aboveThresholdUA | post | unsuccessful | 4 | 3 | 1
+aboveThresholdUA | pre | unsuccessful | 151 | 67 | 30
+belowThreshold | post | unsuccessful | 3 | 0 | 3
+belowThreshold | pre | unsuccessful | 42 | 6 | 29
+esco | pre | unsuccessful | 19 | 0 | 1
+priceQuotation | post | unsuccessful | 15 | 0 | 13
+priceQuotation | pre | unsuccessful | 1 | 1 | 0
+
+### sample hash per vendor for API name lookup  qid=01c878b4-0104-13b1-001b-805b01f0b206  0.3s
+SUP | H
+31448144 | 5028f24c37284f4196bc3e904a86ef25
+23399393 | 7d48074cbdd14d778800a7be666adfc1
+30083966 | 4b2e48979d9a4ad793462b928a932b81
+24789699 | 12e73587b81b45489dcf2b7c7b9ec043

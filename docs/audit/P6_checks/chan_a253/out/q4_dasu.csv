@@ -1,0 +1,6 @@
+grp,tenders,audited,concl,viol,coded,ca,rj,ca_and_rj,other_only,coded_priced,rj_priced,rj_priced_cl
+1_favwin_at_favbuyer,6438,406,404,251,251,137,4,2,112,76,4,4
+2_other_at_favbuyer,122972,5089,5060,2668,2668,1005,64,22,1621,935,30,28
+4_nonfav_buyer_lt30,9805,224,224,184,184,66,3,0,115,95,3,3
+5_untested_buyer,262341,8673,8636,6817,6817,2888,127,38,3840,2545,78,77
+3_nonfav_buyer_30plus,722721,18756,18665,12143,12143,4820,290,60,7093,4677,183,180

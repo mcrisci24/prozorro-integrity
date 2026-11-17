@@ -1,0 +1,952 @@
+{
+  "summary": "Check Peter's report on his own definitions: Case A codes and vendor, Oliivka duel rule, and confounds in the A2/A5/A3 channel table",
+  "agentCount": 6,
+  "logs": [
+    "[verify:confounds] failed: You've hit your 5-hour limit · resets 12:20pm (America/New_York)"
+  ],
+  "result": [
+    {
+      "key": "caseA",
+      "check": {
+        "topic": "Case A in Peter's report: buyer EDRPOU 02142359 and vendor 42459279",
+        "verdict": "partly reproduced",
+        "summary": "Peter has the right code and the wrong name. EDRPOU 02142359 is the education department of Marhanets city, Dnipropetrovsk oblast (Управління освіти Марганецької міської ради; it was called Відділ освіти until Feb 2021). It is not Mykolaiv. Mykolaiv's education department is 02145010 (Управління освіти Миколаївської міської ради), and its figures look nothing like Case A: 3,302.76M UAH nominal awarded in 2018-2025, 41.0% direct, nothing paid to 42459279, and its top vendor is the municipal school-meals enterprise 05475854 at 31.1% [inspected]. Every Case A figure fits Marhanets.\n\nFor 02142359 in 2018-2025 (GOLD deduplicated to the latest DATE_MODIFIED per TENDER_ID; kept rows have a winning supplier and a status other than cancelled or unsuccessful, which leaves 1,082 tenders, all 'complete'; amounts are nominal UAH):\n- Total spend is 376.1M to 454.5M, depending on the amount column and window. With contract amounts it is 419.58M.\n- The direct-award share by value (reporting, negotiation, negotiation.quick) is 80.8% to 86.6%; with contract amounts it is 84.7%. Peter's 82.0% [reproduced, approximately].\n\nVendor 42459279 is ТОВ \"БУДІВЕЛЬНА КОМПАНІЯ \"ПРОФІЖИТЛОБУД\"\", a private construction LLC registered 2018-09-07. Its founder and beneficiary is ПАДАШУЛЯ СЕРГІЙ ІВАНОВИЧ and its director is АЛБОВ РОСТИСЛАВ ДМИТРОВИЧ. It is not a utility, not a school-meals operator, not municipally owned and not a natural monopoly, so Peter's 'Factor 1: natural monopolies' does not explain Case A.\n\nIts whole share comes from one contract: UA-2023-12-14-022180-a, a 'reporting' direct contract (works contract No. 69 of 14.12.2023) for 233,175,604.01 UAH for the capital repair of Marhanets Lyceum No. 11 at vul. Sobornа 14. In nominal terms that is 51.3% to 62.0% of the buyer's spend (55.6% with contract amounts). Peter's 177.4M implies he divided 233.18M by 1.314, which fits Dec-2023 prices restated in Dec-2021 UAH. His 45.2% fits contract amounts deflated that way, but there is no CPI series in the warehouse, so his real figures cannot be reproduced exactly.\n\nThe second vendor is 40371795, ТОВ \"АПС ПАУЕР ТЕХНОЛОДЖИ\". It supplied heat (CPV 0932) by negotiation.quick in 2018-2021, which is the natural-monopoly type of channel, and took 5.4% to 11.8% (10.5% with contract amounts). The third is a municipal heat enterprise owned by the city council (45147150, КП \"Комбінат комунальних послуг\"). The top two take 62.6% to 67.4% nominal, close to Peter's \"nearly 70%\".\n\nCase A rests entirely on that one transaction. Without it, 2018-2025 spend is 186.40M, 65.6% direct, the top vendor (the heat supplier) has 23.6%, the top two have 33.9%, and HHI is 852. Wartime awards (from 2022-02-24) are 79.7% of the direct-award money (283.24M of 355.37M), but only 41.0% once 42459279 is excluded.\n\nBy value, the direct awards bought:\n- CPV 4545, building completion and capital repair: 65.7%\n- CPV 0932, heat: 17.8%\n- CPV 7132, engineering design: 5.4%\n- CPV 0931, electricity: 3.2%\n\nPeter leaves out the pattern that matters more. In June and July 2023 the same firm got three more direct 'reporting' contracts, worth 190.08M in total, from the Marhanets municipal water utility 03340989. Their titles describe restoring the water intake pipeline to deal with the consequences of an emergency. Before that, the firm's record was 132 mostly small awards in 2019-2020, including 19 between 190k and 200k UAH, mainly from Dnipro housing co-ops and condominiums. It had no GOLD wins in 2021-2022, then 423.25M from two Marhanets bodies in 2023, and no wins after that.\n\nOversight:\n- DASU monitored the lyceum contract. It found a violation of clause 5.31 of Nastanova No. 281 (money for covering risks included in the price), which was fixed by Supplementary Agreement No. 2 of 18.01.2024. DASU found no violation in the grounds for buying outside the e-system.\n- DASU also found a violation on the 46.28M water-main contract: a 36-month warranty instead of 10 years, since corrected.\n- AMCU decision 830-р of 2025-11-06 names 42459279. Our table does not say what the violation was or which tenders it covers.\n- AMCU decision 54/34-р/к of 2020-08-17 names the heat supplier 40371795.",
+        "names": [
+          "Управління освіти Марганецької міської ради (EDRPOU 02142359; earlier Відділ освіти Марганецької міської ради; EDR also holds a terminated record 'Управління освіти виконавчого комітету Марганецької міської ради'; founder Марганецька міська рада; EDR signers: Кострикіна Валентина Василівна, Лєпілова Тетяна Полікарпівна, Дядюра Олена Олександрівна, Буката Людмила Миколаївна)",
+          "Управління освіти Миколаївської міської ради (EDRPOU 02145010; founder Миколаївська міська рада; head Личко Ганна Володимирівна)",
+          "ТОВ \"БУДІВЕЛЬНА КОМПАНІЯ \"ПРОФІЖИТЛОБУД\"\" (EDRPOU 42459279; registered 2018-09-07; founder and beneficiary Падашуля Сергій Іванович; director Албов Ростислав Дмитрович)",
+          "Падашуля Сергій Іванович: person key on 3 firms nationally (passes the 10-firm and 12-letter rules): 42459279; 37143481 ТОВ \"ПАГОДА-ВВ\" (founder and beneficiary; 146 GOLD wins, 884.50M, 2021-2025); 44040901 ТОВ \"ІНСТРАД БУД\" (signer; 334 GOLD wins, 170.91M, 2021-2026); neither sister firm has a Marhanets-named buyer",
+          "ТОВ \"АПС ПАУЕР ТЕХНОЛОДЖИ\" (EDRPOU 40371795; heat supplier; being wound up; beneficiary Довгалюк Олеся Борисівна; director Лонін Євген Анатолійович)",
+          "КП \"Комбінат комунальних послуг\" Марганецької міської ради (EDRPOU 45147150; founder Марганецька міська рада; signer Рябоконь Геннадій Володимирович)",
+          "КП \"Виробниче управління водопровідно-каналізаційного господарства Марганецької міської ради\" (EDRPOU 03340989; founder Марганецька міська рада; signers Ваданов В., Смирний О.)",
+          "КВП по організації харчування у навчальних закладах (EDRPOU 05475854; Mykolaiv's top vendor, school meals)"
+        ],
+        "numbers": [
+          {
+            "label": "02142359 GOLD footprint",
+            "value": "1,368 rows = 1,368 TENDER_IDs, 2016-05-12..2026-03-26",
+            "definition": "PROCURER_EDRPOU='02142359'; one row per TENDER_ID, so deduplication changed nothing (qid 01c878b2-0104-14ca-001b-805b01f1f0c2) [inspected]"
+          },
+          {
+            "label": "02145010 GOLD footprint",
+            "value": "9,377 rows = 9,377 TENDER_IDs",
+            "definition": "Mykolaiv city education department [inspected]"
+          },
+          {
+            "label": "Marhanets total spend 2018-2025, contract amounts",
+            "value": "419.58M UAH nominal (range 376.14M to 454.47M)",
+            "definition": "COALESCE(NULLIF(TOTAL_CONTRACT_AMOUNT,0),WINNING_AWARD_AMOUNT); range covers WINNING_AWARD_AMOUNT, TOTAL_CONTRACT_AMOUNT and VALUE_AMOUNT and windows 2017-2025 and 2018-2025; Peter: 392.3M real Dec-2021 UAH [partly reproduced]"
+          },
+          {
+            "label": "Marhanets direct-award share by value 2018-2025",
+            "value": "84.7% with contract amounts (range 80.8% to 86.6%)",
+            "definition": "reporting + negotiation + negotiation.quick over all kept awards; Peter 82.0% [reproduced, approximately]"
+          },
+          {
+            "label": "42459279 contract with 02142359",
+            "value": "233,175,604.01 UAH nominal, 1 contract",
+            "definition": "UA-2023-12-14-022180-a, reporting, CPV 45453000-7, capital repair of Marhanets Lyceum No. 11, contract No. 69 of 14.12.2023 (GOLD plus public API) [inspected]"
+          },
+          {
+            "label": "42459279 share of Marhanets spend 2018-2025",
+            "value": "55.6% with contract amounts (range 51.3% to 62.0%)",
+            "definition": "nominal; Peter 45.2% of real spend [not exactly reproducible without his CPI]"
+          },
+          {
+            "label": "Deflator implied by Peter",
+            "value": "1.314",
+            "definition": "233.18M nominal / 177.4M real; the published Ukrainian CPI for Dec-2023 vs Dec-2021 (about 1.33) is quoted from memory, not checked in this session"
+          },
+          {
+            "label": "Second vendor share 2018-2025",
+            "value": "40371795 APS Power Technology: 10.5% with contract amounts (range 5.4% to 11.8%)",
+            "definition": "heat (CPV 0932) by negotiation.quick and reporting, 2018-2021 [inspected]"
+          },
+          {
+            "label": "Top-2 vendor share 2018-2025",
+            "value": "66.0% with contract amounts (range 62.6% to 67.4%)",
+            "definition": "nominal; Peter says 'nearly 70%'"
+          },
+          {
+            "label": "Without the single lyceum contract",
+            "value": "total 186.40M; direct 65.6%; top-1 23.6% (40371795); top-2 33.9%; HHI 852",
+            "definition": "2018-2025, contract amounts, UA-2023-12-14-022180-a excluded (qid 01c878b8-0104-13b1-001b-805b01f0b23a)"
+          },
+          {
+            "label": "2023 buyer-year HHI",
+            "value": "7,713 (top-1 87.7%)",
+            "definition": "nominal, contract amounts; window HHI 2018-2025 is 3,004 to 3,933. Peter's '+4,738 above peers' only fits a buyer-year reading; the peer baseline is unavailable"
+          },
+          {
+            "label": "Wartime share of direct-award money",
+            "value": "79.7% (283.24M of 355.37M); 41.0% excluding 42459279",
+            "definition": "DATE_CREATED >= 2022-02-24, 2018-2025, contract amounts"
+          },
+          {
+            "label": "Direct awards by CPV 4-digit, 2018-2025",
+            "value": "4545 65.7% (233.35M); 0932 heat 17.8% (63.12M); 7132 design 5.4% (19.19M); 0931 electricity 3.2% (11.29M)",
+            "definition": "share of direct-award value, contract amounts"
+          },
+          {
+            "label": "42459279 contracts with Marhanets water utility 03340989",
+            "value": "3 reporting contracts, 190.08M (46.28M + 24.65M + 119.15M), signed 2023-06-20..2023-07-06",
+            "definition": "CPV 4545/4533; titles: water-main reconstruction and restoring the intake pipeline to deal with the consequences of an emergency (public API) [inspected]"
+          },
+          {
+            "label": "42459279 lifetime GOLD wins",
+            "value": "136 tenders, 83 buyers, 467.00M; 423.25M (90.6%) from the two Marhanets bodies in 2023",
+            "definition": "by year: 2019 45 wins 12.58M; 2020 87 wins 31.17M; 2021-2022 none; 2023 4 wins 423.25M; 19 awards of 190k-200k UAH"
+          },
+          {
+            "label": "Mykolaiv 02145010, 2018-2025",
+            "value": "3,302.76M awarded; 41.0% direct; 42459279 = 0",
+            "definition": "WINNING_AWARD_AMOUNT, same filters; top vendor 05475854 (municipal school meals) 31.1%"
+          },
+          {
+            "label": "DASU monitorings matched",
+            "value": "02142359: 2; 03340989 with 42459279: 1; 02145010: 40",
+            "definition": "RAW_DATA:tender_id joined to GOLD TENDER_HASH_ID; source table is named INCOMPLETE_RAW_DOZORRO_MONITORINGS"
+          },
+          {
+            "label": "AMCU decisions",
+            "value": "42459279: decision 830-р, 2025-11-06 (AMCU); 40371795: 54/34-р/к, 2020-08-17 (South-East interregional office admin board)",
+            "definition": "MC_AMCU_DECISIONS_V20261029 by CODE; the table gives no violation type or tender link"
+          }
+        ],
+        "problems_in_report": [
+          "Wrong buyer name. ЄДРПОУ 02142359 is Управління освіти Марганецької міської ради (Marhanets, Dnipropetrovsk oblast) in GOLD PROCURER_NAME (all 1,368 tenders), MC_V_LOT_BIDS_UNMASKED BUYER_NAME and the EDR register. Mykolaiv's education department is 02145010, and its 2018-2025 figures (3,302.76M, 41.0% direct, no 42459279) do not match Case A at all.",
+          "Case A is one transaction, not a pattern. 233.18M of the buyer's 419.58M nominal 2018-2025 spend is a single 'reporting' contract (UA-2023-12-14-022180-a, capital repair of Lyceum No. 11). Without it the buyer is 65.6% direct, its top vendor is a heat supplier at 23.6%, and HHI is 852. Calling the 'excess favouritism gap' a persistent institutional habit (the rho = 0.48 argument) cannot rest on one December 2023 contract. The +4,738 gap fits the 2023 buyer-year HHI of 7,713 better than any multi-year figure.",
+          "The case leaves out DASU's finding. DASU monitored this exact contract (opened 2023-12-21, concluded 2024-01-29). It found money for covering risks built into the price (clause 5.31 of Nastanova 281), fixed by Supplementary Agreement No. 2 of 18.01.2024. It found no violation in the grounds for buying outside the e-system. So the auditor accepted the legal basis of the 'direct award backdoor' here, and the irregularity it did find was in the price.",
+          "It misses the cross-buyer pattern. The same firm got 190.08M more in June-July 2023 by direct contract from the Marhanets municipal water utility (emergency restoration of the water intake). That is 423.25M from two bodies of one city council within six months, from a firm whose earlier record was 132 small repair awards in 2019-2020 and no wins in 2021-2022. A buyer-level HHI cannot see this, but it is the stronger audit lead.",
+          "'Top 2 vendors absorbed nearly 70%' fits nominal values (62.6% to 67.4%) better than Peter's own real-UAH figures. Deflating to Dec-2021 shrinks the 2023 contract and inflates the 2018-2021 heat payments, so the real top-2 share should be below the nominal one (estimate, not verified).",
+          "Peter labels the 82.0% as 'direct awards' without noting that 79.7% of the direct-award money is wartime (from 2022-02-24) and that 17.8% is heat bought by negotiation from a heat supplier and a municipal heat enterprise. His own Factor 1 (natural monopolies) applies to vendors 2 and 3.",
+          "Real versus nominal is not reconciled, and the Dec-2021 CPI source is not given. The 177.4M figure implies a 1.314 deflator for a Dec-2023 contract. Whether his denominator used contract, award or estimate values cannot be determined; contract amounts deflated that way fit his 82.0% and 45.2% best.",
+          "Peter does not mention the AMCU decision naming 42459279 (830-р, 2025-11-06). Its content is unavailable here, so it should be looked up before Case A is presented."
+        ],
+        "caveats": [
+          "All amounts are nominal UAH. There is no CPI series in the warehouse or repo, so Peter's real Dec-2021 figures (392.3M, 177.4M, 45.2%) cannot be reproduced exactly. The comparable Ukrainian CPI figure (about 1.33 for Dec-2023 vs Dec-2021) is quoted from memory, not checked in this session.",
+          "GOLD WINNING_AWARD_AMOUNT records only one award on multi-lot tenders (for example 0.69M of 12.69M on UA-2020-01-11-000312-c), so contract totals are used as the primary amount and the other columns are shown as a range.",
+          "GOLD has one WINNING_SUPPLIER_EDRPOU per tender. A multi-lot tender with several winners is credited to that one supplier.",
+          "GOLD shows 233.18M as the contract total. Whether Supplementary Agreement No. 2 of 18.01.2024 (removing the risk-cover money) lowered the paid amount is unavailable; it would need the Prozorro /contracts endpoint.",
+          "The DASU source table is named INCOMPLETE_RAW_DOZORRO_MONITORINGS. No match on the other two water-utility contracts (24.65M, 119.15M) does not mean they were never monitored.",
+          "AMCU decision 830-р (2025-11-06) only names the firm in MC_AMCU_DECISIONS_V20261029, with no violation type, tenders or court outcome. Whether it is a bid-rigging decision is unavailable without the decision text.",
+          "That the water-utility emergency followed the June 2023 Kakhovka dam breach is from memory and not verified. The contract titles themselves say the works deal with the consequences of an emergency.",
+          "A DASU violation finding is a detected irregularity, not a conviction. Nothing here is a corruption probability. Case A is an audit lead about one large wartime direct award and a cross-buyer pattern, not evidence of favouritism.",
+          "Besides the read-only Snowflake queries, four tender records were fetched from public-api.prozorro.gov.ua/api/2.5/tenders/{id} for titles and contract numbers. They were saved under C:/Users/markc/AppData/Local/Temp/claude/02565c090ca90910/fe028409-cd57-4d8d-b7cb-1c8b02f852a0/scratchpad/peter_check/caseA/api/. Scripts are a1_identity.py to a10_final.py in the same caseA folder.",
+          "All query durations were 0.1 to 3.7 seconds. One query (lotbids bidder in a2) failed on a type error and was rerun in a3."
+        ],
+        "query_ids": [
+          "01c878b1-0104-14cd-001b-805b01f1e146",
+          "01c878b1-0104-11cc-001b-805b01f1d11e",
+          "01c878b1-0104-130f-001b-805b01efb2c2",
+          "01c878b1-0104-133a-001b-805b01f04e9a",
+          "01c878b1-0104-11cc-001b-805b01f1d122",
+          "01c878b1-0104-133a-001b-805b01f04e9e",
+          "01c878b1-0104-133a-001b-805b01f04ea2",
+          "01c878b2-0104-14ca-001b-805b01f1f0ba",
+          "01c878b2-0104-130f-001b-805b01efb2e6",
+          "01c878b2-0104-13b1-001b-805b01f0b1fa",
+          "01c878b2-0104-14ca-001b-805b01f1f0be",
+          "01c878b2-0104-14ca-001b-805b01f1f0c2",
+          "01c878b3-0104-130f-001b-805b01efb2ee",
+          "01c878b3-0104-14ca-001b-805b01f1f0d2",
+          "01c878b3-0104-11cc-001b-805b01f1d146",
+          "01c878b3-0104-130f-001b-805b01efb2f2",
+          "01c878b3-0104-14cd-001b-805b01f1e16e",
+          "01c878b3-0104-133a-001b-805b01f04ebe",
+          "01c878b3-0104-130e-001b-805b01f1b136",
+          "01c878b4-0104-14cd-001b-805b01f1e182",
+          "01c878b4-0104-13b1-001b-805b01f0b20e",
+          "01c878b4-0104-11cc-001b-805b01f1d152",
+          "01c878b4-0104-130f-001b-805b01efb30e",
+          "01c878b4-0104-130e-001b-805b01f1b142",
+          "01c878b4-0104-11cc-001b-805b01f1d156",
+          "01c878b4-0104-11cc-001b-805b01f1d15a",
+          "01c878b5-0104-11cc-001b-805b01f1d16e",
+          "01c878b5-0104-14cd-001b-805b01f1e19a",
+          "01c878b5-0104-130e-001b-805b01f1b14e",
+          "01c878b5-0104-13b1-001b-805b01f0b216",
+          "01c878b5-0104-11cc-001b-805b01f1d176",
+          "01c878b5-0104-130f-001b-805b01efb322",
+          "01c878b5-0104-133a-001b-805b01f04ed6",
+          "01c878b5-0104-130e-001b-805b01f1b156",
+          "01c878b5-0104-11cc-001b-805b01f1d17a",
+          "01c878b5-0104-133a-001b-805b01f04ede",
+          "01c878b5-0104-133a-001b-805b01f04ee2",
+          "01c878b5-0104-14cd-001b-805b01f1e1a6",
+          "01c878b7-0104-133a-001b-805b01f04efa",
+          "01c878b7-0104-130f-001b-805b01efb33e",
+          "01c878b7-0104-130f-001b-805b01efb342",
+          "01c878b7-0104-130f-001b-805b01efb346",
+          "01c878b7-0104-11cc-001b-805b01f1d1a2",
+          "01c878b7-0104-130e-001b-805b01f1b17e",
+          "01c878b7-0104-130f-001b-805b01efb34a",
+          "01c878b7-0104-14cd-001b-805b01f1e1c2",
+          "01c878b7-0104-14ca-001b-805b01f1f126",
+          "01c878b7-0104-11cc-001b-805b01f1d1a6",
+          "01c878b7-0104-14ca-001b-805b01f1f12a",
+          "01c878b7-0104-130f-001b-805b01efb34e",
+          "01c878b8-0104-130f-001b-805b01efb362",
+          "01c878b8-0104-14cd-001b-805b01f1e1da",
+          "01c878b8-0104-13b1-001b-805b01f0b23a",
+          "01c878b8-0104-133a-001b-805b01f04f1e"
+        ]
+      },
+      "verification": {
+        "holds": true,
+        "final_verdict": "partly reproduced",
+        "issues_found": [
+          "The check is wrong that there is no CPI series in the warehouse. PROZORRO.DETECTION.CPI_UKRAINE_MONTHLY exists (258 monthly rows, 2005-01 to 2026-06), and PROZORRO.BUNCHING holds an identical copy (MINUS returns 0 both ways). Deflating by the DATE_CREATED month to Dec-2021 reproduces Peter's real figures approximately. On his chart window, 2017-2025, with contract amounts: total 382.09M (Peter 392.3M), direct share 81.8% (Peter 82.0%), 42459279 175.26M (Peter 177.4M), which is 45.9% (Peter 45.2%). The caveat that his real figures 'cannot be reproduced' should be dropped.",
+          "The check's statement that Peter's deflator of 1.314 'fits Dec-2023' is loose. The warehouse CPI ratio for Dec-2023 vs Dec-2021 is 1.3305. The 1.314 matches the May-2023 (1.3137) or Oct-2023 (1.3147) index months instead. The colleague's from-memory 'about 1.33' happens to be right.",
+          "Peter's numbers fit 2017-2025, the window in his chart footnote, better than the 2018-2025 window the check headlines. In real terms, 2017-2025 gives 81.8% direct and 45.9% for 42459279; 2018-2025 gives 82.1% and 48.6%.",
+          "The caveat that it is 'unavailable whether Supplementary Agreement No. 2 lowered the amount' is resolved by the DASU conclusion text. That agreement of 18.01.2024 cut contract No. 69 by 4,243,712.58 UAH, taking out 2,627.83 thousand UAH of risk-cover money (excluding taxes). The contract therefore stands at 228,931,891.43 UAH. GOLD's 233.18M is the pre-amendment value, so the nominal 2018-2025 share is about 55.1%, not 55.6%.",
+          "The check understates the DASU conclusion on the 46.28M water-main contract (UA-2023-06-21-007092-a, No. 44/23 of 20.06.2023). The formal violation was indeed the 36-month warranty, corrected to 10 years by an agreement of 12.09.2023. But DASU also recorded that the same works were already under a valid contract: the Dnipropetrovsk oblast administration's housing and construction department had contracted ТОВ «БУДПРОМ-МАШ ЛТД» (UA-2022-01-06-002652-c, contract No. 5 of 19.02.2022, works due 24.12.2023). The new contract also allowed an advance of up to 30% with no performance security. DASU called this a risk of inefficient use of budget funds. The buyer said it did not know about the earlier contract.",
+          "The check misses a key confounder. Per the DASU text, the buyer justified buying directly by sub-paragraph 2 of paragraph 13 of the Features (Resolution 1178): Marhanets is listed as territory of active hostilities under Ministry of Reintegration Order No. 309 of 22.12.2022. That legal basis for wartime direct contracting has to be stated before any 'direct-award backdoor' reading. The DASU text does not show which ground the lyceum contract used.",
+          "The check does not note that two of the three water-utility contracts share the same subject (restoring the 1st-lift pump station suction pipeline after an emergency) and were signed 9 days apart: No. 52/23 for 24.65M on 2023-06-27 and No. 62/23 for 119.15M on 2023-07-06 (from the saved public-API records). This may be one works package split in two. That is speculation and would need the documents.",
+          "Method flaw that does not change the numbers here: the colleague's a4 and a10 queries apply the status and supplier filters before QUALIFY ROW_NUMBER(), so a stale version could survive. It has no effect here because every TENDER_ID for 02142359 and 42459279 has exactly one GOLD row (1,368 rows = 1,368 IDs; 136 rows = 136 IDs).",
+          "Small, immaterial count drift. Deduplicating first and then dropping cancelled or unsuccessful tenders gives 42459279 135 lifetime tenders and 466.98M (the check says 136 and 467.00M; one 2020 tender differs). The sister firms come out at 37143481: 145 wins, 884.30M and 44040901: 329 wins, 171.14M (the check says 146 / 884.50M and 334 / 170.91M). The Mykolaiv top-1 share is 31.2% (the check says 31.1%).",
+          "The 19 awards of 190k to 200k UAH (2019-2020) are given with no base rate, so they should not be presented as threshold bunching.",
+          "My scripts are in C:/Users/markc/AppData/Local/Temp/claude/02565c090ca90910/fe028409-cd57-4d8d-b7cb-1c8b02f852a0/scratchpad/peter_check/skeptic_A2/ (k1_schema.py to k7_api.py). All queries were read-only and took 0.1 to 1.5 s."
+        ],
+        "problems_confirmed": [
+          "Wrong buyer name. ЄДРПОУ 02142359 is the Marhanets city education department (Відділ/Управління освіти Марганецької міської ради, Dnipropetrovsk oblast) on all 1,368 GOLD rows, in the lot-bids buyer name and in the EDR register. Mykolaiv's education department is 02145010: 3,302.76M awarded in 2018-2025, 41.0% direct, nothing to 42459279.",
+          "Case A rests on one transaction: UA-2023-12-14-022180-a, a 233,175,604.01 UAH 'reporting' contract with 42459279 for the capital repair of Lyceum No. 11. It is 53.7% of nominal and 45.9% of real 2017-2025 spend (55.6% nominal for 2018-2025). It is the only GOLD row carrying that amount, so it is not double-counted. Without it, 2018-2025 is 186.40M, 65.6% direct, top-1 23.6% (heat supplier 40371795), top-2 33.9%, HHI 852. In real 2017-2025 terms it is 66.5% direct with HHI 1,093.",
+          "The +4,738 'excess gap' can only be a single buyer-year. No multi-year value HHI for this buyer exceeds 3,933 under any column, window or deflation. Buyer-year HHI is 7,713 in 2023 (top-1 87.7%), 5,009 in 2024 and 4,308 in 2025, so 2023 is the only plausible fit. Case A thus pairs a one-year gap with a multi-year spend figure. The peer baseline itself is unavailable.",
+          "Peter's 'top 2 vendors absorbed nearly 70%' is overstated, and the check's estimate on this is now verified with the warehouse CPI. Under his own real Dec-2021 definition, top-2 is 62.1% (2017-2025, contract amounts), and 59.0% to 64.1% across amount columns and windows. Nominal is 62.6% to 67.4%.",
+          "The case leaves out the DASU monitoring of this exact contract (opened 2023-12-21, ended 2024-01-29). DASU found risk-cover money included in a dynamic price, against clause 5.31 of Nastanova No. 281, and Supplementary Agreement No. 2 cut the contract by 4.24M UAH. The grounds for buying outside the e-system were in the monitoring's scope, and DASU reported no violation on them.",
+          "The case misses the cross-buyer pattern. In June-July 2023 the Marhanets water utility 03340989 gave 42459279 three more direct 'reporting' contracts worth 190.08M (46.28M + 24.65M + 119.15M). Together with the lyceum contract, that is 423.25M, or 90.6% of the firm's 466.98M lifetime GOLD wins, from two Marhanets city bodies in 2023. The firm had small awards in 2019-2020 and no GOLD wins in 2021-2022 or after 2023. DASU's note that the 46.28M water-main works overlapped a still-valid 2022 oblast contract with another contractor strengthens this as an audit lead.",
+          "The 82% direct figure lacks context: 79.7% of direct-award money (283.24M of 355.37M nominal) is from 2022-02-24 or later (41.0% excluding 42459279), and 17.8% is heat (CPV 0932) bought from a heat supplier and a municipal heat enterprise.",
+          "AMCU decision 830-р of 2025-11-06 names 42459279 in MC_AMCU_DECISIONS_V20261029 (body: AMCU; no court case listed). Its content and the tenders it covers are unavailable, so it should be looked up before Case A is shown."
+        ],
+        "problems_rejected": [
+          "The claim that 'real versus nominal is not reconciled' and that Peter's real figures cannot be reproduced is rejected. The project's own table PROZORRO.DETECTION.CPI_UKRAINE_MONTHLY reproduces them within about 1-3% (82.0% vs 81.8%, 45.2% vs 45.9%, 177.4M vs 175.26M, 392.3M vs 382.09M for 2017-2025). All that survives is that the slide does not name its CPI source, which is minor.",
+          "That the cross-buyer pattern is 'the stronger audit lead' is a judgment, not a data result. The DASU overlapping-contract note supports it, but it should be presented as a lead, not a finding."
+        ],
+        "safe_wording_for_slides": "Case A (corrected): ЄДРПОУ 02142359 is the Marhanets (Dnipropetrovsk oblast) city education department, not Mykolaiv's (02145010). In 2017-2025 it awarded about 382M UAH in Dec-2021 prices (435M nominal), and about 82% of that by value went through direct-contract procedures. More than half of the total is one contract: 233.2M UAH, signed directly in December 2023 with ТОВ БК «Профіжитлобуд» (42459279) for the capital repair of Lyceum No. 11, and later cut by 4.2M UAH after a DASU monitoring found risk-cover money wrongly included in the price. Without that contract the buyer's direct share is about 66% and its vendor HHI is about 850-1,100. In June-July 2023 the same firm also got 190M UAH in three direct contracts from the Marhanets water utility. DASU noted that one of them covered works already under a valid 2022 oblast contract with another contractor. Marhanets is officially listed as a territory of active hostilities, which allows direct contracting. This is an audit lead about one large wartime contract and a cross-buyer pattern. It is not evidence of favouritism or corruption, and the +4,738 concentration gap reflects 2023 alone.",
+        "query_ids": [
+          "01c878bc-0104-14cd-001b-805b01f1e1fa",
+          "01c878bc-0104-11cc-001b-805b01f1d1ce",
+          "01c878bc-0104-130e-001b-805b01f1b1ae",
+          "01c878bc-0104-14cd-001b-805b01f1e1fe",
+          "01c878bc-0104-11cc-001b-805b01f1d1d2",
+          "01c878bc-0104-133a-001b-805b01f04f4e",
+          "01c878bc-0104-130f-001b-805b01efb386",
+          "01c878bd-0104-14cd-001b-805b01f1e206",
+          "01c878bd-0104-11cc-001b-805b01f1d1da",
+          "01c878bd-0104-14ca-001b-805b01f1f172",
+          "01c878bd-0104-130f-001b-805b01efb392",
+          "01c878bd-0104-14ca-001b-805b01f1f176",
+          "01c878bf-0104-14cd-001b-805b01f1e222",
+          "01c878bf-0104-133a-001b-805b01f04f6e",
+          "01c878bf-0104-14cd-001b-805b01f1e226",
+          "01c878bf-0104-11cc-001b-805b01f1d1f6",
+          "01c878bf-0104-130f-001b-805b01efb3a6",
+          "01c878bf-0104-11cc-001b-805b01f1d1fa",
+          "01c878bf-0104-13b1-001b-805b01f0b27a",
+          "01c878bf-0104-11cc-001b-805b01f1d1fe",
+          "01c878bf-0104-130f-001b-805b01efb3aa",
+          "01c878bf-0104-11cc-001b-805b01f1d202",
+          "01c878bf-0104-11cc-001b-805b01f1d206",
+          "01c878bf-0104-14ca-001b-805b01f1f1aa",
+          "01c878bf-0104-133a-001b-805b01f04f72",
+          "01c878bf-0104-14cd-001b-805b01f1e22a",
+          "01c878bf-0104-11cc-001b-805b01f1d20a",
+          "01c878bf-0104-14ca-001b-805b01f1f1ae",
+          "01c878bf-0104-14cd-001b-805b01f1e22e",
+          "01c878bf-0104-14cd-001b-805b01f1e232",
+          "01c878bf-0104-14ca-001b-805b01f1f1b2",
+          "01c878bf-0104-133a-001b-805b01f04f76",
+          "01c878c1-0104-14ca-001b-805b01f1f1ba",
+          "01c878c1-0104-130f-001b-805b01efb3ae",
+          "01c878c1-0104-14cd-001b-805b01f1e246",
+          "01c878c1-0104-133a-001b-805b01f04f82",
+          "01c878c1-0104-13b1-001b-805b01f0b282",
+          "01c878c1-0104-14ca-001b-805b01f1f1be",
+          "01c878c2-0104-13b1-001b-805b01f0b28e"
+        ],
+        "corrected_numbers": [
+          {
+            "label": "Peter's real figures re-derived (2017-2025, his chart window)",
+            "value": "total 382.09M; direct 81.8%; 42459279 175.26M = 45.9%; top-2 62.1%; HHI 2,424",
+            "definition": "Dec-2021 UAH via PROZORRO.DETECTION.CPI_UKRAINE_MONTHLY at the DATE_CREATED month; contract amounts (COALESCE(NULLIF(TOTAL_CONTRACT_AMOUNT,0),WINNING_AWARD_AMOUNT)); GOLD deduplicated to the latest DATE_MODIFIED per TENDER_ID first, then cancelled/unsuccessful and supplier-less rows dropped. Peter: 392.3M / 82.0% / 177.4M = 45.2% / 'nearly 70%' (qid 01c878bf-0104-11cc-001b-805b01f1d1fa) [reproduced, approximately]"
+          },
+          {
+            "label": "Peter's real figures, 2018-2025",
+            "value": "total 360.69M; direct 82.1%; 42459279 48.6%; top-2 62.9%; HHI 2,623",
+            "definition": "same method, 2018-2025 window"
+          },
+          {
+            "label": "Real top-2 share range",
+            "value": "59.0% to 64.1%",
+            "definition": "real Dec-2021 UAH across contract, award and estimate amounts and both windows; nominal range 62.6% to 67.4%"
+          },
+          {
+            "label": "Deflator Dec-2023 vs Dec-2021",
+            "value": "1.3305 (warehouse CPI); Peter implies 1.3144",
+            "definition": "CPI ratio from CPI_UKRAINE_MONTHLY; 1.3144 matches the May-2023 (1.3137) or Oct-2023 (1.3147) index months (qid 01c878c1-0104-14ca-001b-805b01f1f1ba)"
+          },
+          {
+            "label": "Lyceum contract after DASU-driven amendment",
+            "value": "228,931,891.43 UAH (233,175,604.01 minus 4,243,712.58)",
+            "definition": "DASU conclusion text: Supplementary Agreement No. 2 of 18.01.2024 reduced contract No. 69 by 4,243,712.58 UAH; GOLD carries the pre-amendment 233.18M; nominal 2018-2025 share about 55.1% rather than 55.6% (qid 01c878c1-0104-14ca-001b-805b01f1f1be)"
+          },
+          {
+            "label": "Without the lyceum contract, real",
+            "value": "2017-2025: 206.83M, 66.5% direct, top-1 29.9%, HHI 1,093; 2018-2025: 185.44M, 65.2% direct, HHI 991",
+            "definition": "Dec-2021 UAH, contract amounts, UA-2023-12-14-022180-a excluded"
+          },
+          {
+            "label": "Buyer-year HHI 02142359",
+            "value": "2023 7,713 (real 7,682); 2024 5,009; 2025 4,308; 2018-2022 range 1,579 to 2,618",
+            "definition": "nominal contract amounts; no multi-year window HHI exceeds 3,933, so +4,738 can only come from a single year, most plausibly 2023 (qid 01c878c1-0104-130f-001b-805b01efb3ae)"
+          },
+          {
+            "label": "42459279 lifetime GOLD wins",
+            "value": "135 tenders, 83 buyers, 466.98M; 423.25M (90.6%) from 02142359 and 03340989 in 2023",
+            "definition": "dedup first, then cancelled/unsuccessful dropped; the check said 136 / 467.00M (qid 01c878bf-0104-11cc-001b-805b01f1d20a)"
+          },
+          {
+            "label": "Water-utility contracts with 42459279",
+            "value": "No. 44/23 46.28M (2023-06-20); No. 52/23 24.65M (2023-06-27); No. 62/23 119.15M (2023-07-06); total 190.08M",
+            "definition": "GOLD plus the saved public-API records; 52/23 and 62/23 have the same subject title (suction pipeline restoration after an emergency)"
+          }
+        ]
+      }
+    },
+    {
+      "key": "oliivka_exact",
+      "check": {
+        "topic": "Case B: Oliivka Village Council (04348409), puppet-rival rate. Peter reports that in 5.77% of competitive duels the losing rival shared EDR directors or registered addresses with the winner, against a 0.06% national baseline (about 100x).",
+        "verdict": "contradicted",
+        "summary": "Neither 5.77% nor ~100x reproduces under any of the 12 definitions tested. On Peter's own word \"duel\", the claim fails. Duel here means an awarded lot with exactly 2 bidders. Oliivka has 24 of them (2020-02-16..2022-09-21), and only 1 is linked: two communal enterprises that the council itself founded. With the project's rarity cap the count is 0/24 (exact 95% CI 0-14.25%). With every non-winning bidder counted as a loser (lots with 2 or more bidders and a winner), Oliivka has 5 linked lots out of 73 uncapped (6.85%, CI 2.26-15.26%). Capped, it is 3/73 (4.11%, CI 0.86-11.54%). The national rates under the same rules, excluding Oliivka, are 0.414% and 0.173%, so the like-for-like ratios are 16.5x and 23.7x. At the level of winner-loser pairs, Oliivka is 5/200 (2.50%) uncapped and 3/200 (1.50%) capped. The national capped person-key pair rate is 0.0646%, which matches Peter's 0.06% and his A3 'ordinary' figure of 0.0635%. The pair-level ratio is 23x. A ratio near 100x only appears if a per-lot Oliivka rate is set against a per-pair national rate (4.11% / 0.0646% = 64x). That is a guess about how Peter got his number, not something checked.\n\nThe signal comes from two firm pairs on 5 lots. (1) ПП \"ЄВРОБУД-9\" (36427918) and ТОВ ВКФ \"Урарту\" (13577250). Both list КОВАЛЬЧУК РУСЛАНА МИКОЛАЇВНА as an authorized signer, but she is not head of either firm. Their heads and founders differ. This pair is already one of the project's 188 strict pairs and met on 61 lots at 17 buyers, only 7 of them at Oliivka. (2) КП \"ДОБРОБУТ\" (42515118) and КП \"ЗДОБУТОК\" (41350320). Their shared 'founder' is the Oliivka council itself, and the cap removes this pair.\n\nThe address part of Peter's definition cannot be tested as he describes it. Registered addresses from EDR are not in the warehouse, and the local EDR XML has no ADDRESS field. Using bid street plus locality instead, no Oliivka pair shares an address in any tender. His statement that Oliivka uses '100% formal open tenders' is also contradicted: 2,013 of its 2,178 procedures in 2018-2025 (92.4%) are reporting or negotiation. Oliivka is not an outlier either: 106 of 10,096 buyers with at least 20 awarded competitive lots have a higher capped rate. A shared signer is a lead to investigate, not evidence of collusion. Scripts are in C:/Users/markc/AppData/Local/Temp/claude/02565c090ca90910/fe028409-cd57-4d8d-b7cb-1c8b02f852a0/scratchpad/peter_check/caseB_*.py, and the rate table is in caseB_rates.json in the same folder.",
+        "numbers": [
+          {
+            "label": "Oliivka 2-bidder duels (awarded)",
+            "value": "24 lots (29 lots have exactly 2 bidders; 5 of them have no winner)",
+            "definition": "MC_V_LOT_BIDS_UNMASKED, BUYER_ID 04348409, lots (TID, LOT_ID) with exactly 2 distinct bidders and 1 winner who is among the bidders. reproduced/inspected"
+          },
+          {
+            "label": "Oliivka duels linked, uncapped",
+            "value": "1/24 = 4.17% (exact 95% CI 0.11-21.12%)",
+            "definition": "Link: winner and loser share a founder/signer person key, or share a same-tender bid address. The only linked duel is КП ДОБРОБУТ vs КП ЗДОБУТОК, both founded by the council."
+          },
+          {
+            "label": "Oliivka duels linked, capped",
+            "value": "0/24 = 0% (CI 0-14.25%)",
+            "definition": "Rarity cap: person key on 10 or fewer companies nationally and at least 12 letters long; address on 5 or fewer bidders nationally."
+          },
+          {
+            "label": "National duel link rate (excluding Oliivka)",
+            "value": "uncapped 2,865/585,382 = 0.489%; capped 1,164/585,382 = 0.199%",
+            "definition": "Same rule as above, all buyers in the view, 2019-12-31..2026-04-17."
+          },
+          {
+            "label": "Oliivka lots with 2 or more bidders, uncapped",
+            "value": "5/73 = 6.85% (CI 2.26-15.26%)",
+            "definition": "Awarded lots with 2 or more bidders; a lot counts if any losing bidder is linked to the winner. 90 lots have 2 or more bidders; 17 of them have no recorded winner."
+          },
+          {
+            "label": "Oliivka lots with 2 or more bidders, capped",
+            "value": "3/73 = 4.11% (CI 0.86-11.54%)",
+            "definition": "All 3 lots are ЄВРОБУД-9 / Урарту, with 5, 3 and 5 bidders. None was a 2-bidder duel."
+          },
+          {
+            "label": "National rate, lots with 2 or more bidders (excluding Oliivka)",
+            "value": "uncapped 4,880/1,178,039 = 0.414%; capped 2,043/1,178,039 = 0.173%",
+            "definition": "Ratios to Oliivka: 16.5x uncapped (CI of the ratio 5.5-36.8) and 23.7x capped (4.9-66.6)."
+          },
+          {
+            "label": "Oliivka winner-loser pairs",
+            "value": "uncapped 5/200 = 2.50% (CI 0.82-5.74%); capped 3/200 = 1.50% (CI 0.31-4.32%)",
+            "definition": "Unit is a winner-loser pair within a lot: 200 pairs, 172 distinct firm pairs."
+          },
+          {
+            "label": "National pair rate, capped, any person key",
+            "value": "1,723/2,666,483 = 0.0646%",
+            "definition": "This matches Peter's 0.06% baseline (A3 'ordinary' 0.0635%). The founder/signer-or-address version is 0.0767%. Oliivka on the same unit is 23x."
+          },
+          {
+            "label": "Linked lots at Oliivka / distinct firm pairs",
+            "value": "5 lots / 2 firm pairs uncapped; 3 lots / 1 firm pair capped",
+            "definition": "Address and phone/email matches add nothing: there are 0 Oliivka pairs with a shared bid address in any tender. 344 of 348 Oliivka bids carry a street."
+          },
+          {
+            "label": "Linked lot award amounts",
+            "value": "6a3f319b… 2021-08-01, 349,988.00; b4c9ed45… 2021-09-07, 590,280.00; 84a3f2cc… 2021-09-13, 1,571,003.69; 5ec05799… (lot 13d55b1f…) 2021-12-01, 221,182.00; 5b56368f… 2022-01-16, 163,500.00 (UAH)",
+            "definition": "AWARD_AMOUNT from MC_V_LOT_BIDS_UNMASKED. Capped lots total 2,511,271.69 UAH. CPV codes 45230000-8, 45453000-7 and 90620000-9."
+          },
+          {
+            "label": "ЄВРОБУД-9 / Урарту across buyers",
+            "value": "61 shared lots at 17 buyers. Урарту won 21, ЄВРОБУД-9 13, others 24. At Oliivka: 7 lots (ЄВРОБУД-9 2, Урарту 1, others 4)",
+            "definition": "MC_V_STRICT_PAIRS lists the pair (N_SHARED_LOTS 61, shared owner КОВАЛЬЧУК РУСЛАНА МИКОЛАЇВНА). Their most frequent shared buyers are the Zhytomyr city roads enterprise and the Zhytomyr housing department, 13 lots each."
+          },
+          {
+            "label": "Shared signer: national footprint",
+            "value": "key КОВАЛЬЧУКРУСЛАНАМИКОЛАЇВНА is on 4 companies; surname КОВАЛЬЧУК: 1,895 person keys on 5,790 companies",
+            "definition": "She is a signer at 13577250, 36427918, 37572918 (БК САРАГАС КЛАН) and 41498909 (АРАМБУД), without the КЕРІВНИК (head) tag at any of them."
+          },
+          {
+            "label": "Oliivka method mix 2018-2025 (GOLD, latest version per tender)",
+            "value": "2,013 of 2,178 procedures (92.4%) non-competitive; 47.0% of declared value",
+            "definition": "Reporting and negotiation methods vs the rest. Competitive: 165 procedures, 247.3M UAH VALUE_AMOUNT. Non-competitive: 219.1M UAH. This contradicts '100% formal open tenders'."
+          },
+          {
+            "label": "Oliivka rank among buyers",
+            "value": "106 of 10,096 buyers with 20 or more awarded competitive lots have a higher capped rate; 99 have a higher uncapped rate",
+            "definition": "Rate on lots with 2 or more bidders, same rule. Shows the selection effect."
+          },
+          {
+            "label": "Oliivka competitive tenders before the bid view starts",
+            "value": "26 tenders with 2 or more bidders in 2018-2019 (GOLD)",
+            "definition": "These cannot be checked for links because the bid view starts 2019-12-31. For 2020-2025, GOLD's 83 tenders with 2 or more bidders match the view's 83."
+          }
+        ],
+        "names": [
+          "Оліївська сільська рада Житомирського району Житомирської області (04348409)",
+          "ПП \"ЄВРОБУД-9\" (36427918): founder and head ГРИГОРЯН АРТАШЕС ВААГНІ; signer КОВАЛЬЧУК РУСЛАНА МИКОЛАЇВНА",
+          "ТОВ ВКФ \"Урарту\" (13577250): founder and beneficiary САРОЯН АРМЕН АЗАТОВИЧ; head КРИСЮК РОМАН АНАТОЛІЙОВИЧ; signers САРОЯН АЗАТ АБРАМОВИЧ and КОВАЛЬЧУК РУСЛАНА МИКОЛАЇВНА",
+          "КОВАЛЬЧУК РУСЛАНА МИКОЛАЇВНА: signer at 13577250, 36427918, 37572918 (ТОВ БК САРАГАС КЛАН) and 41498909 (ТОВ АРАМБУД)",
+          "КП \"ДОБРОБУТ\" Оліївської сільської ради (42515118): founder Oliivka council; head ГЕРАСИМЧУК ЄВГЕН ОЛЕКСАНДРОВИЧ; also an Oliivka buyer entity",
+          "КП \"ЗДОБУТОК\" Оліївської сільської ради (41350320): founder Oliivka council; signer СИЧ АНДРІЙ ВІКТОРОВИЧ; status 'в стані припинення' (being wound up)",
+          "Other bidders on the linked lots: ТОВ \"АСФАЛЬТ ПЛЮС\" (41198416), ПрАТ \"Житомирське ШБУ №19\" (03449947), ПП \"АВТОМАГІСТРАЛЬ\" (31481658), ФОП Оганесян Агван Арамович",
+          "Oliivka procurement contacts (MC_TENDER_OFFICERS_V20261107): ОЛЕКСАНДР АНТОНЮК, ІРИНА ГОНЧАРУК, ОЛЕНА ІВАНОВА, ТЕТЯНА ГЕОРГОВСЬКА, ТАМІЛА ТКАЧУК and others. None matches an owner or signer of any Oliivka bidder by surname plus first name."
+        ],
+        "problems_in_report": [
+          "The 'duel' framing does not fit the data. None of the 3 capped-link lots was a 2-bidder contest: they had 5, 3 and 5 bidders (lots 6a3f319b…, b4c9ed45…, 84a3f2cc…). Among Oliivka's 24 awarded 2-bidder lots, 1 is linked uncapped and that one is two council-owned communal enterprises. Capped, the count is 0.",
+          "5.77% is not reproduced under any of 12 rule, unit and version combinations. The closest are 6.85% (5/73) and 4.11% (3/73). Getting 5.77% would need 3/52, 6/104 or 9/156, and no Oliivka subset tested gives that. Subsets tried: by method, year, both firms in EDR, tender vs lot vs pair, and 2-bidder vs 2-or-more.",
+          "~100x is not reproduced. Like-for-like ratios are 8.5x (duels, uncapped), 16.5x and 23.7x (lots with 2 or more bidders), and 13.5x to 23.2x (pairs). The capped ratio's 95% interval is roughly 5x to 67x. A figure near 100x appears only if a per-lot Oliivka rate is divided by a per-pair national rate: 3/73 vs 0.0646% gives 64x. That mixes units and is a hypothesis about Peter's method.",
+          "Peter's 0.06% baseline matches the national capped person-key rate per winner-loser pair (0.0646%) only. Per lot, the same rule gives 0.146-0.173%, and uncapped gives 0.41-0.49%. The baseline's unit therefore differs from the per-duel unit his Oliivka rate claims.",
+          "'Registered addresses in EDR' cannot be the source. MC_EDR_ENTITIES_V20260929 has only EDRPOU, REG_DATE, STAN and NAME (qid 01c878b1-0104-13b1-001b-805b01f0b1e6). The local EDR open-data UO.xml has no ADDRESS element (all XML tags checked over the first 26,398 records). Using bid street plus locality instead, 0 Oliivka winner-loser pairs share an address in any tender, so the address part of the definition adds nothing at Oliivka.",
+          "'Shared corporate directors' overstates the private-firm link. КОВАЛЬЧУК РУСЛАНА МИКОЛАЇВНА is an authorized signer at both ЄВРОБУД-9 and Урарту but is not tagged КЕРІВНИК (head) at either. Their heads (ГРИГОРЯН АРТАШЕС ВААГНІ; КРИСЮК РОМАН АНАТОЛІЙОВИЧ) and founders (ГРИГОРЯН; САРОЯН АРМЕН АЗАТОВИЧ) differ. A shared signer may be an outsourced accountant or representative.",
+          "Without the cap, 2 of the 5 linked lots are КП ДОБРОБУТ vs КП ЗДОБУТОК. Their shared 'founder' is the Oliivka council, the buyer, a key that sits on 25 companies. They are municipal enterprises, not puppet firms. In the one true duel (lot 13d55b1f…), ДОБРОБУТ won with a recorded bid of 221,182 against ЗДОБУТОК's lower 146,250 bid.",
+          "The private linked pair is not specific to Oliivka. It is already in the project's 188 strict pairs and met on 61 lots at 17 buyers, mostly in Zhytomyr oblast. Only 7 of those lots were at Oliivka, where a third firm won 4 of the 7.",
+          "'Procedure: 100% formal open tenders' is contradicted. In GOLD, deduplicated, 2,013 of Oliivka's 2,178 procedures in 2018-2025 (92.4%) are reporting or negotiation, carrying 47.0% of declared value.",
+          "The sample is small and the case was selected. The numerator is 3 lots, all from one firm pair. Oliivka sits around 107th of 10,096 buyers with 20 or more awarded competitive lots, so presenting it as an exemplar without a selection correction overstates how unusual it is.",
+          "The time window does not match. Peter states 2018-2025, but bidder-level data starts 2019-12-31. GOLD shows 26 Oliivka tenders with 2 or more bidders in 2018-2019 that cannot be tested for links, so Peter's denominator may differ for that reason. His actual denominator is unavailable.",
+          "There is no outside corroboration. None of the four firms appears in the AMCU decisions register (0 rows), and none of the 5 linked tenders has a DASU monitoring record. The DASU table is marked INCOMPLETE."
+        ],
+        "caveats": [
+          "A shared person key or address is restricted-participation evidence, not collusion or a corruption probability. Firms without AMCU or DASU records are unlabeled, not clean.",
+          "Person keys match on names only (no individual tax ID), so namesakes are possible. КОВАЛЬЧУК is a common surname (1,895 person keys). The full name with patronymic is on only 4 companies, all construction firms with Armenian-surnamed founders, which suggests one person. That is an inference, not verified.",
+          "MC_V_EDR_OWNERS_LATEST is a current snapshot (EDR 2026-09-29). Whether Kovalchuk was a signer at both firms in 2021, when the tenders took place, is unverified.",
+          "MC_V_LOT_BIDS_UNMASKED drops masked tenders and covers 2019-12-31..2026-04-17. Lots with no recorded winner are excluded: 17 of Oliivka's 90 lots with 2 or more bidders, and 5 of its 29 two-bidder lots.",
+          "Bid AMOUNT is NULL on the three ЄВРОБУД-9 / Урарту lots, so price gaps between the linked bidders are unavailable from this view.",
+          "The address proxy is bid street plus locality (MC_BID_CONTACTS_V20261106), normalized by stripping everything but letters and digits. No EDR registered-address source exists in the warehouse or the local EDR dump. The council's own address is unavailable, since there is no procurer address column, so I could not check whether a firm's address matches the council's.",
+          "MC_EDR_ENTITIES_V20260929 has two rows for 13577250 with different statuses (зареєстровано / припинено), and the owners view duplicates that firm's rows. Distinct-key logic makes this harmless here, but it is a data-quality issue.",
+          "The GOLD method mix uses VALUE_AMOUNT (declared expected value), deduplicated to the latest DATE_MODIFIED per TENDER_ID, with years 2018-2025 taken from DATE_CREATED.",
+          "Peter's exact definition, data window and denominator were not shown; the only source is the transcribed screenshots. Ratio intervals are Oliivka's exact binomial bounds divided by the national rate; the national rate's own uncertainty is negligible.",
+          "Including Oliivka in the national baseline changes rates only in the fourth decimal place. Excluded-Oliivka figures are the ones reported."
+        ],
+        "query_ids": [
+          "01c878b1-0104-13b1-001b-805b01f0b1e6 (DESCRIBE MC_EDR_ENTITIES: no address column, 0.2s)",
+          "01c878b1-0104-133a-001b-805b01f04eae (Oliivka buyer family in lot-bids view, 1.3s)",
+          "01c878b2-0104-13b1-001b-805b01f0b1ee (every column named like ADDR/STREET in PROZORRO, 1.5s)",
+          "01c878b2-0104-14cd-001b-805b01f1e152 (Oliivka method x N_BIDDERS, 0.7s)",
+          "01c878b4-0104-11cc-001b-805b01f1d15e (Oliivka lot structure, 0.5s)",
+          "01c878b4-0104-130e-001b-805b01f1b146 (national lot structure, 1.9s)",
+          "01c878b4-0104-11cc-001b-805b01f1d162 (all rates: units x versions x scopes, 18.9s)",
+          "01c878b6-0104-13b1-001b-805b01f0b21e (Oliivka linked pairs with shared keys, 5.8s)",
+          "01c878b6-0104-130e-001b-805b01f1b162 (Oliivka pairs sharing a bid address in any tender: 0 rows, 6.8s)",
+          "01c878b6-0104-14cd-001b-805b01f1e1b2 (same-tender phone/email: 0 rows, 4.1s)",
+          "01c878b6-0104-130e-001b-805b01f1b166 (Oliivka bid street coverage, 1.0s)",
+          "01c878b6-0104-14cd-001b-805b01f1e1b6 (denominators by method/year/EDR coverage, 1.7s)",
+          "01c878b6-0104-130e-001b-805b01f1b16a (Oliivka lots incl. no-winner by method, 0.7s)",
+          "01c878b6-0104-14cd-001b-805b01f1e1ba (companies with Oliivka council as owner, 0.8s)",
+          "01c878b6-0104-14cd-001b-805b01f1e1be (Oliivka bidders founded by a council, 0.9s)",
+          "01c878b6-0104-130f-001b-805b01efb32a (Oliivka bidder universe, 1.2s)",
+          "01c878b7-0104-130e-001b-805b01f1b186 (all bids on the 5 linked lots, 0.5s)",
+          "01c878b7-0104-14ca-001b-805b01f1f132 (EDR entity + AMCU firms, 0.4s)",
+          "01c878b7-0104-13b1-001b-805b01f0b22a (AMCU decisions for the 4 firms: 0 rows, 0.3s)",
+          "01c878b7-0104-130f-001b-805b01efb356 (EDR owners of the 4 firms, 0.5s)",
+          "01c878b7-0104-130f-001b-805b01efb35a (companies with Kovalchuk key, 1.2s)",
+          "01c878b7-0104-133a-001b-805b01f04f06 (surname КОВАЛЬЧУК frequency, 0.3s)",
+          "01c878b7-0104-14cd-001b-805b01f1e1ca (MC_V_STRICT_PAIRS lookup, 3.2s)",
+          "01c878b7-0104-130e-001b-805b01f1b18a (pair co-bids at every buyer, 0.7s)",
+          "01c878b7-0104-14ca-001b-805b01f1f136 (each firm's activity, 0.6s)",
+          "01c878b7-0104-13b1-001b-805b01f0b22e (buyers of the Kovalchuk firms, 0.7s)",
+          "01c878b7-0104-11cc-001b-805b01f1d1aa (bid addresses of the 4 firms, 1.1s)",
+          "01c878b7-0104-14cd-001b-805b01f1e1d2 (DASU on the 5 tenders: 0 rows, 0.3s)",
+          "01c878b8-0104-14cd-001b-805b01f1e1e2 (Oliivka tender-level counts, 1.0s)",
+          "01c878b8-0104-13b1-001b-805b01f0b246 (GOLD Oliivka by year x method, 0.5s)",
+          "01c878b8-0104-14ca-001b-805b01f1f142 (GOLD Oliivka totals, 0.5s)",
+          "01c878b9-0104-11cc-001b-805b01f1d1be (GOLD Oliivka competitive vs non-competitive, 2018-2025, 0.5s)",
+          "01c878b9-0104-133a-001b-805b01f04f42 (Oliivka procurement contacts, 1.7s)",
+          "01c878ba-0104-130f-001b-805b01efb36e (officer-to-owner name match: 0 rows, 1.1s)",
+          "01c878bb-0104-14ca-001b-805b01f1f15a (buyer-level rank of Oliivka, 16.3s)"
+        ]
+      },
+      "verification": {
+        "holds": false,
+        "final_verdict": "contradicted",
+        "issues_found": [
+          "Core counts reproduced independently: I did the linkage in Python on pulled Oliivka rows, not with the colleague's SQL. Results: 24 awarded 2-bidder lots, with 1 linked uncapped and 0 capped; 73 awarded lots with 2 or more bidders, with 5 linked uncapped and 3 capped; 200 winner-loser pairs, with 5 linked uncapped and 3 capped. National capped pair rate is 1,723/2,666,483 = 0.0646%. GOLD has 2,178 Oliivka rows and 2,178 distinct TENDER_IDs for 2018-2025, so no version is double-counted.",
+          "The colleague's 'like-for-like' ratios (16.5x, 23.7x) leave out confounding by year and by region. 68 of Oliivka's 73 lots fall in 2020-2022, when the national capped lot rate was 0.24-0.29%. In 2023-2026 it was 0.03-0.08%. Standardised by year, the ratio is 17.3x. Zhytomyr-oblast buyers other than Oliivka had a capped rate of 1.110% (195/17,565) in 2020-2022, about 5x the rest of the country in the same years (0.219%). Against that regional baseline Oliivka (3/68 = 4.41%) is 4.0x, with a 95% CI of 0.8-11.1x and a one-sided binomial p of 0.04. That p-value comes before any correction for picking Oliivka out of about 10k buyers. Peter's own method uses regional peer baselines, so this is the comparison that matters.",
+          "The line 'Oliivka is not an outlier' is wrong as written. Between 91 and 106 of 10,096 buyers with 20 or more lots rank above it, which puts it in about the top 1%. The real point is that it was picked from the top tail of noisy rates and that its numerator is 3 lots, all from one firm pair.",
+          "Without that one firm pair Oliivka's capped count is 0. The pair (ЄВРОБУД-9 and Урарту) also accounts for 31 of the 195 capped linked lots in the Zhytomyr 2020-22 baseline. Lots are not independent draws, so the binomial CIs on lots overstate precision: in effect the evidence is one relationship.",
+          "The 47.0% non-competitive value share counts the declared value of cancelled and unsuccessful tenders as if it were spend. For example, 20 cancelled aboveThresholdUA tenders carry 118.6M UAH. Excluding cancelled and unsuccessful tenders, non-competitive is 95.1% of procedures (1,995/2,097) and 67.5% of declared value. The procedure-count contradiction holds either way.",
+          "The colleague tested '100% formal open tenders' only as a statement about the whole buyer. If Peter meant the competitive sample, the right test is different, but it also fails. Of the 73 awarded competitive lots, only 37 are aboveThreshold or aboveThresholdUA; 24 are belowThreshold and 12 are priceQuotation. One of the 3 capped linked lots is belowThreshold.",
+          "The colleague understated how weak the 'shared corporate directors' part is. A match on heads only (the КЕРІВНИК-tagged signer) gives 0/73 lots and 0/24 duels. The only links are a shared authorized signer and a shared founder, and that founder is the council itself.",
+          "The colleague said no Oliivka subset gives a denominator that is a multiple of 52. One does: 5.77% = 9/156 exactly, and 156 is the number of Oliivka winner-loser pairs where both firms are 8-digit legal entities. Only those pairs can be linked through the UO register. Our data give 5 linked pairs uncapped and 3 capped, not 9. The other 4 could come from EDR registered addresses, which we do not have. This is a hypothesis, not a reproduction.",
+          "There is an alternative route to about 100x besides the colleague's 64x hypothesis: the uncapped lot rate divided by the capped pair baseline gives 6.85% / 0.0646% = 106x. Both explanations are unverified.",
+          "The legal-entity mix is a confounder. Individual entrepreneurs (FOP, 10-digit codes) cannot be linked through UO owners. Both firms are legal entities in 78.0% of Oliivka pairs against 60.2% nationally. Among legal-legal pairs, Oliivka is 3/156 = 1.92% against 1,723/1,605,530 = 0.107% nationally (17.9x, not 23.2x).",
+          "The claim of 'no outside corroboration' is overstated. DASU tender 972943ee… (2021-11-11) is an Oliivka tender where both ЄВРОБУД-9 and Урарту bid and a third firm, ТОВ АСФАЛЬТ ПЛЮС (41198416), won. It has a DASU monitoring with status addressed, violationOccurred true, and violationType corruptionBiddingDocuments plus other. That is a detected irregularity in the buyer's bidding documents, not a finding of collusion; the code name is DASU's category label. It is true that none of the 5 linked lots has a DASU record. AMCU: 0 rows for all 4 firms, confirmed.",
+          "Peter's definitions are still unavailable. https://peteryds.github.io/prozorro-research/ is locked ('Protected Academic Working Paper', AES-256-GCM, access key required), and github.com/peteryds/prozorro-research returns 404.",
+          "Confirmed: no EDR address field is available. The local UO.zip/UO.xml has 26 child tags across the first 30,000 SUBJECT records and none of them is address-like."
+        ],
+        "problems_confirmed": [
+          "The 5.77% does not reproduce. The best matches are 6.85% (5/73 lots, uncapped) and 4.11% (3/73 lots, capped). At the pair level it is 2.50% or 1.50%, and in 2-bidder duels 4.17% (1/24) or 0/24.",
+          "The ~100x does not reproduce. Against the national rate the like-for-like figures are 8.5x to 28x. Standardised by year it is 17.3x. Against Zhytomyr-oblast buyers in 2020-22 it is 4.0x (CI 0.8-11.1x).",
+          "The 'duel' framing fails. No capped link occurs in any of the 24 awarded 2-bidder lots; the 3 capped linked lots had 5, 3 and 5 bidders.",
+          "The 'shared corporate directors' wording fails. No winner-loser pair at Oliivka shares a head (КЕРІВНИК). The private link is КОВАЛЬЧУК РУСЛАНА МИКОЛАЇВНА, a signer without the head tag at all 4 of her companies. The heads differ: ГРИГОРЯН АРТАШЕС ВААГНІ at ЄВРОБУД-9 and КРИСЮК РОМАН АНАТОЛІЙОВИЧ at Урарту.",
+          "'Registered addresses in EDR' cannot be tested. Neither the warehouse EDR table nor the local UO.xml has an address field. Using bid street plus locality as a proxy, and phone or email, 0 Oliivka winner-loser pairs share a contact in any tender.",
+          "'100% formal open tenders' is contradicted on either reading. Across the buyer's whole procurement in GOLD, 92.4% of procedures (95.1% excluding cancelled and unsuccessful) are reporting or negotiation. Within the 73 competitive lots, only 37 are aboveThreshold.",
+          "The signal comes from one firm pair, ПП ЄВРОБУД-9 (36427918) and ТОВ ВКФ Урарту (13577250). It is not specific to Oliivka: the pair met on 61 lots at 17 buyers (ЄВРОБУД won 13, Урарту 21), and only 7 of those lots were at Oliivka.",
+          "The other 2 links counted under the uncapped rule are КП ДОБРОБУТ and КП ЗДОБУТОК. Both are communal enterprises founded by the Oliivka council itself, so they are not puppet firms. In their one duel (lot 13d55b1f…), ДОБРОБУТ won at 221,182 UAH against ЗДОБУТОК's lower bid of 146,250 UAH.",
+          "The 0.06% baseline matches only the national capped person-key rate per winner-loser pair (0.0646%). That is a different unit from the per-duel rate claimed for Oliivka.",
+          "The sample is tiny and the case was selected. The numerator is 3 lots from a single relationship, and Oliivka sits in about the top 1% of 10,096 buyers. Showing it as an exemplar without a selection correction overstates how unusual it is.",
+          "Neither AMCU source has a record for the 4 firms: 0 rows in the AMCU firm list and 0 in the decisions register."
+        ],
+        "problems_rejected": [
+          "'Oliivka is not an outlier.' Rejected as worded: it ranks about 92nd to 107th of 10,096 buyers with 20 or more lots, which is the top 1%. The valid points are selection effects and one firm pair, not 'not an outlier'.",
+          "'There is no outside corroboration.' Overstated: a DASU monitoring recorded a violation in the bidding documents of Oliivka tender 972943ee… (Nov 2021), where both ЄВРОБУД-9 and Урарту bid and a third firm won. It is a detected irregularity, not proof of collusion.",
+          "'47.0% of declared value is non-competitive.' This number counts cancelled and unsuccessful tenders as spend. With those excluded it is 67.5%. The underlying point, that Oliivka mostly does not use open tenders, still stands.",
+          "'~100x arises from 4.11% / 0.0646% = 64x.' This is speculation; 6.85% / 0.0646% = 106x fits equally well or better. Neither is verified.",
+          "'No subset gives 3/52, 6/104 or 9/156.' Incomplete: 156 is exactly Oliivka's count of legal-entity winner-loser pairs. The numerator 9 is still not reproduced, so this is suggestive only.",
+          "'Peter's denominator may differ because of the 26 tenders from 2018-2019.' This is speculation; his actual denominator is unavailable.",
+          "'The shared signer may be an outsourced accountant or representative.' Plausible, but not verified.",
+          "'One person, not namesakes (the full name sits on 4 construction firms).' An inference; there is no tax ID to confirm it."
+        ],
+        "safe_wording_for_slides": "Case B, Oliivka village council (EDRPOU 04348409): the 5.77% and ~100x figures did not reproduce in our data. Bid-level data cover 2020-2025. In that period Oliivka had 73 awarded lots with two or more bidders, and in 3 of them (4.1%) the winner and a losing bidder share an authorized signer in the company register (EDR). All 3 involve the same two firms, ПП ЄВРОБУД-9 and ТОВ ВКФ Урарту, in Aug-Sep 2021. The same two firms bid against each other 61 times at 17 buyers. None of Oliivka's 24 two-bidder contests shows a link. No shared company heads and no shared bid addresses were found, and EDR registered addresses are not available to us. Other Zhytomyr-oblast buyers in 2020-22 had a 1.1% rate; Oliivka's is about 4x that (95% CI 0.8-11x). It is about 24-28x the pooled national rate, which the year and region mix inflates. By procedure count, 92% of Oliivka's procurement is reporting or negotiation, not open tenders. A shared signer is a lead for review, not evidence of collusion or corruption.",
+        "query_ids": [
+          "01c878c2-0104-130f-001b-805b01efb3c6 (EDR owner ROLE distribution, 0.1s)",
+          "01c878c2-0104-14cd-001b-805b01f1e25e (Oliivka bids, 364 rows, 0.5s)",
+          "01c878c2-0104-130f-001b-805b01efb3ca (EDR person keys of Oliivka bidders with national company counts, 0.2s)",
+          "01c878c2-0104-14ca-001b-805b01f1f1ce (address/phone/email keys shared by 2 or more Oliivka bidders in any tender, 178 rows, 8.9s)",
+          "01c878c2-0104-14cd-001b-805b01f1e262 (Oliivka bid contact coverage, 0.6s)",
+          "01c878c4-0104-13b1-001b-805b01f0b29e (national person-key link rates at pair and lot level, by region and year, plus buyer rank, 14.4s)",
+          "01c878c4-0104-130f-001b-805b01efb3da (GOLD Oliivka method x status, latest version per tender, 0.7s)",
+          "01c878c4-0104-130f-001b-805b01efb3de (GOLD Oliivka rows vs distinct TENDER_IDs, 0.9s)",
+          "01c878c5-0104-14ca-001b-805b01f1f1d6 (Zhytomyr oblast x 2020-22 baseline, with and without the ЄВРОБУД-9/Урарту pair, 9.1s)",
+          "01c878c5-0104-130f-001b-805b01efb3ee (bids of КП ДОБРОБУТ / КП ЗДОБУТОК at Oliivka, 0.5s)",
+          "01c878c5-0104-14ca-001b-805b01f1f1da (ЄВРОБУД-9/Урарту co-bid lots by buyer, 1.6s)",
+          "01c878c5-0104-14cd-001b-805b01f1e26e (Kovalchuk key footprint and head tags, 0.8s)",
+          "01c878c6-0104-11cc-001b-805b01f1d22e (AMCU firms: 0 rows, 0.2s)",
+          "01c878c6-0104-130f-001b-805b01efb3f6 (DASU on Oliivka tenders where 2 or more of the 4 firms bid: 10 tenders, 1 monitoring, 1.4s)",
+          "01c878c6-0104-14ca-001b-805b01f1f1de (DASU on any Oliivka tender in the bid view: 8, 0.4s)",
+          "01c878c6-0104-11cc-001b-805b01f1d236 (DASU detail for tender 972943ee…, 1.3s)",
+          "local, no warehouse query: UO.zip/UO.xml tag scan of the first 30,000 SUBJECT records, no address tag; script C:/Users/markc/AppData/Local/Temp/claude/02565c090ca90910/fe028409-cd57-4d8d-b7cb-1c8b02f852a0/scratchpad/peter_check/skepticB/x0_edr_tags.py",
+          "scripts: C:/Users/markc/AppData/Local/Temp/claude/02565c090ca90910/fe028409-cd57-4d8d-b7cb-1c8b02f852a0/scratchpad/peter_check/skepticB/s1_oliivka_local.py, s2_national.py, s3_followups.py, s4_oversight.py, s5_dasu.py (same folder); outputs s1_out.json, s2_out.json"
+        ],
+        "corrected_numbers": [
+          {
+            "label": "Oliivka 2-bidder duels linked",
+            "value": "uncapped 1/24 = 4.17% (CI 0.11-21.12%); capped 0/24 (CI 0-14.25%); head-only 0/24",
+            "definition": "MC_V_LOT_BIDS_UNMASKED, BUYER_ID 04348409. Lots with exactly 2 distinct bidders and 1 winner who is among the bidders. Link = winner and loser share an EDR person key (any role). The cap keeps keys on 10 or fewer companies and at least 12 letters long. reproduced"
+          },
+          {
+            "label": "Oliivka lots with 2 or more bidders, linked",
+            "value": "uncapped 5/73 = 6.85% (CI 2.26-15.26%); capped 3/73 = 4.11% (CI 0.86-11.54%); head-only 0/73",
+            "definition": "Same view, awarded lots. The 3 capped lots are all ЄВРОБУД-9 / Урарту (Aug-Sep 2021). The other 2 uncapped are council-founded КП ДОБРОБУТ / КП ЗДОБУТОК. reproduced"
+          },
+          {
+            "label": "Oliivka winner-loser pairs linked",
+            "value": "uncapped 5/200 = 2.50%; capped 3/200 = 1.50%; legal-entity pairs only: 3/156 = 1.92%",
+            "definition": "156 of the 200 pairs have 8-digit codes on both sides. 9/156 = 5.77% would match Peter's figure, but only 5 linked pairs are found. reproduced; 9/156 is a hypothesis"
+          },
+          {
+            "label": "National capped pair rate (Peter's 0.06% baseline)",
+            "value": "1,723/2,666,483 = 0.0646% (legal-legal pairs: 1,723/1,605,530 = 0.107%)",
+            "definition": "All buyers except Oliivka, 2019-12-31..2026-04-17, any-role person key, capped. reproduced"
+          },
+          {
+            "label": "National lot rate, 2 or more bidders (excluding Oliivka)",
+            "value": "any-role key: capped 1,723/1,178,039 = 0.146%, uncapped 5,635/1,178,039 = 0.478%. Founder/signer-or-address (colleague): capped 0.173%, uncapped 0.414%",
+            "definition": "Ratio to Oliivka: 28.1x capped any-role (CI 5.9-78.9x), 23.7x capped founder/signer-or-address, 14.3x uncapped any-role, 16.5x uncapped founder/signer-or-address."
+          },
+          {
+            "label": "Year-standardised ratio",
+            "value": "17.3x (expected 0.173 capped links at Oliivka vs 3 observed)",
+            "definition": "National capped lot rate by year, weighted by Oliivka's lots per year: 2020 0.238%, 2021 0.285%, 2022 0.169%, 2024 0.062%, 2025 0.077%."
+          },
+          {
+            "label": "Regional and period baseline (Zhytomyr oblast, 2020-22, excluding Oliivka)",
+            "value": "capped 195/17,565 = 1.110% (0.934% without the ЄВРОБУД-9/Урарту pair); uncapped 249/17,565 = 1.418%. Oliivka 2020-22: 3/68 = 4.41% capped -> 4.0x (CI 0.8-11.1x, one-sided p 0.04); 5/68 uncapped -> 5.2x (CI 1.7-11.5x)",
+            "definition": "BUYER_REGION ILIKE 'Житомирськ%'; lot year = year of the earliest EVENT_DATE. Rest of the country, 2020-22: 0.219% capped."
+          },
+          {
+            "label": "Oliivka rank",
+            "value": "91 of 10,096 buyers with 20 or more lots have a higher capped any-role rate; 107 a higher uncapped rate (colleague, founder/signer-or-address: 106 and 99)",
+            "definition": "Top ~1%; 844 buyers with 20 or more lots have at least 1 capped linked lot."
+          },
+          {
+            "label": "Oliivka method mix 2018-2025 (GOLD, latest version per tender)",
+            "value": "All statuses: 2,013/2,178 = 92.4% of procedures and 47.0% of declared value non-competitive. Excluding cancelled and unsuccessful: 1,995/2,097 = 95.1% of procedures and 67.5% of value (217.5M vs 104.9M UAH)",
+            "definition": "Reporting, negotiation and negotiation.quick vs the rest. VALUE_AMOUNT is declared expected value, nominal UAH. The 47.0% figure counts 118.6M UAH of cancelled aboveThresholdUA tenders."
+          },
+          {
+            "label": "ЄВРОБУД-9 / Урарту footprint",
+            "value": "61 co-bid lots at 17 buyers; ЄВРОБУД-9 won 13, Урарту 21; 7 of the lots at Oliivka",
+            "definition": "Shared key КОВАЛЬЧУКРУСЛАНАМИКОЛАЇВНА on 4 companies (13577250, 36427918, 37572918, 41498909), signer at all 4, head at none. reproduced"
+          },
+          {
+            "label": "DASU on this pair at Oliivka",
+            "value": "1 monitoring: tender 972943ee… (2021-11-11), winner ТОВ АСФАЛЬТ ПЛЮС (41198416); status addressed, violationOccurred true, violationType corruptionBiddingDocuments + other",
+            "definition": "INCOMPLETE_RAW_DOZORRO_MONITORINGS matched on tender_id over the 10 Oliivka tenders where 2 or more of the 4 firms bid. This is a detected irregularity in the buyer's documents, not a collusion finding. The 5 linked lots themselves have no DASU record."
+          },
+          {
+            "label": "Peter's definition, window and denominator",
+            "value": "unavailable",
+            "definition": "His page is AES-encrypted and needs an access key, and the GitHub repo returns 404. Unblock: get the access key or the code from Peter."
+          }
+        ]
+      }
+    },
+    {
+      "key": "confounds",
+      "check": {
+        "topic": "Peter's channel table (section 4): whether A2 REJECTED, A5 CONFIRMED and A3 CONFIRMED can be read the way he reads them",
+        "verdict": "partly reproduced",
+        "summary": "The table cannot be read the way Peter reads it. One of his three verdicts stands only in a weaker form, one needs rewording, and one does not stand.\n\nI did not have Peter's code. I rebuilt his favoured-vendor list as \"P5\": a supplier whose share of a buyer's spend in a CPV division is at least 5x its share among other buyers in the same region and division (G-test, BH q<0.05, volume floors). I also built a split-half version, P5_half: favoured is defined on even tenders and outcomes are measured on odd tenders. Our own list (ours_2x, 371 relationships) is the second definition.\n\n**A5 (direct awards) is roughly reproduced, but it is mostly a composition effect.**\n- With utility divisions removed, favoured vs tested-but-not-favoured relationships give 38.52% vs 25.89% direct awards on contracts over 200k UAH (1.49x). Peter has 38.73% vs 26.16%.\n- The ratio shrinks under tighter controls: 1.22x within the same buyer, 1.08x within buyer x division x period, and 0.94-0.99 when favoured also needs at least a 25% share.\n- With our list, whose definition uses no direct-award data, it is 0.96x within buyer and 0.88x within buyer x division x period.\n- If utility divisions are kept in, it is 0.86x.\n- So A5 is not evidence of a backdoor used for the favourite inside the same buyer.\n\n**A2 (disqualifying cheaper rivals) does not stand.** Our lot-bids table records no disqualifications, so I used a proxy: the winner was not the cheapest bid on a fully priced lot.\n- On the split-half definition, favoured winners were more often not the cheapest: 28.11% vs 23.98% for all other winners.\n- When a cheaper rival existed, favoured vendors still won 24.17% of the time vs 11.87%. The ratio within bidder count x period is 1.70x (1.38x against tested-ordinary).\n- The masking effect raised in concern (a) is real before the invasion. The per-win rate was slightly lower for favoured (17.54% vs 18.52%), because their bids were more often the cheapest (50.66% vs 35.74%). Yet when undercut they won twice as often (19.83% vs 9.74%).\n- Detected linked rivals cannot explain Peter's gap. They appear on at most 0.4% of favoured lots, too few to move A2 by his 1.89 pp.\n\n**A3 (linked losing rival) holds in direction, but only before the invasion, and it is rare.**\n- The ratio within period is 1.55x [1.41, 1.72] on the split-half list, up to 2.36x on ours_2x.\n- In wartime it is 0.79x to 1.36x, and 0 of 3,032 lots on ours_2x.\n- Linked lots are only 0.2-0.4% of favoured lots, so corruption cannot \"rely on\" this channel.\n- Peter's ordinary rate of 0.0635% is plausible. Our national person-key link rate is 0.147% of 1,178,112 competitive lots (owner-to-owner 0.107%, director-to-director 0.060%, the 188 strict pairs 0.092%).\n\n**DASU cross-check reproduces exactly.** \"The winning bid should have been rejected\" (corruptionAwarded) was found in 54.6% (137/251) vs 37.6% (1,004/2,667) of coded audits at favoured relationships. Unlawful rejection of bids (rejectionOfBidsNotByLaw) is not raised: 1.59% (4/251) vs 2.40% (64/2,667), p=0.52. Under the P5 lists it is also not raised (0.90-1.16x, p≥0.11), while corruptionAwarded is 1.17-1.25x. The disqualification route that DASU finds is not removing the favourite, which Peter's A2 does not test.\n\n**Suggested wording:**\n- **A2:** \"not tested: disqualification not observed; on the not-cheapest proxy, favoured vendors win more often when undercut.\"\n- **A5:** \"descriptive: mostly explained by which buyers, sectors and years the relationships fall in (and partly by how favoured is defined); within the same buyer, sector and period the difference is about 1.1x.\"\n- **A3:** \"pre-war association between favoured wins and EDR-linked losing rivals; rare; a linked bid is a signal, not proof of puppet bidders.\"\n\nNone of these numbers is a corruption probability.\n\nScripts and output CSVs are in C:/Users/markc/AppData/Local/Temp/claude/02565c090ca90910/fe028409-cd57-4d8d-b7cb-1c8b02f852a0/scratchpad/peter_check/ch/ (ch01_explore.py to ch11_dasu_a3period.py, plus chc.py and sqlparts.py).",
+        "numbers": [
+          {
+            "label": "P5 approximation: tested vs flagged cells",
+            "value": "1,485,351 of 1,769,941 buyer x division x supplier cells (84%); 1,083,723 of 1,300,181 relationships",
+            "definition": "P5 rule: supplier share of buyer spend in a CPV division >= 5x its leave-one-out share among other buyers in the same region and division; BH q<0.05 on a G-test of award counts; buyer >=10 awards in the division, supplier >=3, peers >=30 awards from >=3 buyers. GOLD 2017-2025, UAH, kinds general/authority/special/social/central, masked suppliers excluded. reproduced (our computation), qid 01c878b6-0104-130e-001b-805b01f1b16e"
+          },
+          {
+            "label": "P5 favoured share of competitive lots",
+            "value": "P5_all 453,787 / 1,178,112 (38.5%); P5_half 321,853 (27.3%); P5_all_strict 114,785 (9.7%); ours_2x 7,881 (0.7%)",
+            "definition": "Competitive lots (N>=2, winner among the bidders) in MC_V_LOT_BIDS_UNMASKED whose winner-buyer relationship is favoured. qid 01c878c0-0104-14cd-001b-805b01f1e23e"
+          },
+          {
+            "label": "Favoured group size implied by Peter's A2 CI",
+            "value": "about 215k to 455k of 664k auctions",
+            "definition": "Derived from his CI [-2.05, -1.73] pp: SE 0.0816 pp, normal approximation, assuming the unit is his 664k auctions. Not a warehouse number"
+          },
+          {
+            "label": "Favoured group size implied by Peter's A3 CI",
+            "value": "about 14-15 linked events, about 13k favoured auctions",
+            "definition": "Derived from RR 1.73 [1.03, 2.91] (SE of log RR 0.265) and his 0.1099% rate. This conflicts with the A2-implied size if both use the same favoured set"
+          },
+          {
+            "label": "A5 P5_all, utility divisions excluded",
+            "value": "fav 38.52% (n=737,930) vs tested-not-favoured 25.89% (n=99,490): 1.49x; vs all other 29.79% (n=454,842): 1.29x",
+            "definition": "Share of contracts over 200k UAH awarded by reporting, negotiation or negotiation.quick. Utility divisions are CPV 09, 65, 90, 64. Approximately reproduces Peter's 38.73% vs 26.16%. qid 01c878bb-0104-13b1-001b-805b01f0b25a"
+          },
+          {
+            "label": "A5 P5_all including utility divisions",
+            "value": "45.76% vs 53.32% tested-not-favoured (0.86x); vs all other 38.84% (1.18x)",
+            "definition": "Same measure, all CPV divisions"
+          },
+          {
+            "label": "A5 P5_all by period, utilities excluded",
+            "value": "pre-war 42.34% vs 34.19% (1.24x); wartime 34.21% vs 18.10% (1.89x)",
+            "definition": "Favoured vs tested-not-favoured; split at 2022-02-24 on DATE_CREATED"
+          },
+          {
+            "label": "A5 within same buyer type",
+            "value": "general 1.60x, authority 1.26x, special 1.18x; MH within kind x period 1.47",
+            "definition": "P5_all vs tested-not-favoured, utilities excluded"
+          },
+          {
+            "label": "A5 within same buyer",
+            "value": "P5_all 1.22; P5_half 1.22; P5_all_strict 0.99; P5_comp 1.03; ours_2x 0.96",
+            "definition": "Mantel-Haenszel risk ratio of direct-award share, favoured vs tested-not-favoured, utilities excluded, stratified by buyer. qid 01c878bb-0104-13b1-001b-805b01f0b25e"
+          },
+          {
+            "label": "A5 within buyer x CPV division x period",
+            "value": "P5_all 1.08; P5_half 1.10; P5_all_strict 0.94; P5_comp 0.90; ours_2x 0.88",
+            "definition": "Same MH risk ratio with finer strata"
+          },
+          {
+            "label": "A5 ours_2x overall",
+            "value": "15.96% vs 14.48% tested-not-favoured (1.10x); vs all other 35.32% (0.45x)",
+            "definition": "Our competitive-bid favoured list (>=2x expected wins, FDR<1%); utilities excluded"
+          },
+          {
+            "label": "Fully priced competitive lots",
+            "value": "347,255 (of 1,178,112 competitive lots); 241,572 are wartime aboveThreshold",
+            "definition": "Every bidder has a price, N>=2, winner among the bidders. qids 01c878b5-0104-14cd-001b-805b01f1e196 and 01c878be-0104-133a-001b-805b01f04f5e"
+          },
+          {
+            "label": "A2 proxy, split-half",
+            "value": "fav 28.11% (wins 39,477) vs all other 23.98% vs tested-not-favoured 19.31%",
+            "definition": "Share of wins where the winner was not the cheapest bid, so a cheaper rival lost (disqualified, withdrew or declined). Favoured defined on even tenders, measured on odd-tender lots. qid 01c878bf-0104-13b1-001b-805b01f0b272"
+          },
+          {
+            "label": "Share of wins where the favourite was cheapest",
+            "value": "split-half fav 71.9% vs all other 76.0% vs tested-not-favoured 80.7%; P5_all 71.96% vs 76.91% vs 80.34%; ours_2x 73.51% vs 75.13%",
+            "definition": "1 minus the A2 proxy. Favoured vendors' wins are not more often the cheapest overall. qid 01c878bc-0104-13b1-001b-805b01f0b266"
+          },
+          {
+            "label": "A2 conditional: P(win when undercut), split-half",
+            "value": "fav 24.17% (n=45,908 bids) vs all other 11.87% vs tested-not-favoured 16.24%; MH within bidder count x period 1.70x (1.38x vs tested-not-favoured)",
+            "definition": "Win rate of bids that were not the lowest on their lot. This is the A2 rate conditional on a cheaper rival existing"
+          },
+          {
+            "label": "A2 pre-war masking, split-half",
+            "value": "per-win proxy fav 17.54% vs all other 18.52%; bids that were lowest 50.66% vs 35.74%; P(win when undercut) 19.83% vs 9.74%",
+            "definition": "Pre-invasion lots only. The per-win rate looks lower for favoured only because they are undercut less often"
+          },
+          {
+            "label": "Winner to runner-up price gap",
+            "value": "cheapest favoured wins within 0.5% of the runner-up: 40.5% vs 32.1% tested-not-favoured, 37.1% all other (split-half); median gap when cheapest 1.01% vs 1.43% (P5_all) and 0.71% vs 1.03% (ours_2x)",
+            "definition": "gap = (cheapest rival bid - winner bid) / winner bid. qid 01c878bd-0104-130f-001b-805b01efb396"
+          },
+          {
+            "label": "A3 national base rate",
+            "value": "person key any role 0.1465% (1,726 of 1,178,112 lots); owner-owner 0.107%; signer-signer 0.0604%; strict 188 pairs 0.0924%; phone/email 0.2536%; address 0.0351%; any link 0.4244%",
+            "definition": "Share of competitive lots where the winner and a losing bidder share a link. Person keys capped at <=10 companies nationally and >=12 letters; contacts and addresses capped at <=5 bidders. qid 01c878c0-0104-14ca-001b-805b01f1f1b6"
+          },
+          {
+            "label": "A3 base rate by period",
+            "value": "person link pre-war 0.2598%, wartime 0.0664%",
+            "definition": "Same measure split at 2022-02-24"
+          },
+          {
+            "label": "A3 favoured vs other, MH within period",
+            "value": "P5_all 1.91 [1.73, 2.11]; P5_half 1.55 [1.41, 1.72]; P5_all_strict 2.22 [1.98, 2.50]; ours_2x 2.36 [1.68, 3.31]",
+            "definition": "Person-key link rate. Wartime-only ratios: 1.36x, 0.79x, 0.94x, and 0/3,032 lots. qid 01c878c2-0104-133a-001b-805b01f04f8e"
+          },
+          {
+            "label": "A3 absolute rate in favoured lots",
+            "value": "0.22% (P5_all), 0.22% (P5_half), 0.34% (strict), 0.43% (ours_2x)",
+            "definition": "Bounds how far detected linked rivals could mechanically move A2"
+          },
+          {
+            "label": "DASU corruptionAwarded, ours_2x",
+            "value": "54.6% (137/251) vs 37.6% (1,004/2,667), 1.45x, Fisher p=2.3e-07; audited 6.31% vs 4.14%",
+            "definition": "Competitive tenders at buyers with a favoured supplier: won by the favoured supplier vs by anyone else. Denominator is audits carrying violation codes. Exactly reproduces the earlier finding. qid 01c878c2-0104-130f-001b-805b01efb3ba"
+          },
+          {
+            "label": "DASU rejectionOfBidsNotByLaw, ours_2x",
+            "value": "1.59% (4/251) vs 2.40% (64/2,667), 0.66x, p=0.52",
+            "definition": "Same denominator"
+          },
+          {
+            "label": "DASU under P5 definitions",
+            "value": "corruptionAwarded 45.1% vs 36.2% (P5_all, 1.25x), 46.0% vs 37.9% (P5_half, 1.21x); rejectionOfBidsNotByLaw 2.15% vs 2.31% (0.93x, p=0.43), 2.43% vs 2.09% (1.16x, p=0.11)",
+            "definition": "Same design with the P5 favoured lists"
+          },
+          {
+            "label": "GOLD rows per TENDER_ID",
+            "value": "28,753,062 rows = 28,753,062 distinct TENDER_ID",
+            "definition": "Deduplicating to the latest DATE_MODIFIED is a no-op (kept anyway). qid 01c878b3-0104-14cd-001b-805b01f1e17a"
+          }
+        ],
+        "problems_in_report": [
+          "The favoured rule does not pick out a small group. '>=5x peer market share' flags almost every repeat supplier, because a supplier's share among a region's other buyers is nearly always tiny. Our approximation flags 84% of tested cells (1,485,351 of 1,769,941) and 38.5% of competitive lots' winners. His own A2 CI implies at least about 215k of 664k auctions are 'favoured' (derived). 'Favoured' is a third or more of the market, not an exception.",
+          "His CIs imply incompatible favoured samples (derived from his own figures). A2's +/-0.16 pp CI needs about 215k-455k favoured auctions; A3's [1.03, 2.91] implies about 14-15 linked events, i.e. about 13k favoured auctions. Either the samples differ (not stated) or one CI is wrong. Ask for his code.",
+          "A2 does not observe disqualification in our data: the lot-bids table has no bid or award status. His level (10.35%/12.24%) is about half our 'winner not cheapest' proxy (about 24% overall), so his measure is narrower and undocumented.",
+          "A2 is an unconditional per-win rate. It mixes how often the favourite is undercut with how often it wins anyway. Conditional on being undercut, favoured vendors win 24.17% vs 11.87% (split-half; MH 1.70x). Pre-war the per-win rate is lower for favoured (17.54% vs 18.52%) only because their bids are more often the cheapest (50.66% vs 35.74%). 'REJECTED' reads a masked number as an absence.",
+          "A2's rejection ignores the other disqualification route: not rejecting the favourite. DASU codes corruptionAwarded at 54.6% (137/251) vs 37.6% (1,004/2,667) for our list, and 1.21-1.25x for the P5 lists.",
+          "A5 is partly circular: spend share counts direct awards, so direct-award relationships get flagged. It is also confounded by buyer, sector and period. Our approximation reaches his 1.48x (1.49x) only with utility divisions excluded and a tested-not-favoured comparison group. It is 0.86x with utilities kept in, 1.22x within buyer, 1.08x within buyer x division x period, and 0.88-0.96x for definitions that do not use direct-award spend. 'CONFIRMED, primary off-market backdoor' overstates what is a composition effect.",
+          "A3 rests on about 15 events, with a CI lower bound of 1.03 (derived), and is called CONFIRMED among several tests with no multiplicity correction. In our data the elevation is pre-war only: wartime ratios 0.79-1.36x. The absolute rate is 0.2-0.4% of favoured lots, so 'corruption relies on ... puppet companies' cannot describe more than a sliver of favoured wins.",
+          "'Puppet', 'stealth doors' and 'corruption relies on' treat signals as proven conduct. A shared founder or director between winner and loser can be a disclosed group bid. Project rule 1 requires restricted-participation or irregularity language.",
+          "Utility and natural-monopoly CPV divisions drive the direct-award comparison: favoured 71.87% vs ordinary 56.49% in divisions 09/65/90/64. His report names natural monopolies as a reason not to flag HHI, but does not say whether A5 excludes them."
+        ],
+        "caveats": [
+          "These are approximations, not Peter's code. P5 uses nominal UAH (not Dec-2021 real), buyer x region x CPV division over 2017-2025 (not buyer-years), a G-test with an erfc normal-tail approximation and BH done in SQL, and region names normalised by a first-word key.",
+          "Defence and 'other' buyers are excluded from P5 and from the A5 contract universe, as in Peter's footnote. Masked tenders are removed from lot bids. All results are conditional on what was published: wartime redactions mean defence results are a selected sample.",
+          "The A2 proxy ('winner not the cheapest bid') cannot tell disqualification from withdrawal or refusal to sign. Fully priced lots are 347,255 of 1,178,112 competitive lots and are dominated by wartime aboveThreshold (241,572). Seeing disqualification directly needs award statuses from BRONZE_RAW_TENDERS, which this task told me not to scan.",
+          "A favoured vendor winning more often when undercut fits steering through qualification. It also fits incumbents filing compliant documents while low-ball rivals do not. The split-half definition removes own-observation mechanics but not that.",
+          "Person links use the latest EDR owner snapshot (MC_V_EDR_OWNERS_LATEST), not ownership at bid time. Pre-war links are therefore measured with later ownership.",
+          "Address links come from bid contacts (MC_BID_CONTACTS_V20261106). The EDR entities table has no address (columns EDRPOU, REG_DATE, STAN, NAME), so 'registered address in EDR' is unavailable.",
+          "DASU violation codes stop in late 2024 and the table is named INCOMPLETE. Audit selection is not random: DASU risk indicators may flag repeat winners, which can partly explain the audit-rate difference.",
+          "The 24x enrichment and the 188-pair figures are reported from project docs (C5/C7) and were not recomputed. 24x compares recurring co-bidder pairs against chance, not a per-lot rate, so it cannot be compared directly with 0.0635%.",
+          "Derived sample sizes from Peter's CIs assume standard large-sample formulas and his stated 664k auctions. They are inferences, not his numbers.",
+          "The P5 lists are held in Snowflake result caches and read back with RESULT_SCAN (qids 01c878b6-0104-130e-001b-805b01f1b16e, 01c878b7-0104-130e-001b-805b01f1b17a, 01c878ba-0104-14ca-001b-805b01f1f152). They expire after 24 hours, so rerun ch04_fav5x.py and ch06_half.py before ch05/ch07-ch11. No objects were created; everything was read-only SELECT."
+        ],
+        "query_ids": [
+          "01c878b2-0104-133a-001b-805b01f04eb6",
+          "01c878b2-0104-14ca-001b-805b01f1f0ca",
+          "01c878b2-0104-11cc-001b-805b01f1d13a",
+          "01c878b2-0104-14cd-001b-805b01f1e166",
+          "01c878b2-0104-130f-001b-805b01efb2ea",
+          "01c878b2-0104-11cc-001b-805b01f1d13e",
+          "01c878b3-0104-14cd-001b-805b01f1e17a",
+          "01c878b3-0104-130f-001b-805b01efb2fe",
+          "01c878b3-0104-14cd-001b-805b01f1e17e",
+          "01c878b3-0104-14ca-001b-805b01f1f0e2",
+          "01c878b3-0104-133a-001b-805b01f04ec6",
+          "01c878b3-0104-130e-001b-805b01f1b13a",
+          "01c878b3-0104-13b1-001b-805b01f0b202",
+          "01c878b5-0104-11cc-001b-805b01f1d166",
+          "01c878b5-0104-130f-001b-805b01efb312",
+          "01c878b5-0104-14cd-001b-805b01f1e196",
+          "01c878b6-0104-130e-001b-805b01f1b16e (P5_all cells, 32.7s)",
+          "01c878b7-0104-130e-001b-805b01f1b17a (P5_comp cells, 12.9s)",
+          "01c878b7-0104-130e-001b-805b01f1b182",
+          "01c878b7-0104-14cd-001b-805b01f1e1c6",
+          "01c878b7-0104-133a-001b-805b01f04efe",
+          "01c878b7-0104-133a-001b-805b01f04f02",
+          "01c878b8-0104-133a-001b-805b01f04f32 (A5 cells, 7.6s)",
+          "01c878b8-0104-14ca-001b-805b01f1f13e (A5 vendor-level, 6.5s)",
+          "01c878b8-0104-11cc-001b-805b01f1d1ba (A5 MH vs all other, 8.7s)",
+          "01c878ba-0104-14ca-001b-805b01f1f152 (P5_half cells, 24.3s)",
+          "01c878ba-0104-14ca-001b-805b01f1f156",
+          "01c878bb-0104-13b1-001b-805b01f0b25a (A5 vs tested-ordinary, 25.2s)",
+          "01c878bb-0104-13b1-001b-805b01f0b25e (A5 MH within buyer, 28.5s)",
+          "01c878bc-0104-13b1-001b-805b01f0b266 (A2 lots, 29.1s)",
+          "01c878bd-0104-130f-001b-805b01efb396 (A2 price-gap medians, 25.2s)",
+          "01c878bd-0104-130f-001b-805b01efb39e (A2 bid-level, 24.9s)",
+          "01c878be-0104-133a-001b-805b01f04f5e (A2 proxy by method, 12.5s)",
+          "01c878bf-0104-14ca-001b-805b01f1f192 (GOLD id coverage, 11.1s)",
+          "01c878bf-0104-13b1-001b-805b01f0b272 (A2 split-half, 15.0s)",
+          "01c878c0-0104-133a-001b-805b01f04f7e",
+          "01c878c0-0104-14ca-001b-805b01f1f1b6 (A3 national, 25.9s)",
+          "01c878c0-0104-14cd-001b-805b01f1e23e (A3 by favoured group, 38.4s)",
+          "01c878c2-0104-130f-001b-805b01efb3ba (DASU, 23.3s)",
+          "01c878c2-0104-133a-001b-805b01f04f8e (A3 by period, 26.8s)"
+        ]
+      },
+      "verification": null
+    }
+  ],
+  "workflowProgress": [
+    {
+      "type": "workflow_phase",
+      "index": 1,
+      "title": "Check"
+    },
+    {
+      "type": "workflow_phase",
+      "index": 2,
+      "title": "Verify"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 1,
+      "label": "check:caseA",
+      "phaseIndex": 1,
+      "phaseTitle": "Check",
+      "agentId": "af3b248bb4752eef6",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1794918764231,
+      "queuedAt": 1794918764027,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "Case A in Peter's report: buyer EDRPOU 02142359 and vendor …",
+      "promptPreview": "PROJECT CONTEXT (Prozorro procurement research, Snowflake warehouse PROZORRO, Windows, Python 3.12 as \"py -3.12\").\nConnect only with: import snowflake.connector; conn = snowflake.connector.connect(connection_name=\"prozorro\", application=\"mark_peter_check2\")\nRules: READ-ONLY (SELECT only). Aggregate in-warehouse; cap any pulled rows at 2,000. ALTER SESSION SET STATEMENT_TIMEOUT_IN_SECONDS = 900. Pr…",
+      "promptFramed": true,
+      "lastProgressAt": 1794919356727,
+      "tokens": 147185,
+      "toolCalls": 19,
+      "durationMs": 592494,
+      "resultPreview": "{\"topic\":\"Case A in Peter's report: buyer EDRPOU 02142359 and vendor 42459279\",\"verdict\":\"partly reproduced\",\"summary\":\"Peter has the right code and the wrong name. EDRPOU 02142359 is the education department of Marhanets city, Dnipropetrovsk oblast (Управління освіти Марганецької міської ради; it was called Відділ освіти until Feb 2021). It is not Mykolaiv. Mykolaiv's education department is 0214…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 2,
+      "label": "check:oliivka_exact",
+      "phaseIndex": 1,
+      "phaseTitle": "Check",
+      "agentId": "a7505001e7f95beca",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1794918764232,
+      "queuedAt": 1794918764028,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "Case B: Oliivka Village Council (04348409), puppet-rival ra…",
+      "promptPreview": "PROJECT CONTEXT (Prozorro procurement research, Snowflake warehouse PROZORRO, Windows, Python 3.12 as \"py -3.12\").\nConnect only with: import snowflake.connector; conn = snowflake.connector.connect(connection_name=\"prozorro\", application=\"mark_peter_check2\")\nRules: READ-ONLY (SELECT only). Aggregate in-warehouse; cap any pulled rows at 2,000. ALTER SESSION SET STATEMENT_TIMEOUT_IN_SECONDS = 900. Pr…",
+      "promptFramed": true,
+      "lastProgressAt": 1794919530575,
+      "tokens": 175185,
+      "toolCalls": 29,
+      "durationMs": 764917,
+      "resultPreview": "{\"topic\":\"Case B: Oliivka Village Council (04348409), puppet-rival rate. Peter reports that in 5.77% of competitive duels the losing rival shared EDR directors or registered addresses with the winner, against a 0.06% national baseline (about 100x).\",\"verdict\":\"contradicted\",\"summary\":\"Neither 5.77% nor ~100x reproduces under any of the 12 definitions tested. On Peter's own word \\\"duel\\\", the claim…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 3,
+      "label": "check:confounds",
+      "phaseIndex": 1,
+      "phaseTitle": "Check",
+      "agentId": "acbc17ed5fe9e0220",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1794918764232,
+      "queuedAt": 1794918764028,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "Peter's channel table (section 4): whether A2 REJECTED, A5 …",
+      "promptPreview": "PROJECT CONTEXT (Prozorro procurement research, Snowflake warehouse PROZORRO, Windows, Python 3.12 as \"py -3.12\").\nConnect only with: import snowflake.connector; conn = snowflake.connector.connect(connection_name=\"prozorro\", application=\"mark_peter_check2\")\nRules: READ-ONLY (SELECT only). Aggregate in-warehouse; cap any pulled rows at 2,000. ALTER SESSION SET STATEMENT_TIMEOUT_IN_SECONDS = 900. Pr…",
+      "promptFramed": true,
+      "lastProgressAt": 1794920053682,
+      "tokens": 200981,
+      "toolCalls": 31,
+      "durationMs": 1288023,
+      "resultPreview": "{\"topic\":\"Peter's channel table (section 4): whether A2 REJECTED, A5 CONFIRMED and A3 CONFIRMED can be read the way he reads them\",\"verdict\":\"partly reproduced\",\"summary\":\"The table cannot be read the way Peter reads it. One of his three verdicts stands only in a weaker form, one needs rewording, and one does not stand.\\n\\nI did not have Peter's code. I rebuilt his favoured-vendor list as \\\"P5\\\": …"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 4,
+      "label": "verify:caseA",
+      "phaseIndex": 2,
+      "phaseTitle": "Verify",
+      "agentId": "ad041401e2a92b068",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1794919356752,
+      "queuedAt": 1794919356733,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "partly reproduced",
+      "promptPreview": "PROJECT CONTEXT (Prozorro procurement research, Snowflake warehouse PROZORRO, Windows, Python 3.12 as \"py -3.12\").\nConnect only with: import snowflake.connector; conn = snowflake.connector.connect(connection_name=\"prozorro\", application=\"mark_peter_check2\")\nRules: READ-ONLY (SELECT only). Aggregate in-warehouse; cap any pulled rows at 2,000. ALTER SESSION SET STATEMENT_TIMEOUT_IN_SECONDS = 900. Pr…",
+      "promptFramed": true,
+      "lastProgressAt": 1794919952825,
+      "tokens": 149681,
+      "toolCalls": 20,
+      "durationMs": 596073,
+      "resultPreview": "{\"holds\":true,\"final_verdict\":\"partly reproduced\",\"issues_found\":[\"The check is wrong that there is no CPI series in the warehouse. PROZORRO.DETECTION.CPI_UKRAINE_MONTHLY exists (258 monthly rows, 2005-01 to 2026-06), and PROZORRO.BUNCHING holds an identical copy (MINUS returns 0 both ways). Deflating by the DATE_CREATED month to Dec-2021 reproduces Peter's real figures approximately. On his chart…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 5,
+      "label": "verify:oliivka_exact",
+      "phaseIndex": 2,
+      "phaseTitle": "Verify",
+      "agentId": "a31dcdb8f2bbede84",
+      "model": "claude-opus-5-5",
+      "state": "done",
+      "startedAt": 1794919530585,
+      "queuedAt": 1794919530579,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "contradicted",
+      "promptPreview": "PROJECT CONTEXT (Prozorro procurement research, Snowflake warehouse PROZORRO, Windows, Python 3.12 as \"py -3.12\").\nConnect only with: import snowflake.connector; conn = snowflake.connector.connect(connection_name=\"prozorro\", application=\"mark_peter_check2\")\nRules: READ-ONLY (SELECT only). Aggregate in-warehouse; cap any pulled rows at 2,000. ALTER SESSION SET STATEMENT_TIMEOUT_IN_SECONDS = 900. Pr…",
+      "promptFramed": true,
+      "lastProgressAt": 1794920184185,
+      "tokens": 155293,
+      "toolCalls": 32,
+      "durationMs": 653600,
+      "resultPreview": "{\"holds\":false,\"final_verdict\":\"contradicted\",\"issues_found\":[\"Core counts reproduced independently: I did the linkage in Python on pulled Oliivka rows, not with the colleague's SQL. Results: 24 awarded 2-bidder lots, with 1 linked uncapped and 0 capped; 73 awarded lots with 2 or more bidders, with 5 linked uncapped and 3 capped; 200 winner-loser pairs, with 5 linked uncapped and 3 capped. Nationa…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 6,
+      "label": "verify:confounds",
+      "phaseIndex": 2,
+      "phaseTitle": "Verify",
+      "agentId": "af7776a147c19d581",
+      "model": "claude-opus-5-5",
+      "state": "error",
+      "startedAt": 1794920053690,
+      "queuedAt": 1794920053686,
+      "attempt": 1,
+      "lastToolName": "Bash",
+      "lastToolSummary": "cd \"C:/Users/markc/AppData/Local/Temp/claude/02565c090ca909…",
+      "promptPreview": "PROJECT CONTEXT (Prozorro procurement research, Snowflake warehouse PROZORRO, Windows, Python 3.12 as \"py -3.12\").\nConnect only with: import snowflake.connector; conn = snowflake.connector.connect(connection_name=\"prozorro\", application=\"mark_peter_check2\")\nRules: READ-ONLY (SELECT only). Aggregate in-warehouse; cap any pulled rows at 2,000. ALTER SESSION SET STATEMENT_TIMEOUT_IN_SECONDS = 900. Pr…",
+      "promptFramed": true,
+      "lastProgressAt": 1794920293254,
+      "error": "You've hit your 5-hour limit · resets 12:20pm (America/New_York)",
+      "tokens": 119530,
+      "toolCalls": 8,
+      "durationMs": 239564
+    }
+  ],
+  "totalTokens": 947855,
+  "totalToolCalls": 139
+}

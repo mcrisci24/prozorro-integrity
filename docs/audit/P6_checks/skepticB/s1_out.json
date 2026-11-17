@@ -1,0 +1,122 @@
+{
+ "eq2_key_any": [
+  1,
+  24,
+  1,
+  24
+ ],
+ "eq2_key_cap": [
+  0,
+  24,
+  0,
+  24
+ ],
+ "eq2_fs_any": [
+  1,
+  24,
+  1,
+  24
+ ],
+ "eq2_fs_cap": [
+  0,
+  24,
+  0,
+  24
+ ],
+ "eq2_head_any": [
+  0,
+  24,
+  0,
+  24
+ ],
+ "eq2_head_cap": [
+  0,
+  24,
+  0,
+  24
+ ],
+ "eq2_addr_any_tender": [
+  0,
+  24,
+  0,
+  24
+ ],
+ "eq2_addr_any_tender_cap": [
+  0,
+  24,
+  0,
+  24
+ ],
+ "eq2_phone_email_any_tender": [
+  0,
+  24,
+  0,
+  24
+ ],
+ "eq2_phone_email_any_tender_cap": [
+  0,
+  24,
+  0,
+  24
+ ],
+ "ge2_key_any": [
+  5,
+  73,
+  5,
+  200
+ ],
+ "ge2_key_cap": [
+  3,
+  73,
+  3,
+  200
+ ],
+ "ge2_fs_any": [
+  5,
+  73,
+  5,
+  200
+ ],
+ "ge2_fs_cap": [
+  3,
+  73,
+  3,
+  200
+ ],
+ "ge2_head_any": [
+  0,
+  73,
+  0,
+  200
+ ],
+ "ge2_head_cap": [
+  0,
+  73,
+  0,
+  200
+ ],
+ "ge2_addr_any_tender": [
+  0,
+  73,
+  0,
+  200
+ ],
+ "ge2_addr_any_tender_cap": [
+  0,
+  73,
+  0,
+  200
+ ],
+ "ge2_phone_email_any_tender": [
+  0,
+  73,
+  0,
+  200
+ ],
+ "ge2_phone_email_any_tender_cap": [
+  0,
+  73,
+  0,
+  200
+ ]
+}

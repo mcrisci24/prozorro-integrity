@@ -1,0 +1,24 @@
+from common import connect, q
+conn, cur = connect()
+try:
+    for v in ["PROZORRO.DEV.MC_V_LOT_BIDS_UNMASKED", "PROZORRO.DEV.MC_BID_CONTACTS_V20261106", "PROZORRO.DEV.MC_V_EDR_OWNERS_LATEST"]:
+        d = q(cur, "desc " + v, f"DESCRIBE VIEW {v}" if "_V_" in v else f"DESCRIBE TABLE {v}")
+        print(d[["name", "type"]].to_string(index=False))
+    print(q(cur, "lb sample", """SELECT TID, LOT_ID, BUYER_ID, EDRPOU, WINNER, AMOUNT, METHOD, N_BIDDERS, SUB_DETAILS::STRING AS sd
+      FROM PROZORRO.DEV.MC_V_LOT_BIDS_UNMASKED SAMPLE (10 ROWS)""").to_string())
+    print(q(cur, "lb methods", """SELECT METHOD, COUNT(*) bids, COUNT(DISTINCT TID||LOT_ID) lots, COUNT(AMOUNT) priced
+      FROM PROZORRO.DEV.MC_V_LOT_BIDS_UNMASKED GROUP BY 1 ORDER BY 2 DESC""").to_string())
+    print(q(cur, "gold sample", """SELECT TENDER_HASH_ID, TENDER_ID, PROCURER_EDRPOU, WINNING_SUPPLIER_EDRPOU, PROCUREMENT_METHOD_TYPE, STATUS,
+      VALUE_AMOUNT, WINNING_AWARD_AMOUNT, TOTAL_CONTRACT_AMOUNT, VALUE_CURRENCY, DATE_CREATED, DATE_MODIFIED
+      FROM PROZORRO.GOLD.GOLD_FEATURE_ENRICHED_TENDERS SAMPLE (5 ROWS)""").to_string())
+    print(q(cur, "gold pop", """SELECT COUNT(*) n, COUNT(DISTINCT TENDER_ID) n_tid, COUNT(DISTINCT TENDER_HASH_ID) n_hash,
+      COUNT(PROCURER_EDRPOU) proc, COUNT(WINNING_SUPPLIER_EDRPOU) win, COUNT(WINNING_AWARD_AMOUNT) waa,
+      COUNT(TOTAL_CONTRACT_AMOUNT) tca, COUNT(VALUE_AMOUNT) va, COUNT(DATE_MODIFIED) dm,
+      COUNT_IF(VALUE_CURRENCY='UAH') uah
+      FROM PROZORRO.GOLD.GOLD_FEATURE_ENRICHED_TENDERS""").T.to_string())
+    print(q(cur, "dasu", """SELECT COUNT(*) n, COUNT(DISTINCT RAW_DATA:tender_id::STRING) tids,
+      COUNT_IF(RAW_DATA:conclusion IS NOT NULL) concl, COUNT_IF(ARRAY_SIZE(RAW_DATA:conclusion:violationType)>0) coded,
+      MIN(RAW_DATA:dateCreated::STRING) mn, MAX(RAW_DATA:dateCreated::STRING) mx
+      FROM PROZORRO.BRONZE.INCOMPLETE_RAW_DOZORRO_MONITORINGS""").T.to_string())
+finally:
+    conn.close()
