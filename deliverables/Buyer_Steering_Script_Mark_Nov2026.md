@@ -2,15 +2,15 @@
 
 17 November 2026 · goes with `Buyer_Steering_Joint_Nov2026.pptx`
 
-Slides 6, 7, 8, 9: about 444 words, roughly 3 minutes. Peter takes the others. Where you take over from him, the cue is his last line.
+Slides 6, 7, 8, 9: about 423 words, roughly 3 minutes. Peter takes the others. Where you take over from him, the cue is his last line.
 
 ---
 
-## Slide 6. Bid evaluation bends towards the favorite
+## Slide 6. Where the data comes from
 
-*Cue: Peter ends slide 5 with "Mark will show what the audit data adds."*
+*Cue: Peter ends slide 5 with "Mark will take it from here."*
 
-This is the main thing we add to Peter's result. Bid evaluation can help a favorite in two ways: reject a cheaper rival, or accept the favorite's own bid when it should have been rejected. Peter found no sign of the first. But on tenders won by a favored supplier, DASU found that the winning bid should have been rejected in 54.6 percent of its audits, against 37.7 percent for other suppliers at the same buyers. That gap holds within procedure type and period. Unlawful rejection of rivals shows no gap. So Peter's result and Mark's DASU result fit together: the evaluation is bent, by leniency toward the favorite, not harshness toward rivals.
+Before my results, where the data comes from. Everything starts with Prozorro, Ukraine's public procurement platform: about 28.7 million tender events, published openly. Peter works from every award; I work from every bid on competitive lots. Everything else joins to it by company code or tender ID. The company register tells us who owns and runs each firm, and the phones and emails in bids show which rivals share contacts. AMCU's bid-rigging decisions and DASU's audit findings are the outcomes we check against. And the anti-corruption and court registers name convicted people.
 
 ## Slide 7. Staged competition: rivals with a shared owner
 

@@ -2,7 +2,7 @@
 
 Mark Crisci and Peter · 17 November 2026 · goes with `Buyer_Steering_Joint_Nov2026.pptx`
 
-About 907 words, roughly 7 minutes at a steady pace with pauses, before questions. Each section is one slide; read it as written. The same text is in the slide notes. Sections marked [Peter] are his to say; the rest are Mark's.
+About 884 words, roughly 7 minutes at a steady pace with pauses, before questions. Each section is one slide; read it as written. The same text is in the slide notes. Sections marked [Peter] are his to say; the rest are Mark's.
 
 Peter's figures are as he reported them. Where we checked them in the warehouse, the slide says so. The rebuild of Peter's favoured list (slides 3 and 5) is a first pass made on 17 November and has not been double-checked.
 
@@ -26,11 +26,11 @@ Peter's figures are as he reported them. Where we checked them in the warehouse,
 
 ## Slide 5. Two cases worth an audit
 
-[Peter] Two cases. Case A is the education department of Marhanets; my report called it Mykolaiv, and Mark's check corrected the city. About 85 percent of its money went without a competitive tender, and one direct contract, 233 million hryvnia in December 2023 to repair a lyceum, is more than half of everything it spent. The same firm got 190 million more in emergency contracts from the town's water utility that year. Case B is Oliivka, a village council near Zhytomyr. One pair of firms that share a signatory met on 7 of its 90 contested lots, about 24 times the national rate; I had reported about 100 times. The same pair bid together at 17 buyers, 16 in Zhytomyr region. Both are leads for an auditor, not findings. Mark will show what the audit data adds.
+[Peter] Two cases. Case A is the education department of Marhanets; my report called it Mykolaiv, and Mark's check corrected the city. About 85 percent of its money went without a competitive tender, and one direct contract, 233 million hryvnia in December 2023 to repair a lyceum, is more than half of everything it spent. The same firm got 190 million more in emergency contracts from the town's water utility that year. Case B is Oliivka, a village council near Zhytomyr. One pair of firms that share a signatory met on 7 of its 90 contested lots, about 24 times the national rate; I had reported about 100 times. The same pair bid together at 17 buyers, 16 in Zhytomyr region. Both are leads for an auditor, not findings. Mark will take it from here.
 
-## Slide 6. Bid evaluation bends towards the favorite
+## Slide 6. Where the data comes from
 
-This is the main thing we add to Peter's result. Bid evaluation can help a favorite in two ways: reject a cheaper rival, or accept the favorite's own bid when it should have been rejected. Peter found no sign of the first. But on tenders won by a favored supplier, DASU found that the winning bid should have been rejected in 54.6 percent of its audits, against 37.7 percent for other suppliers at the same buyers. That gap holds within procedure type and period. Unlawful rejection of rivals shows no gap. So Peter's result and Mark's DASU result fit together: the evaluation is bent, by leniency toward the favorite, not harshness toward rivals.
+Before my results, where the data comes from. Everything starts with Prozorro, Ukraine's public procurement platform: about 28.7 million tender events, published openly. Peter works from every award; I work from every bid on competitive lots. Everything else joins to it by company code or tender ID. The company register tells us who owns and runs each firm, and the phones and emails in bids show which rivals share contacts. AMCU's bid-rigging decisions and DASU's audit findings are the outcomes we check against. And the anti-corruption and court registers name convicted people.
 
 ## Slide 7. Staged competition: rivals with a shared owner
 
