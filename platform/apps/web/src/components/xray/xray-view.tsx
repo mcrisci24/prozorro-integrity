@@ -165,7 +165,7 @@ export function XRayView({ tid }: { tid: string }) {
                 </h1>
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   <Badge>{date(tn.date, locale)}</Badge>
-                  <Badge>{tn.buyer_region}</Badge>
+                  {tn.buyer_region && <Badge>{tn.buyer_region}</Badge>}
                   <Badge>CPV {tn.cpv}</Badge>
                   <Badge>{tn.method}</Badge>
                   <Badge>

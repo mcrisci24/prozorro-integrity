@@ -75,7 +75,7 @@ def people(values: Iterable, en: bool) -> list:
 
 
 def region(v, en: bool):
-    return region_en(v) if en else v
+    return region_en(v) if en and isinstance(v, str) else v
 
 
 def text(values: Iterable[str], en: bool) -> dict:

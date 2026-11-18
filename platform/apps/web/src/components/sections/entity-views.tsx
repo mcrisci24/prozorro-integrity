@@ -134,7 +134,7 @@ export function BuyerView({ code }: { code: string }) {
     <div className="space-y-6">
       <Header eyebrow={t("Профіль замовника", "Buyer profile")} title={b.name} code={b.code} actions={<CaseActions kind="buyer" refId={b.code} title={b.name} />}>
         <div className="flex flex-wrap gap-1.5">
-          <Badge>{b.region}</Badge>
+          {b.region && <Badge>{b.region}</Badge>}
           <Badge>{num(b.tenders, locale)} {t("конкурентних тендерів", "contested tenders")}</Badge>
           <Badge>{num(b.suppliers_bidding, locale)} {t("учасників", "bidders")}</Badge>
           <Badge>{date(b.first, locale)} → {date(b.last, locale)}</Badge>
