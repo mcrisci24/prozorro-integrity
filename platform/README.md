@@ -21,6 +21,9 @@ platform/
 
 ## Run it locally (Windows, PowerShell)
 
+Windows PowerShell blocks npm's `npm.ps1` wrapper under the default script policy, so the commands below
+use `npm.cmd` and `npx.cmd`, which are not affected.
+
 Prerequisites already on this machine: Python 3.12, `uv`, Node 26, the Snowflake profile `prozorro`
 in `~/.snowflake/connections.toml` (RSA key-pair). Docker Desktop is optional (see below).
 
@@ -46,8 +49,8 @@ owns a workspace on the Enterprise plan; later sign-ups start on Free.
 
 ```powershell
 cd platform\apps\web
-npm install
-npm run dev
+npm.cmd install
+npm.cmd run dev
 ```
 
 Open http://localhost:3000. API docs (OpenAPI): http://127.0.0.1:8000/docs.
@@ -63,10 +66,10 @@ cd platform\apps\api
 
 ```powershell
 cd platform\apps\web
-npm run typecheck
-npm run lint
-npx playwright install chromium                          # once
-npx playwright test                                      # desktop + mobile; screenshots in test-results\screens
+npm.cmd run typecheck
+npm.cmd run lint
+npx.cmd playwright install chromium                          # once
+npx.cmd playwright test                                      # desktop + mobile; screenshots in test-results\screens
 ```
 
 **Re-capture the regression baseline** from the original console (only when the data moves):
