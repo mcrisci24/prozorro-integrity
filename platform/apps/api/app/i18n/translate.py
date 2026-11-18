@@ -75,7 +75,10 @@ def people(values: Iterable, en: bool) -> list:
 
 
 def region(v, en: bool):
-    return region_en(v) if en and isinstance(v, str) else v
+    """A region label; the live view stores some missing regions as the text 'None', which is treated as missing."""
+    if v is None or (isinstance(v, str) and v.strip() in ("", "None", "nan")):
+        return None
+    return region_en(v) if en else v
 
 
 def text(values: Iterable[str], en: bool) -> dict:
