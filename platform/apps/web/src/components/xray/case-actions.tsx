@@ -46,7 +46,12 @@ export function CaseActions({
   const watch = async () => {
     setBusy("watch");
     try {
-      const lists = await api<{ id: number; name: string }[]>("/workspace/watchlists");
+      const lists = await api<{ id: number; name: string; items: { kind: string; ref: string }[] }[]>("/workspace/watchlists");
+      const on = lists.find((w) => w.items.some((i) => i.kind === kind && i.ref === refId));
+      if (on) {
+        done(t(`Уже в списку «${on.name}»`, `Already on '${on.name}'`));
+        return;
+      }
       const wl = lists[0] ?? (await api<{ id: number }>("/workspace/watchlists", { method: "POST", json: { name: t("Мій список", "My watchlist") } }));
       await api(`/workspace/watchlists/${wl.id}/items`, { method: "POST", json: { kind, ref: refId, label: title.slice(0, 280) } });
       done(t("Додано до списку спостереження", "Added to the watchlist"));

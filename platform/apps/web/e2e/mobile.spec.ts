@@ -16,7 +16,7 @@ for (const s of SECTIONS) {
 test("mobile menu drawer opens, navigates, closes", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Меню" }).click();
-  await page.getByRole("link", { name: "Рентген тендера" }).last().click();
+  await page.locator("aside:visible").getByRole("link", { name: "Рентген тендера" }).click();
   await expect(page).toHaveURL(/\/xray$/);
   await expect(page.getByRole("button", { name: "Закрити меню" })).toHaveCount(0);
 });

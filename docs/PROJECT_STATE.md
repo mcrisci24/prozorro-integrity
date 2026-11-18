@@ -584,8 +584,15 @@ unchanged and is the reference. Docs: `platform/README.md` (run commands), `plat
 platform; done in code, copy, API (`/favouritism/buyer-side`) and baseline. The original console and
 the decks still contain them (not touched).
 
-**Open:** Docker images not yet built (daemon was not running); e2e results go in
-`platform/docs/TEST_REPORT.md`; commercial blockers in `platform/docs/COMMERCIAL_READINESS.md`.
+- Playwright: 55 passed, 0 failed against the production build (desktop + mobile, both themes,
+  reduced motion, auth/plan limits, workflows). Details and fixed defects: `platform/docs/TEST_REPORT.md`.
+- Found while testing: the root `.gitignore` line `data/` also hides any source folder named `data`
+  (it had kept `platform/apps/api/app/data/` and the table component out of git and out of Tailwind).
+  Re-included in `platform/.gitignore`. Worth remembering for any new code folder named `data`.
+
+**Open:** Docker images not built: Docker Desktop needs WSL 2, which is not installed (admin
+`wsl --install` + reboot). Commercial blockers (data licence, personal-data basis, map tiles,
+migrations, e-mail verification): `platform/docs/COMMERCIAL_READINESS.md`.
 
 **Next command:** `cd platform\apps\api; .venv\Scripts\python -m uvicorn app.main:app --port 8000`
 then `cd platform\apps\web; npm run dev` and open http://localhost:3000.

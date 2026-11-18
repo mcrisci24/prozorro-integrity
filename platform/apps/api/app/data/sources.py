@@ -73,7 +73,7 @@ def region_xy(region: str | None, salt: str = "") -> tuple[float, float] | None:
         return None
     for k, v in REGIONS.items():
         if k in region:
-            h = int(hashlib.md5((salt or region).encode()).hexdigest()[:8], 16)
+            h = int(hashlib.md5((salt or region).encode(), usedforsecurity=False).hexdigest()[:8], 16)  # map jitter, as in the console
             jx = ((h % 1000) / 1000 - .5) * (.6 if salt else 0)
             jy = (((h // 1000) % 1000) / 1000 - .5) * (.4 if salt else 0)
             return v[0] + jy, v[1] + jx

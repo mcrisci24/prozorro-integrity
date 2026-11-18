@@ -52,7 +52,7 @@ test("Tender X-ray: queue -> investigation -> save case -> watch -> export", asy
   await page.getByRole("button", { name: "Зберегти справу" }).click();
   await expect(page.getByText("Збережено в робочому просторі")).toBeVisible();
   await page.getByRole("button", { name: "Стежити" }).click();
-  await expect(page.getByText(/Додано до списку спостереження|already on this watchlist/)).toBeVisible();
+  await expect(page.getByText(/Додано до списку спостереження|Уже в списку/)).toBeVisible();
   const dl = page.waitForEvent("download");
   await page.getByRole("button", { name: "Звіт" }).click();
   const file = await dl;

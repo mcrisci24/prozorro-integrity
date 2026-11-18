@@ -5,15 +5,21 @@ test.describe("scroll-triggered animation", () => {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     // the story is pinned by GSAP ScrollTrigger: step 1 is current at first
-    await page.getByRole("heading", { name: "Як виглядає інсценована конкуренція" }).scrollIntoViewIfNeeded();
-    await page.mouse.wheel(0, 900);
-    await page.waitForTimeout(600);
-    const opacities = await page.locator("ol li").evaluateAll((els) => els.map((e) => Number(getComputedStyle(e).opacity)));
-    expect(opacities.filter((o) => o === 1).length).toBe(1);
-    await page.mouse.wheel(0, 1400);
-    await page.waitForTimeout(800);
-    const later = await page.locator("ol li").evaluateAll((els) => els.findIndex((e) => Number(getComputedStyle(e).opacity) === 1));
-    expect(later).toBeGreaterThan(0);
+    await page.waitForTimeout(1500);
+    const top = await page.evaluate(() => document.getElementById("story")!.getBoundingClientRect().top + window.scrollY);
+    // the active step is the most opaque one
+    const active = () => page.locator("ol li").evaluateAll((els) => {
+      const o = els.map((e) => Number(getComputedStyle(e).opacity));
+      return o.indexOf(Math.max(...o));
+    });
+    const at = async (y: number) => {
+      await page.evaluate((v) => window.scrollTo(0, v), y);
+      await page.waitForTimeout(900);
+      return active();
+    };
+    expect(await at(top)).toBe(0);                    // pinned, step 1
+    expect(await at(top + 700)).toBeGreaterThan(0);   // scrubbed forward
+    expect(await at(top + 1300)).toBe(3);             // last step at the end of the pin
     // a panel far below starts hidden and becomes opaque once scrolled to
     const panel = page.getByText("Воєнні галузі: де зосереджені сигнали");
     await panel.scrollIntoViewIfNeeded();

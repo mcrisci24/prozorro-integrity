@@ -22,7 +22,7 @@ export function collectErrors(page: Page): string[] {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
   page.on("console", (m) => {
-    if (m.type() === "error" && !IGNORE.some((r) => r.test(m.text()))) errors.push(`console: ${m.text().slice(0, 300)}`);
+    if (m.type() === "error" && !IGNORE.some((r) => r.test(m.text()))) errors.push(`console: ${m.text().slice(0, 6000)}`);
   });
   return errors;
 }
@@ -30,8 +30,12 @@ export function collectErrors(page: Page): string[] {
 export async function setLocale(page: Page, l: "uk" | "en", dataEn = true) {
   await page.addInitScript(
     ([loc, de]) => {
-      localStorage.setItem("pip-locale", loc as string);
-      localStorage.setItem("pip-data-en", de ? "1" : "0");
+      // only on the first load: a later reload must see what the user changed
+      if (!sessionStorage.getItem("e2e-locale-set")) {
+        localStorage.setItem("pip-locale", loc as string);
+        localStorage.setItem("pip-data-en", de ? "1" : "0");
+        sessionStorage.setItem("e2e-locale-set", "1");
+      }
     },
     [l, dataEn] as const,
   );

@@ -39,6 +39,7 @@ export function QuietView() {
         return {
           name: `${label} (${g.length})`,
           type: "scatter",
+          itemStyle: { color },          // series colour, so the legend swatch matches the points
           data: g.map((p) => ({
             value: [p.share_just_two, p.asymmetry],
             p,
@@ -50,7 +51,7 @@ export function QuietView() {
       };
       return {
         ...base(tk),
-        grid: { left: 8, right: 16, top: 40, bottom: 8, containLabel: true },
+        grid: { left: 8, right: 16, top: 40, bottom: 34, containLabel: true },
         tooltip: {
           ...(base(tk).tooltip as object),
           trigger: "item",
@@ -66,11 +67,18 @@ export function QuietView() {
         series: [
           {
             name: t("усі інші пари (щільність)", "all other pairs (density)"),
-            type: "scatter",
+            type: "custom",
             silent: true,
-            data: heat.map((h) => ({ value: [h[0], h[1]], symbolSize: 16, itemStyle: { color: tk.ink2, opacity: 0.04 + 0.4 * Math.sqrt(h[2] / max) } })),
-            symbol: "rect",
             z: 1,
+            itemStyle: { color: tk.ink2 },
+            // each bin is drawn as a rectangle that exactly fills its cell of the 0-1 grid
+            renderItem: (_: unknown, api: { value: (i: number) => number; coord: (v: number[]) => number[] }) => {
+              const half = 0.5 / B;
+              const [x0, y0] = api.coord([api.value(0) - half, api.value(1) + half]);
+              const [x1, y1] = api.coord([api.value(0) + half, api.value(1) - half]);
+              return { type: "rect", shape: { x: x0, y: y0, width: x1 - x0, height: y1 - y0 }, style: { fill: tk.ink2, opacity: 0.04 + 0.42 * Math.sqrt(api.value(2) / max) } };
+            },
+            data: heat,
             markArea: {
               silent: true,
               itemStyle: { color: "rgba(208,59,59,0.06)", borderColor: tk.crit, borderType: "dashed", borderWidth: 1 },

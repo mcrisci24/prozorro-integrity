@@ -224,4 +224,6 @@ a {
 @media print {
   aside, header, .no-print { display: none !important; }
   body { background: #fff; color: #000; }
+  /* scroll reveals never fire on paper: show everything */
+  main [style*="opacity"] { opacity: 1 !important; transform: none !important; }
 }

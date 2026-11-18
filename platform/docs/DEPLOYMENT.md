@@ -26,8 +26,9 @@ resolve inside Linux. Use a second profile for containers, for example `prozorro
 `private_key_file = "/home/app/.snowflake/keys/<key>.p8"`, and set `PIP_SNOWFLAKE_CONNECTION` to it in
 `platform/.env`. Never copy the key into the image or the repository.
 
-Status: the compose file and Dockerfiles are written but **not yet built here**: the Docker engine
-was not running during this session (`docker info` failed to reach the daemon).
+Status: the compose file validates (`docker compose config`) but the images are **not yet built
+here**. Docker Desktop is installed but cannot start: its log says WSL is not installed. To enable it
+(administrator PowerShell, then reboot): `wsl --install`. Then `docker compose up --build`.
 
 ## Cloud (planned, not provisioned; no cost incurred)
 
