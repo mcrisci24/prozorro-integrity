@@ -7,7 +7,7 @@
 
 /* ------------------------------------------------------------------ tokens
    Surfaces and ink are the dataviz reference instance (validated light and dark);
-   series, status and diverging colours are that palette's steps for each mode.
+   series, status and diverging colors are that palette's steps for each mode.
    Ukrainian blue and yellow appear only as decoration (--ua-*), never as data. */
 :root {
   color-scheme: light;
@@ -167,7 +167,7 @@ a {
   color: var(--ink-2);
 }
 
-/* subtle paper grain on large surfaces (decorative; disabled for forced colours) */
+/* subtle paper grain on large surfaces (decorative; disabled for forced colors) */
 .grain {
   background-image: radial-gradient(color-mix(in oklab, var(--ink) 5%, transparent) 0.6px, transparent 0.6px);
   background-size: 3px 3px;

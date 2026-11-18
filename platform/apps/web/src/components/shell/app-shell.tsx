@@ -196,7 +196,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <button
                 onClick={() => setDataEn(!dataEn)}
                 aria-pressed={dataEn}
-                title="People's names in Latin letters (official transliteration); organisations from the translation cache."
+                title="People's names in Latin letters (official transliteration); organizations from the translation cache."
                 className={cn("hidden h-8 rounded-lg px-2.5 text-[12px] font-medium sm:block", dataEn ? "bg-[color-mix(in_oklab,var(--s1)_14%,transparent)] text-s1" : "text-muted hover:bg-surface-2")}
               >
                 {dataEn ? "Data in English" : "Data in Ukrainian"}

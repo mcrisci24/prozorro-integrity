@@ -93,8 +93,8 @@ See `docs/DEPLOYMENT.md` for the Snowflake key path inside the container.
 | Location | `analysis/dashboard/app.py` (unchanged) | `platform/` |
 | Sections | 11 tabs in one script | 11 routes + company, buyer and pair investigations + workspace |
 | Data | inline SQL, string-formatted | same SQL, bound parameters, read-only guard, cached |
-| Users | none | accounts, organisations, roles, plans, API keys |
-| Referral log | appended to `data/gold/referral_log.csv` | per-organisation table in the app database |
+| Users | none | accounts, organizations, roles, plans, API keys |
+| Referral log | appended to `data/gold/referral_log.csv` | per-organization table in the app database |
 | Translation | Cortex on demand | cache + transliteration; Cortex only if enabled (costs credits) |
 | People's names | always shown | shown only with personal-data permission (plan + role) |
 

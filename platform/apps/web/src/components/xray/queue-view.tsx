@@ -82,7 +82,7 @@ export function QueueView() {
         title={t("Рентген тендера", "Tender X-ray")}
         lede={t(
           "Усі перевірки консолі разом на одному тендері: ціни, зв'язки між учасниками, історія АМКУ, наступники, фаворитизм, пріоритет перевірки та моніторинг ДАСУ.",
-          "Every check in the console, run together on one tender: prices, links between the bidders, AMCU history, successor firms, favouritism, review priority and the DASU monitoring result.",
+          "Every check in the console, run together on one tender: prices, links between the bidders, AMCU history, successor firms, favoritism, review priority and the DASU monitoring result.",
         )}
       />
       <Reveal>

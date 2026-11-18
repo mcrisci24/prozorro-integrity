@@ -39,7 +39,7 @@ export function QuietView() {
         return {
           name: `${label} (${g.length})`,
           type: "scatter",
-          itemStyle: { color },          // series colour, so the legend swatch matches the points
+          itemStyle: { color },          // series color, so the legend swatch matches the points
           data: g.map((p) => ({
             value: [p.share_just_two, p.asymmetry],
             p,

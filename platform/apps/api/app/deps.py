@@ -1,4 +1,4 @@
-"""Request dependencies: who is calling, in which organisation, with which permissions."""
+"""Request dependencies: who is calling, in which organization, with which permissions."""
 from __future__ import annotations
 
 import datetime as dt
@@ -58,7 +58,7 @@ def _ctx_from_key(key: str, db: Session) -> tuple[User, Org, str] | None:
         return None
     org = db.get(Org, k.org_id)
     if not PLANS.get(org.plan, PLANS["free"])["api_access"]:
-        raise HTTPException(403, "this organisation's plan does not include API access")
+        raise HTTPException(403, "this organization's plan does not include API access")
     k.last_used_at = now()
     db.commit()
     return db.get(User, k.user_id), org, k.role

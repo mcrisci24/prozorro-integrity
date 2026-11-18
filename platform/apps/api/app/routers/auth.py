@@ -95,6 +95,6 @@ def me(c: Ctx = Depends(ctx), db: Session = Depends(get_db)):
 def switch(org_id: int, resp: Response, c: Ctx = Depends(ctx), db: Session = Depends(get_db)):
     m = db.scalars(select(Membership).where(Membership.user_id == c.user.id, Membership.org_id == org_id)).first()
     if not m:
-        raise HTTPException(404, "not a member of that organisation")
+        raise HTTPException(404, "not a member of that organization")
     _set_cookie(resp, make_token(c.user.id, org_id))
     return _me(c.user, db, org_id)

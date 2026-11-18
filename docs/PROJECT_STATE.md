@@ -596,3 +596,22 @@ migrations, e-mail verification): `platform/docs/COMMERCIAL_READINESS.md`.
 
 **Next command:** `cd platform\apps\api; .venv\Scripts\python -m uvicorn app.main:app --port 8000`
 then `cd platform\apps\web; npm run dev` and open http://localhost:3000.
+
+## 2026-11-17 (later): pitch material, spelling, one claim corrected
+
+- **Rules from Mark (in memory):** never commit or push this work to anyone's GitHub but his own
+  (this repo has no remote); American spelling everywhere; no co-author name or study codes.
+- **Pitch material:** the video walkthrough script is a Claude Doc ("Integrity Console: Video
+  Walkthrough Script"); the elevator and idea pitch is
+  `deliverables/Integrity_Console_Elevator_and_Idea_Pitch.docx`, built by
+  `analysis/reports/build_pitch_docx.py` (plain style, American spelling). Bracketed items are
+  Mark's to fill: the ask, pricing, founder background, contact.
+- **Spelling:** platform and console English text switched to American spelling (route
+  `/favoritism`). The research files keep `favoured` and `defence and security`; code maps them.
+  Console re-run headless: 0 differences in rendered values. Platform: pytest 73/73, Playwright
+  55/55 on the production build after the change.
+- **Claim corrected (`contradicted`):** "the seven learners land within 0.01 AUC" was wrong; the
+  spread is 0.100 (boosting 0.662 and 0.730). Fixed in console and platform; see
+  `docs/audit/P7_learner_comparison_claim.md`. C12 write-up not yet checked for the same sentence.
+- **Mark's running API (PowerShell, port 8000, started 10:08 PM) predates these changes** and has
+  no auto-reload: restart it before using the app.

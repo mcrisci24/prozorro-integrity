@@ -7,7 +7,7 @@ owner's written answer.
 
 ## What is built
 
-* Accounts, organisations, roles (owner, admin, analyst, viewer), seat limits.
+* Accounts, organizations, roles (owner, admin, analyst, viewer), seat limits.
 * Plans as configuration (`app/config.py`): Free, Professional, Enterprise, with server-enforced
   limits on daily investigations, watched items, seats, exports, API access and personal data.
 * Saved investigations with status and notes, watchlists, alert rules with change events,
@@ -19,7 +19,7 @@ owner's written answer.
 
 | Source | What we know | Status |
 |---|---|---|
-| Prozorro (OCDS API) | No data licence is stated on the Open Contracting registry entry; Ukraine's open-data framework generally allows reuse, including commercial, with attribution to the source. The Prozorro software is Apache-2.0, which covers code, not data. | *verify* with Prozorro / the Ministry of Economy before selling access |
+| Prozorro (OCDS API) | No data license is stated on the Open Contracting registry entry; Ukraine's open-data framework generally allows reuse, including commercial, with attribution to the source. The Prozorro software is Apache-2.0, which covers code, not data. | *verify* with Prozorro / the Ministry of Economy before selling access |
 | EDR (business register: founders, directors) | Published as open data on data.gov.ua | *verify* reuse terms for personal fields |
 | AMCU decisions, DASU conclusions, NAZK registers, court register | Public registers | *verify* each register's reuse terms |
 | Derived research outputs (`data/gold`) | Mark Crisci's work; the repository LICENSE is proprietary | owner decision |
@@ -60,7 +60,7 @@ person search is offered at all outside investigative or oversight customers.
 * Every flag is presented as a reason to look closer, never as a probability of corruption; DASU
   findings as detected irregularities, not convictions; unaudited as unaudited, not clean.
   Keep this wording in all marketing.
-* Defence results cover only what is published: classified wartime defence procurement is absent.
+* Defense results cover only what is published: classified wartime defense procurement is absent.
 
 ## Security review before launch
 
@@ -71,7 +71,7 @@ Penetration test; dependency audit (`npm audit`, `pip-audit`); the gaps in DEPLO
 
 * [Open Contracting Data Registry: Ukraine, Prozorro](https://data.open-contracting.org/en/publication/154)
 * [data.gov.ua dataset page (reuse with attribution)](https://test.data.gov.ua/en/dataset/f9c0acdb-23c5-4a2d-b549-9868df8ca927)
-* [codeforua.org: Prozorro (software licence)](https://codeforua.org/en/projects/prozorro)
+* [codeforua.org: Prozorro (software license)](https://codeforua.org/en/projects/prozorro)
 * [CARTO basemaps FAQ](https://docs.carto.com/faqs/carto-basemaps) and [basemap terms](https://www.carto.com/legal/basemap-terms/)
 * [Linklaters: Data Protected, Ukraine](https://www.linklaters.com/insights/data-protected/data-protected---ukraine)
 * [DLA Piper: Data protection in Ukraine](https://www.dlapiperdataprotection.com/index.html?c=UA&t=law)

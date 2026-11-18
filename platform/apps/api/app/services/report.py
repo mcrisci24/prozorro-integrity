@@ -27,8 +27,8 @@ def check_text(c: dict, lang: str) -> tuple[str, str, str, str]:
     det_key = "detail"
     if state == "none" and "detail_none" in k:
         det_key = "detail_none"
-    elif (state == "clear" or (c["key"] == "officer_favoured" and not c.get("n"))) and "detail_clear" in k:
-        det_key = "detail_clear"          # the officer tile says "none" whenever no bidder is favoured
+    elif (state == "clear" or (c["key"] == "officer_favored" and not c.get("n"))) and "detail_clear" in k:
+        det_key = "detail_clear"          # the officer tile says "none" whenever no bidder is favored
     officers = ", ".join(c.get("officers") or []) or k.get("no_officer", {}).get(lang, "")
     detail = k[det_key][lang].format(n=c.get("n", ""), of=c.get("of", ""), amount=_fmt(c.get("amount") or 0),
                                      date=c.get("date", ""), status=c.get("status", ""),
@@ -80,7 +80,7 @@ def xray_markdown(x: dict, lang: str = "en") -> str:
               "- " + L("Різниця з найдешевшою пропозицією не є ні збитком, ні крадіжкою: дешевшу часто відхиляють законно.",
                        "The gap to the cheapest bid is neither a loss nor theft: the cheaper bid is often lawfully rejected."),
               "- " + L("Секретні оборонні закупівлі воєнного часу в Prozorro не публікуються; висновки стосуються лише оприлюдненого.",
-                       "Classified wartime defence purchases are not published in Prozorro; results cover only what is published."),
+                       "Classified wartime defense purchases are not published in Prozorro; results cover only what is published."),
               "", L("Джерела: Prozorro (OCDS), ЄДР, АМКУ, ДАСУ, НАЗК. © 2026 Mark Crisci. Конфіденційно.",
                     "Sources: Prozorro (OCDS), EDR, AMCU, DASU, NAZK. © 2026 Mark Crisci. Confidential.")]
     return "\n".join(lines) + "\n"

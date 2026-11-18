@@ -6,7 +6,7 @@ export const SECTIONS = [
   { path: "/registers", uk: "Одна особа, усі реєстри", en: "One entity, every register" },
   { path: "/linked-bidders", uk: "Пов'язані учасники на одному лоті", en: "Linked bidders on the same lot" },
   { path: "/quiet-markets", uk: "Тихі ринки", en: "Quiet markets" },
-  { path: "/favouritism", uk: "Хто кого обирає понад очікування", en: "Who keeps choosing whom" },
+  { path: "/favoritism", uk: "Хто кого обирає понад очікування", en: "Who keeps choosing whom" },
   { path: "/subcontracting", uk: "Куди йде робота після перемоги", en: "Where the work goes after the win" },
   { path: "/amcu", uk: "Повна історія АМКУ", en: "Full AMCU history" },
   { path: "/dasu-codes", uk: "Помічник кодування висновків ДАСУ", en: "A coding assistant for DASU conclusions" },
@@ -41,7 +41,7 @@ export async function setLocale(page: Page, l: "uk" | "en", dataEn = true) {
   );
 }
 
-/** Charts initialise when they scroll into view, so bring each chart container into view, then count canvases. */
+/** Charts initialize when they scroll into view, so bring each chart container into view, then count canvases. */
 export async function waitForCharts(page: Page, min = 1) {
   await expect
     .poll(

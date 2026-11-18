@@ -6,7 +6,7 @@ from app.data import gold
 from app.data.sources import is_person_code
 from app.i18n import translate as tr
 
-COLS = ["ties", "name", "edrpou", "bids", "wins", "buyers", "contact_partners", "owner_tie", "quiet_pair", "favoured", "first_d"]
+COLS = ["ties", "name", "edrpou", "bids", "wins", "buyers", "contact_partners", "owner_tie", "quiet_pair", "favored", "first_d"]
 
 
 def frame():
@@ -37,4 +37,4 @@ def company(code: str) -> dict | None:
     if hasattr(r, "ndim") and r.ndim > 1:
         r = r.iloc[0]
     return {"ties": int(round(r["score"] / 25)), "contact_partners": r["contact_partners"], "owner_tie": r["owner_tie"],
-            "quiet_pair": r["quiet_pair"], "favoured": r["favoured"], "bids": r["bids"], "wins": r["wins"], "buyers": r["buyers"]}
+            "quiet_pair": r["quiet_pair"], "favored": r["favored"], "bids": r["bids"], "wins": r["wins"], "buyers": r["buyers"]}

@@ -100,4 +100,4 @@ def test_input_validation(owner):
     assert owner.get("/api/v1/linked-bidders?industry=bogus").status_code == 422
     assert owner.get("/api/v1/company/12").status_code == 422
     assert owner.get("/api/v1/buyer/1234567890").status_code == 422
-    assert owner.get("/api/v1/favouritism?level=x").status_code == 422
+    assert owner.get("/api/v1/favoritism?level=x").status_code == 422

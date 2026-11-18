@@ -14,7 +14,7 @@ const STYLES = {
   light: "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json",
 };
 
-/** Extruded columns per region (height = lots contested by linked bidders; colour = share against normal),
+/** Extruded columns per region (height = lots contested by linked bidders; color = share against normal),
  *  arcs for suppliers that followed an officer to a new buyer. MapLibre basemap + deck.gl overlay. */
 export function RegionMap({ regions, arcs, height = 520 }: { regions: Region[]; arcs: Arc[]; height?: number }) {
   const el = useRef<HTMLDivElement>(null);

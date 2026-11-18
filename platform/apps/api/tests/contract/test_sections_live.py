@@ -25,7 +25,7 @@ def test_overview_shape_and_ratios(live):
         assert all(v is None or 0 <= v <= 1 for v in row["values"])
 
 
-@pytest.mark.parametrize("days,industry", [(30, "all"), (180, "medical"), (365, "defence and security")])
+@pytest.mark.parametrize("days,industry", [(30, "all"), (180, "medical"), (365, "defense and security")])
 def test_linked_bidders_invariants(live, days, industry):
     d = live.get("/api/v1/linked-bidders", params={"days": days, "industry": industry}).json()
     rows = d["rows"]
@@ -68,8 +68,8 @@ def test_xray_export_formats(live):
     ("/api/v1/amcu/sanction-effect", {"bars", "successor_comparison"}),
     ("/api/v1/quiet-markets?min_shared=10", {"density", "points", "zone", "kpis"}),
     ("/api/v1/dasu/coding-series", {"series", "sample"}),
-    ("/api/v1/favouritism?level=buyer", {"top", "all", "n"}),
-    ("/api/v1/favouritism/buyer-side", {"kpis", "channels"}),
+    ("/api/v1/favoritism?level=buyer", {"top", "all", "n"}),
+    ("/api/v1/favoritism/buyer-side", {"kpis", "channels"}),
     ("/api/v1/subcontracting", {"nodes", "links", "kpis"}),
     ("/api/v1/review-priority?min_ties=3", {"distribution", "rows", "total"}),
     ("/api/v1/models", {"models", "comparison", "dasu_codes"}),

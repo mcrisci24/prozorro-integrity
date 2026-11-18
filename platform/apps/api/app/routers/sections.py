@@ -13,7 +13,7 @@ from app.deps import Ctx, ctx, metered, require
 from app.services import (
     amcu,
     dasu,
-    favouritism,
+    favoritism,
     investigations,
     linked,
     models,
@@ -125,15 +125,15 @@ def get_registers(q: str = Query(..., min_length=3, max_length=200), c: Ctx = De
         raise HTTPException(403, str(e)) from e
 
 
-@router.get("/favouritism", tags=["6 favouritism"])
+@router.get("/favoritism", tags=["6 favoritism"])
 def get_fav(level: str = Query("officer", pattern="^(officer|buyer)$"), q: str = Query("", max_length=200),
             c: Ctx = Depends(ctx)):
-    return favouritism.favouritism(level, q, c.viewer)
+    return favoritism.favoritism(level, q, c.viewer)
 
 
-@router.get("/favouritism/buyer-side", tags=["6 favouritism"])
+@router.get("/favoritism/buyer-side", tags=["6 favoritism"])
 def get_buyer_side(c: Ctx = Depends(ctx)):
-    return favouritism.BUYER_SIDE
+    return favoritism.BUYER_SIDE
 
 
 @router.get("/subcontracting", tags=["7 subcontracting"])

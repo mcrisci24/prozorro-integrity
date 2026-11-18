@@ -22,7 +22,8 @@ export default defineConfig({
     { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } }, testIgnore: /mobile\.spec/ },
     { name: "mobile", use: { ...devices["Pixel 7"] }, testMatch: /mobile\.spec/ },
   ],
-  webServer: [
+  // with E2E_BASE_URL set, test an already running stack (e.g. the production build); otherwise start dev servers
+  webServer: process.env.E2E_BASE_URL ? undefined : [
     {
       command: "..\\api\\.venv\\Scripts\\python -m uvicorn app.main:app --app-dir ../api --port 8000",
       url: "http://127.0.0.1:8000/api/v1/health",

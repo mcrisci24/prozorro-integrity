@@ -28,7 +28,7 @@ AMT = "COALESCE(NULLIF(TOTAL_CONTRACT_AMOUNT, 0), WINNING_AWARD_AMOUNT)"
 NATIONAL_HHI, NATIONAL_TOP1 = 2067, 0.35   # national medians from the buyer-side study (reported)
 
 IND_SQL = {  # war-critical industries by CPV, as in critical_industries.py and the console
-    "defence and security": "(LEFT(cpv, 2) = '35' OR LEFT(cpv, 4) IN ('7971', '7972'))",
+    "defense and security": "(LEFT(cpv, 2) = '35' OR LEFT(cpv, 4) IN ('7971', '7972'))",
     "fuel and energy": "(LEFT(cpv, 2) IN ('09', '65') OR LEFT(cpv, 3) = '311')",
     "food and agriculture": "LEFT(cpv, 2) IN ('15', '03')",
     "medical": "LEFT(cpv, 2) IN ('33', '85')",
@@ -37,13 +37,13 @@ IND_SQL = {  # war-critical industries by CPV, as in critical_industries.py and 
     "communications and IT": "LEFT(cpv, 2) IN ('32', '30', '48', '64', '72')",
     "clothing, kit and supplies": "LEFT(cpv, 2) IN ('18', '39')",
 }
-IND_UK = {"defence and security": "оборона і безпека", "fuel and energy": "пальне, енергія",
+IND_UK = {"defense and security": "оборона і безпека", "fuel and energy": "пальне, енергія",
           "food and agriculture": "продукти, агро", "medical": "медицина",
           "construction and fortification": "будівництво, фортифікації", "vehicles, repair and transport": "транспорт, ремонт",
           "communications and IT": "зв'язок, ІТ", "clothing, kit and supplies": "одяг, спорядження, приладдя",
           "other": "інше"}
 
-REGIONS = {  # administrative centres, (lat, lon)
+REGIONS = {  # administrative centers, (lat, lon)
     "Вінницька": (49.233, 28.468), "Волинська": (50.747, 25.325), "Дніпропетровська": (48.465, 35.046),
     "Донецька": (48.015, 37.802), "Житомирська": (50.254, 28.658), "Закарпатська": (48.621, 22.288),
     "Запорізька": (47.838, 35.139), "Івано-Франківська": (48.922, 24.711), "Київська": (49.95, 30.95),
@@ -68,7 +68,7 @@ def codes(text: str) -> list[str]:
 
 
 def region_xy(region: str | None, salt: str = "") -> tuple[float, float] | None:
-    """Same placement as the console: the region's centre, jittered deterministically by salt."""
+    """Same placement as the console: the region's center, jittered deterministically by salt."""
     if not isinstance(region, str):
         return None
     for k, v in REGIONS.items():

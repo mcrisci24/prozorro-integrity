@@ -49,7 +49,7 @@ provisioned until there is load that needs it.
 ## Gaps before any public deployment
 
 1. Database migrations (Alembic); today the schema is created with `create_all`.
-2. E-mail verification, password reset, optional MFA/SSO for organisations.
+2. E-mail verification, password reset, optional MFA/SSO for organizations.
 3. Rate limiting at the edge (per IP and per API key) in addition to the daily plan limits.
 4. CSRF: cookies are SameSite=Lax and every state change is a JSON POST/PATCH/DELETE; add an
    explicit CSRF token if any cross-site form posting is ever allowed.

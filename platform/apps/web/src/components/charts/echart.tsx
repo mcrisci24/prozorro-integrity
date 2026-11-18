@@ -40,7 +40,7 @@ const VARS: [keyof Tokens, string][] = [
   ["crit", "--crit"], ["divLo", "--div-lo"], ["divMid", "--div-mid"], ["divHi", "--div-hi"],
 ];
 
-/** Current design tokens as plain colour strings (canvas charts cannot read CSS variables). */
+/** Current design tokens as plain color strings (canvas charts cannot read CSS variables). */
 export function useTokens(): Tokens {
   const { theme } = usePrefs();
   return useMemo(() => {
@@ -117,7 +117,7 @@ export function EChart({
   const [showTable, setShowTable] = useState(false);
   const opt = useMemo(() => option(t), [option, t]);
 
-  // initialise only once the chart scrolls into view, so its entrance animation is seen
+  // initialize only once the chart scrolls into view, so its entrance animation is seen
   useEffect(() => {
     const el = ref.current;
     if (!el) return;

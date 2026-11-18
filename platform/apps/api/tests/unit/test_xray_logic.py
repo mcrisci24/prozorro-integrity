@@ -60,9 +60,9 @@ def patched(monkeypatch):
     monkeypatch.setattr(g, "sole_trader_links", lambda: pd.DataFrame(columns=["ea", "eb"]))
     monkeypatch.setattr(g, "successors", lambda: pd.DataFrame([("99999999", "10000003", "True")], columns=["edrpou", "successors", "has_succ"]))
     monkeypatch.setattr(g, "review_scores", lambda: pd.DataFrame({"score": [50.0]}, index=pd.Index(["10000002"], name="edrpou")))
-    monkeypatch.setattr(g, "buyer_supplier_favouritism", lambda: pd.DataFrame(
-        [("11111111", "10000002", "True", 9, 2.0)], columns=["buyer_id", "edrpou", "favoured", "wins", "expected"]))
-    monkeypatch.setattr(g, "officer_favoured", lambda: pd.DataFrame(
+    monkeypatch.setattr(g, "buyer_supplier_favoritism", lambda: pd.DataFrame(
+        [("11111111", "10000002", "True", 9, 2.0)], columns=["buyer_id", "edrpou", "favored", "wins", "expected"]))
+    monkeypatch.setattr(g, "officer_favored", lambda: pd.DataFrame(
         [("ПЕТРЕНКО ПЕТРО ПЕТРОВИЧ", "10000002", 8, 2.0, 4.0, 0.001)], columns=["officer_name", "edrpou", "wins", "expected", "ratio", "q"]))
     return fake
 
@@ -74,7 +74,7 @@ def states(x):
 def test_every_check_on_the_fixture(patched):
     x = xr.xray(TID, Viewer(personal_data=True))
     assert states(x) == {"cheapest_lost": "raised", "linked_bidders": "raised", "amcu_history": "raised", "successor": "raised",
-                         "buyer_favoured": "raised", "officer_favoured": "raised", "review_priority": "raised",
+                         "buyer_favored": "raised", "officer_favored": "raised", "review_priority": "raised",
                          "dasu_monitoring": "none"}
     assert x["n_raised"] == 7 == sum(c["state"] == "raised" for c in x["checks"])
     lost = next(c for c in x["checks"] if c["key"] == "cheapest_lost")
@@ -94,7 +94,7 @@ def test_link_rules_drop_common_names_and_agents(patched):
 
 def test_personal_data_gate(patched):
     x = xr.xray(TID, Viewer(personal_data=False))
-    officers = next(c for c in x["checks"] if c["key"] == "officer_favoured")["officers"]
+    officers = next(c for c in x["checks"] if c["key"] == "officer_favored")["officers"]
     assert officers and all(o.startswith("Person ") for o in officers)
     vias = [lk["via"] for lk in x["links"]]
     assert all(not v or v.startswith("Person ") or v in ("shared contact", "C17", "") for v in vias)

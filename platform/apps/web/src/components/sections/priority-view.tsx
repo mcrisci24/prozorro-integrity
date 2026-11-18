@@ -9,7 +9,7 @@ import { useApi } from "@/lib/api";
 import { date, num } from "@/lib/format";
 import { usePrefs } from "@/lib/prefs";
 
-type Row = { ties: number; name: string; edrpou: string; bids: number; wins: number; buyers: number; contact_partners: number; owner_tie: boolean; quiet_pair: boolean; favoured: boolean; first_d: string | null };
+type Row = { ties: number; name: string; edrpou: string; bids: number; wins: number; buyers: number; contact_partners: number; owner_tie: boolean; quiet_pair: boolean; favored: boolean; first_d: string | null };
 type Resp = { distribution: { ties: number; companies: number }[]; total: number; rows: Row[] };
 
 export function PriorityView() {
@@ -41,7 +41,7 @@ export function PriorityView() {
         title={t("Наскільки незвичайна компанія? Пріоритет перевірки", "How unusual is a company? Review priority")}
         lede={t(
           "Не ймовірність корупції. Позначка рахує зв'язки: спільний власник, спільний телефон/e-mail з конкурентом, «тиха пара», обраний постачальник. Перевірено наперед: ознаки до 2023 р., рішення АМКУ з 2023 р.",
-          "Not a probability of corruption. The flag counts ties: a shared owner, a shared phone or email with a rival, a quiet pair, a favoured supplier. Tested forward: signals before 2023, AMCU decisions from 2023.",
+          "Not a probability of corruption. The flag counts ties: a shared owner, a shared phone or email with a rival, a quiet pair, a favored supplier. Tested forward: signals before 2023, AMCU decisions from 2023.",
         )}
       />
       <Stagger className="grid grid-cols-1 gap-3 md:grid-cols-3">
@@ -76,7 +76,7 @@ export function PriorityView() {
                   { key: "contact_partners", label: t("Контакт", "Contact"), align: "right" },
                   { key: "owner_tie", label: t("Власник", "Owner"), render: (r) => yes(r.owner_tie) },
                   { key: "quiet_pair", label: t("Тиха пара", "Quiet pair"), render: (r) => yes(r.quiet_pair) },
-                  { key: "favoured", label: t("Фаворит", "Favoured"), render: (r) => yes(r.favoured) },
+                  { key: "favored", label: t("Фаворит", "Favored"), render: (r) => yes(r.favored) },
                   { key: "first_d", label: t("Перша поява", "First seen"), render: (r) => date(r.first_d, locale) },
                 ]}
               />
@@ -87,7 +87,7 @@ export function PriorityView() {
       <Why>
         {t(
           "Версію 2 обрано після невдачі версії 1 на тій самій перевірці, тож її цифри оптимістичні; чиста перевірка потребує рішень АМКУ 2027 року. «Обраний постачальник» не входив до перевірки наперед.",
-          "Version 2 was chosen after version 1 failed the same test, so its numbers are optimistic; a clean check needs AMCU decisions from 2027. 'Favoured supplier' was not part of the forward test.",
+          "Version 2 was chosen after version 1 failed the same test, so its numbers are optimistic; a clean check needs AMCU decisions from 2027. 'Favored supplier' was not part of the forward test.",
         )}
       </Why>
     </div>

@@ -15,7 +15,7 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={qc}>
       <PrefsProvider>
-        {/* reducedMotion="user": every Motion animation honours prefers-reduced-motion */}
+        {/* reducedMotion="user": every Motion animation honors prefers-reduced-motion */}
         <MotionConfig reducedMotion="user">{children}</MotionConfig>
       </PrefsProvider>
     </QueryClientProvider>

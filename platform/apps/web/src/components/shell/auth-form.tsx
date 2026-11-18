@@ -91,7 +91,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
               <Field label={t("Ім'я", "Name")}>
                 <Input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
               </Field>
-              <Field label={t("Організація", "Organisation")}>
+              <Field label={t("Організація", "Organization")}>
                 <Input value={org} onChange={(e) => setOrg(e.target.value)} autoComplete="organization" />
               </Field>
             </>

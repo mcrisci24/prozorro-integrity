@@ -1,7 +1,7 @@
 """Test configuration.
 
 * unit/        offline: no warehouse, no network. Any data they use is a FIXTURE under tests/fixtures,
-               synthetic and labelled as such; it is never presented as a research result.
+               synthetic and labeled as such; it is never presented as a research result.
 * contract/    live: every endpoint against the real warehouse (marker `warehouse`).
 * regression/  live: the API against the baseline captured from the original Streamlit console
                (marker `regression`).

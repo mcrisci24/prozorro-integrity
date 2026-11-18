@@ -192,7 +192,7 @@ export function OverviewView() {
             title={t("Де змагаються пов'язані учасники", "Where linked bidders compete")}
             subtitle={t(
               "Висота: лоти з пов'язаними учасниками. Колір: частка регіону відносно звичайної (червоний = більше норми). Дуги: постачальники, що «пішли» за посадовцем.",
-              "Height: lots contested by linked bidders. Colour: the region's share against its normal share (red = over). Arcs: suppliers that followed an officer to a new buyer.",
+              "Height: lots contested by linked bidders. Color: the region's share against its normal share (red = over). Arcs: suppliers that followed an officer to a new buyer.",
             )}
           >
             {d ? <RegionMap regions={d.regions} arcs={d.arcs} /> : <Skeleton className="h-[520px]" />}
@@ -238,7 +238,7 @@ export function OverviewView() {
             <Why className="mt-3">
               {t(
                 "У війну пов'язані учасники зосереджені в постачанні для армії: одяг і спорядження (3,4x норми) та продукти (2,2x). Результати стосуються лише оприлюдненого: секретні оборонні закупівлі воєнного часу в Prozorro не публікуються.",
-                "In wartime, linked bidders concentrate in army supply: clothing and kit (3.4x normal) and food (2.2x). Results cover only what is published: secret wartime defence purchases do not appear in Prozorro.",
+                "In wartime, linked bidders concentrate in army supply: clothing and kit (3.4x normal) and food (2.2x). Results cover only what is published: secret wartime defense purchases do not appear in Prozorro.",
               )}
             </Why>
           </Panel>

@@ -13,7 +13,7 @@ export type GEdge = { a: string; b: string; kind: string };
 export type EdgeKinds = Record<string, { label: string; color: "s1" | "s2" | "s3" | "muted" }>;
 
 /** Bidder / ownership network. Companies are circles, people and sole traders diamonds;
- *  a red ring marks an AMCU decision. Edge colour = the kind of tie (legend below the graph). */
+ *  a red ring marks an AMCU decision. Edge color = the kind of tie (legend below the graph). */
 export function NetworkGraph({
   nodes,
   edges,
@@ -52,7 +52,7 @@ export function NetworkGraph({
           .filter((e) => nodes.some((n) => n.id === e.a) && nodes.some((n) => n.id === e.b))
           .map((e, i) => ({ data: { id: `e${i}`, source: e.a, target: e.b, kind: e.kind } })),
       ];
-      const colour = (k: string) => {
+      const color = (k: string) => {
         const c = kinds[k]?.color ?? "muted";
         return c === "muted" ? t.muted : t[c];
       };
@@ -91,7 +91,7 @@ export function NetworkGraph({
           { selector: "node:selected, node.hover", style: { label: "data(label)", "z-index": 10, "overlay-opacity": 0 } },
           {
             selector: "edge",
-            style: { width: 2, "line-color": (e: { data: (k: string) => string }) => colour(e.data("kind")), "curve-style": "haystack", opacity: 0.9 },
+            style: { width: 2, "line-color": (e: { data: (k: string) => string }) => color(e.data("kind")), "curve-style": "haystack", opacity: 0.9 },
           },
           { selector: "edge.dim, node.dim", style: { opacity: 0.15 } },
         ],

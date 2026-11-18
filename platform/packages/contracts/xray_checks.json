@@ -32,14 +32,14 @@
       "detail_clear": {"uk": "наступників покараних фірм немає", "en": "no successor of a sanctioned firm"},
       "evidence": {"uk": "покарані фірми відкривають нову 19,3% проти 8,2% (2,4x)", "en": "sanctioned firms reopen under a new code 19.3% vs 8.2% (2.4x)"}
     },
-    "buyer_favoured": {
-      "title": {"uk": "Фаворит замовника", "en": "Buyer's favoured supplier"},
+    "buyer_favored": {
+      "title": {"uk": "Фаворит замовника", "en": "Buyer's favored supplier"},
       "detail": {"uk": "{n} учасник(и) виграють у цього замовника понад очікування", "en": "{n} bidder(s) win here beyond expectation"},
       "detail_clear": {"uk": "немає", "en": "none"},
       "evidence": {"uk": "ДАСУ: пропозицію слід було відхилити 54,6% проти 37,7%", "en": "DASU: bid should have been rejected 54.6% vs 37.7%"}
     },
-    "officer_favoured": {
-      "title": {"uk": "Фаворит уповноваженої особи", "en": "Officer's favoured supplier"},
+    "officer_favored": {
+      "title": {"uk": "Фаворит уповноваженої особи", "en": "Officer's favored supplier"},
       "detail": {"uk": "{n} учасник(и) · {officers}", "en": "{n} bidder(s) · {officers}"},
       "detail_clear": {"uk": "немає · {officers}", "en": "none · {officers}"},
       "no_officer": {"uk": "особу не вказано", "en": "no officer listed"},

@@ -92,6 +92,7 @@ def overview(viewer: Viewer) -> dict:
                          "bids": [int(g.loc[k, "bids"]) if k in g.index else 0 for k in order]})
 
     ci = gold.read("critical_industries.csv").copy()
+    ci["cat"] = ci["cat"].replace({"defence and security": "defense and security"})   # the file's British key
     ci["vis"] = ci["lots"] - ci["masked"]
     ci["linked_k"] = 1000 * ci["linked"] / ci["vis"].clip(lower=1)
     ci = ci[ci["cat"] != "other"]

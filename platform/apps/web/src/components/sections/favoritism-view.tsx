@@ -43,14 +43,14 @@ export function SupplierTable({ p }: { p: Profile }) {
   );
 }
 
-export function FavouritismView() {
+export function FavoritismView() {
   const { t, locale } = usePrefs();
   const [level, setLevel] = useState<"officer" | "buyer">("officer");
   const [q, setQ] = useState("");
   const [dq, setDq] = useState("");
   const [buyer, setBuyer] = useState("");
   const [bq, setBq] = useState("");
-  const f = useApi<Resp>("/favouritism", { level, q: dq });
+  const f = useApi<Resp>("/favoritism", { level, q: dq });
   const prof = useApi<Profile>(/^\d{8}$/.test(bq) ? `/buyer/${bq}` : null);
 
   const dumbbell = useCallback(
@@ -85,7 +85,7 @@ export function FavouritismView() {
   );
 
   const channels = [
-    { c: t("відхилити дешевшого суперника", "reject a cheaper rival"), fav: "10.35%", ord: "12.24%", v: t("відхилено, 0,85x", "rejected, 0.85x"), ours: t("Погоджуємось. Але ДАСУ: пропозицію фаворита слід було відхилити, 54,6% проти 37,7%", "Agree. But DASU: the favourite's own bid should have been rejected, 54.6% vs 37.7%") },
+    { c: t("відхилити дешевшого суперника", "reject a cheaper rival"), fav: "10.35%", ord: "12.24%", v: t("відхилено, 0,85x", "rejected, 0.85x"), ours: t("Погоджуємось. Але ДАСУ: пропозицію фаворита слід було відхилити, 54,6% проти 37,7%", "Agree. But DASU: the favorite's own bid should have been rejected, 54.6% vs 37.7%") },
     { c: t("пряма закупівля понад 200 тис.", "direct award over 200k"), fav: "38.73%", ord: "26.16%", v: t("підтверджено, 1,48x", "confirmed, 1.48x"), ours: t("Розрив відтворено (1,49x), але в межах замовника 1,22x, а з комунальними послугами 0,86x (перший прохід)", "Gap reproduced (1.49x), but 1.22x within the same buyer and 0.86x with utilities included (first pass)") },
     { c: t("пов'язаний суперник", "linked losing rival"), fav: "0.110%", ord: "0.064%", v: t("підтверджено, 1,73x", "confirmed, 1.73x"), ours: t("Напрям тримається, але рідко і переважно до вторгнення. Спільні власники: обидві покарані АМКУ 10,1% проти 1,2%", "Holds in direction, but rare and mostly pre-war. Shared owners: both sanctioned by AMCU 10.1% vs 1.2%") },
   ];
@@ -116,7 +116,7 @@ export function FavouritismView() {
             <EChart option={dumbbell} height={140 + 30 * f.data.top.length} label={t("Очікувані та фактичні перемоги", "Expected and actual wins")} table={{ columns: [t("Пара", "Pair"), t("перемог", "wins"), t("очікувано", "expected"), "x"], rows: f.data.top.map((r) => [r.row, r.wins, num(r.expected, locale, 1), num(r.ratio, locale, 1)]) }} />
           </Panel>
           <Stagger className="grid grid-cols-1 gap-3 md:grid-cols-3">
-            <Kpi value="54.5%" compare="vs 41.7%" label={t("ДАСУ: пропозицію слід було відхилити", "DASU: bid should have been rejected")} sub={t("тендери обраного постачальника vs інші", "favoured supplier's tenders vs others")} source="research" />
+            <Kpi value="54.5%" compare="vs 41.7%" label={t("ДАСУ: пропозицію слід було відхилити", "DASU: bid should have been rejected")} sub={t("тендери обраного постачальника vs інші", "favored supplier's tenders vs others")} source="research" />
             <Kpi value="17.7%" compare="vs 12.5%" label={t("постачальники «йдуть» за посадовцем", "suppliers follow the officer")} sub={t("той самий ПІБ і телефон, p = 3e-4", "same name and phone, p = 3e-4")} source="research" />
             <Kpi value="43%" label={t("видно лише на рівні посадовця", "visible only at officer level")} sub={t("70 з 161 шаблону", "70 of 161 patterns")} source="research" />
           </Stagger>
@@ -124,7 +124,7 @@ export function FavouritismView() {
             <Panel title={t(`Усі позначені зв'язки (${f.data.n})`, `All flagged relationships (${f.data.n})`)}>
               <DataTable
                 rows={f.data.all}
-                filename={`favouritism_${level}.csv`}
+                filename={`favoritism_${level}.csv`}
                 cols={Object.keys(f.data.all[0] ?? {}).filter((k) => !["who"].includes(k)).slice(0, 10).map((k) => ({
                   key: k,
                   label: k,
@@ -142,13 +142,13 @@ export function FavouritismView() {
       <Why>
         {t(
           "Чи віддає замовник значно більше грошей одному постачальнику, ніж сусідні замовники того ж сектору? Фаворит: щонайменше 5x частки серед колег (FDR q < 0,05). Ці цифри подано як повідомлені в дослідженні.",
-          "Does a buyer send far more money to one supplier than neighbouring buyers in the same sector? Favoured = at least 5x the peer market share (FDR q < 0.05). These figures are shown as reported by the study.",
+          "Does a buyer send far more money to one supplier than neighboring buyers in the same sector? Favored = at least 5x the peer market share (FDR q < 0.05). These figures are shown as reported by the study.",
         )}
       </Why>
       <Stagger className="grid grid-cols-1 gap-3 md:grid-cols-3">
         <Kpi value="2,067" label={t("медіана HHI замовника", "median buyer HHI")} sub={t("усі канали", "all channels")} source="reported" />
         <Kpi value="39.5%" label={t("замовнико-років понад 2 500", "of buyer-years above 2,500")} sub={t("поріг антимонопольних органів США", "the US antitrust line")} source="reported" />
-        <Kpi value="279 / 290" label={t("замовників з фаворитом не сконцентровані", "buyers with a favoured supplier are not concentrated")} sub={t("тому концентрація сама по собі не сигнал", "so concentration alone is not the signal")} source="reported" />
+        <Kpi value="279 / 290" label={t("замовників з фаворитом не сконцентровані", "buyers with a favored supplier are not concentrated")} sub={t("тому концентрація сама по собі не сигнал", "so concentration alone is not the signal")} source="reported" />
       </Stagger>
       <Panel title={t("Надлишковий HHI за типом замовника", "Excess HHI by buyer type")}>
         <EChart option={excess} height={220} label="Excess HHI" />
@@ -157,7 +157,7 @@ export function FavouritismView() {
         <DataTable
           rows={channels}
           searchable={false}
-          cols={[{ key: "c", label: t("Канал", "Channel") }, { key: "fav", label: t("фаворит", "favoured"), align: "right" }, { key: "ord", label: t("звичайний", "ordinary"), align: "right" }, { key: "v", label: t("Висновок дослідження", "The study's verdict") }, { key: "ours", label: t("Наша перевірка", "Our check"), render: (r) => <span className="whitespace-normal">{r.ours}</span> }]}
+          cols={[{ key: "c", label: t("Канал", "Channel") }, { key: "fav", label: t("фаворит", "favored"), align: "right" }, { key: "ord", label: t("звичайний", "ordinary"), align: "right" }, { key: "v", label: t("Висновок дослідження", "The study's verdict") }, { key: "ours", label: t("Наша перевірка", "Our check"), render: (r) => <span className="whitespace-normal">{r.ours}</span> }]}
         />
       </Panel>
       <Panel title={t("Профіль замовника", "Buyer profile")}>

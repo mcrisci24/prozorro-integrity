@@ -38,7 +38,7 @@ export const NAV: NavGroup[] = [
     items: [
       { href: "/linked-bidders", n: 1, uk: "Пов'язані учасники", en: "Linked bidders", icon: Link2 },
       { href: "/quiet-markets", n: 3, uk: "Тихі ринки", en: "Quiet markets", icon: VolumeX },
-      { href: "/favouritism", n: 6, uk: "Фаворитизм", en: "Favouritism", icon: Target },
+      { href: "/favoritism", n: 6, uk: "Фаворитизм", en: "Favoritism", icon: Target },
       { href: "/subcontracting", n: 7, uk: "Субпідряд", en: "Subcontracting", icon: Network },
     ],
   },

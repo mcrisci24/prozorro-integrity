@@ -2,7 +2,7 @@
 
 Two tiers: an in-process dict (fast, per worker) and a shared tier that is Redis when
 PIP_REDIS_URL is set and a JSON-on-disk store otherwise, so a restart of the local dev
-server does not re-run 30-second Snowflake aggregates. Values must be JSON-serialisable
+server does not re-run 30-second Snowflake aggregates. Values must be JSON-serializable
 (DataFrames are stored as records by the warehouse layer)."""
 from __future__ import annotations
 

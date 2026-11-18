@@ -356,7 +356,7 @@ export function XRayView({ tid }: { tid: string }) {
               </Panel>
             </Reveal>
             <Reveal delay={0.05}>
-              <Panel title={t("Моніторинг ДАСУ та фаворитизм", "DASU monitoring and favouritism")}>
+              <Panel title={t("Моніторинг ДАСУ та фаворитизм", "DASU monitoring and favoritism")}>
                 <div className="space-y-3 text-[13px]">
                   {x.monitoring.length ? (
                     x.monitoring.map((m, i) => (
@@ -373,14 +373,14 @@ export function XRayView({ tid }: { tid: string }) {
                   ) : (
                     <p className="text-ink-2">{t("ДАСУ не перевіряла цей тендер. Неперевірене не означає чисте.", "DASU has not audited this tender. Unaudited is not the same as clean.")}</p>
                   )}
-                  {x.favoured_buyer.map((f) => (
+                  {x.favored_buyer.map((f) => (
                     <div key={f.edrpou} className="text-ink-2">
-                      {t("Фаворит замовника", "Buyer's favoured supplier")}: {nameOf[f.edrpou] ?? f.edrpou} · {num(f.wins, locale)} {t("перемог при очікуваних", "wins vs expected")} {num(f.expected, locale, 1)}
+                      {t("Фаворит замовника", "Buyer's favored supplier")}: {nameOf[f.edrpou] ?? f.edrpou} · {num(f.wins, locale)} {t("перемог при очікуваних", "wins vs expected")} {num(f.expected, locale, 1)}
                     </div>
                   ))}
-                  {x.favoured_officer.map((f, i) => (
+                  {x.favored_officer.map((f, i) => (
                     <div key={i} className="text-ink-2">
-                      {t("Фаворит особи", "Officer's favoured supplier")} {f.officer_name}: {nameOf[f.edrpou] ?? f.edrpou} · {num(f.ratio, locale, 1)}x
+                      {t("Фаворит особи", "Officer's favored supplier")} {f.officer_name}: {nameOf[f.edrpou] ?? f.edrpou} · {num(f.ratio, locale, 1)}x
                     </div>
                   ))}
                 </div>
@@ -398,7 +398,7 @@ export function XRayView({ tid }: { tid: string }) {
                 <li>{t("Знахідка ДАСУ це виявлена невідповідність, а не вирок; неперевірене не означає чисте.", "A DASU finding is a detected irregularity, not a conviction; unaudited is not the same as clean.")}</li>
                 <li>{t("Різниця з найдешевшою пропозицією не є ні збитком, ні крадіжкою: дешевшу часто відхиляють законно.", "The gap to the cheapest bid is neither a loss nor theft: the cheaper bid is often lawfully rejected.")}</li>
                 <li>{t("Одна пропозиція означає обмежену участь, а не доказ.", "A single bid means restricted participation, not proof.")}</li>
-                <li>{t("Секретні оборонні закупівлі воєнного часу в Prozorro не публікуються: висновки стосуються лише оприлюдненого.", "Classified wartime defence purchases are not published in Prozorro: results cover only what is published.")}</li>
+                <li>{t("Секретні оборонні закупівлі воєнного часу в Prozorro не публікуються: висновки стосуються лише оприлюдненого.", "Classified wartime defense purchases are not published in Prozorro: results cover only what is published.")}</li>
                 {!x.personal_data && <li>{t("Імена фізичних осіб приховано псевдонімами (план або роль без доступу до персональних даних).", "Natural persons are shown as pseudonyms (plan or role without personal-data access).")}</li>}
               </ul>
             </Panel>

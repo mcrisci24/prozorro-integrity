@@ -42,6 +42,10 @@ def exists(name: str, layer: str = "gold") -> bool:
     return ((s.gold if layer == "gold" else s.silver) / name).exists()
 
 
+# The research files keep British column names; the platform speaks American English from here on.
+_AMERICAN = {"favoured": "favored"}
+
+
 # ---- the specific frames, with the dtypes the console uses -----------------------------
 def successors() -> pd.DataFrame:
     return read("successor_firms.csv", dtype={"edrpou": str, "successors": str}) if exists("successor_firms.csv") \
@@ -51,16 +55,16 @@ def successors() -> pd.DataFrame:
 def review_scores() -> pd.DataFrame:
     if not exists("review_score.csv"):
         return pd.DataFrame(columns=["score"])
-    return read("review_score.csv", dtype={"edrpou": str, "first_d": str}).set_index("edrpou")
+    return read("review_score.csv", dtype={"edrpou": str, "first_d": str}).rename(columns=_AMERICAN).set_index("edrpou")
 
 
 def sole_trader_links() -> pd.DataFrame:
     return read("sole_trader_links.csv", dtype=str)
 
 
-def buyer_supplier_favouritism() -> pd.DataFrame:
-    return read("buyer_supplier_favouritism.csv", dtype={"buyer_id": str, "edrpou": str})
+def buyer_supplier_favoritism() -> pd.DataFrame:
+    return read("buyer_supplier_favouritism.csv", dtype={"buyer_id": str, "edrpou": str}).rename(columns=_AMERICAN)
 
 
-def officer_favoured() -> pd.DataFrame:
+def officer_favored() -> pd.DataFrame:
     return read("officer_favoured.csv", dtype={"edrpou": str, "main_buyer": str})

@@ -33,7 +33,7 @@ from app.i18n import translate as tr
 from app.services.common import anchor, buyer_lens, buyer_spend
 from app.warehouse.snowflake import in_list, wh
 
-CHECKS = ["cheapest_lost", "linked_bidders", "amcu_history", "successor", "buyer_favoured", "officer_favoured",
+CHECKS = ["cheapest_lost", "linked_bidders", "amcu_history", "successor", "buyer_favored", "officer_favored",
           "review_priority", "dasu_monitoring"]
 
 
@@ -158,7 +158,7 @@ def xray(tid_in: str, viewer: Viewer) -> dict | None:
     links += [(x, y, "contact", "C17") for x, y in zip(stl["ea"], stl["eb"])]
     pairs_linked = sorted({tuple(sorted((x, y))) for x, y, *_ in links})
 
-    # ---- successors, review priority, favouritism
+    # ---- successors, review priority, favoritism
     sf = gold.successors()
     succ_of: dict[str, str] = {}
     if len(sf):
@@ -168,10 +168,10 @@ def xray(tid_in: str, viewer: Viewer) -> dict | None:
                     succ_of[s_] = r_["edrpou"]
     rs = gold.review_scores()
     ties = {f_: int(round(rs.at[f_, "score"] / 25)) for f_ in firms if f_ in rs.index}
-    bsf = gold.buyer_supplier_favouritism()
+    bsf = gold.buyer_supplier_favoritism()
     fav_b = bsf[(bsf["buyer_id"] == str(hd["buyer_id"])) & bsf["edrpou"].isin(firms)
-                & (bsf["favoured"].astype(str).str.lower() == "true")][["buyer_id", "edrpou", "favoured", "wins", "expected"]]
-    ofv = gold.officer_favoured()
+                & (bsf["favored"].astype(str).str.lower() == "true")][["buyer_id", "edrpou", "favored", "wins", "expected"]]
+    ofv = gold.officer_favored()
     okeys = {name_key(x) for x in offi["officer_name"]} if len(offi) else set()
     fav_o = ofv[ofv["officer_name"].map(name_key).isin(okeys) & ofv["edrpou"].isin(firms)]
 
@@ -195,8 +195,8 @@ def xray(tid_in: str, viewer: Viewer) -> dict | None:
         {"key": "linked_bidders", "state": "raised" if pairs_linked else "clear", "n": len(pairs_linked)},
         {"key": "amcu_history", "state": "raised" if len(am) else "clear", "n": int(len(am))},
         {"key": "successor", "state": "raised" if succ_of else "clear", "n": len(succ_of)},
-        {"key": "buyer_favoured", "state": "raised" if len(fav_b) else "clear", "n": int(len(fav_b))},
-        {"key": "officer_favoured", "state": "raised" if len(fav_o) else ("clear" if len(offi) else "none"),
+        {"key": "buyer_favored", "state": "raised" if len(fav_b) else "clear", "n": int(len(fav_b))},
+        {"key": "officer_favored", "state": "raised" if len(fav_o) else ("clear" if len(offi) else "none"),
          "n": int(len(fav_o)), "officers": [person(tr.people([x], viewer.en)[0], viewer) for x in offi["officer_name"].astype(str)][:2]},
         {"key": "review_priority", "state": "raised" if mt >= 2 else ("watch" if mt == 1 else "clear"), "n": mt, "of": 4},
         ({"key": "dasu_monitoring", "state": "raised" if mon_codes else "watch", "date": mon["d"].iloc[0],
@@ -265,8 +265,8 @@ def xray(tid_in: str, viewer: Viewer) -> dict | None:
         "graph": {"nodes": nodes_u, "edges": edges_u},
         "amcu": am.to_dict("records"),
         "successors": [{"bidder": k, "sanctioned_parent": v} for k, v in succ_of.items()],
-        "favoured_buyer": fav_b.to_dict("records"),
-        "favoured_officer": [{**r, "officer_name": person(tr.people([r["officer_name"]], en)[0], viewer)}
+        "favored_buyer": fav_b.to_dict("records"),
+        "favored_officer": [{**r, "officer_name": person(tr.people([r["officer_name"]], en)[0], viewer)}
                              for r in fav_o[["officer_name", "edrpou", "wins", "expected", "ratio", "q"]].to_dict("records")],
         "monitoring": mon.to_dict("records"),
         "buyer_side": buyer,

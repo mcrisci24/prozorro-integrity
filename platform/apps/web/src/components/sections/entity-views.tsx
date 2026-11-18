@@ -11,7 +11,7 @@ import { CaseActions } from "@/components/xray/case-actions";
 import { useApi } from "@/lib/api";
 import { date, num, uahShort } from "@/lib/format";
 import { usePrefs } from "@/lib/prefs";
-import { BuyerLens, SupplierTable, type Lens } from "./favouritism-view";
+import { BuyerLens, SupplierTable, type Lens } from "./favoritism-view";
 import { CompanyBlock, EntityBadges, type Company } from "./registers-view";
 
 type Tender = { tid: string; d: string; buyer: string; buyer_id: string; cpv: string; bidders: number; won: boolean | number; award: number | null };
@@ -53,10 +53,10 @@ function Tenders({ rows, showWon }: { rows: Tender[]; showWon?: boolean }) {
 
 /* ------------------------------------------------------------------ company */
 type CompanyCase = Company & {
-  review_priority: null | { ties: number; contact_partners: number; owner_tie: boolean; quiet_pair: boolean; favoured: boolean };
+  review_priority: null | { ties: number; contact_partners: number; owner_tie: boolean; quiet_pair: boolean; favored: boolean };
   amcu_decisions: { decision_number: string; decision_date: string; until: string; court: string | null }[];
-  favoured_by_buyers: { buyer_id: string; buyer_name: string; wins: number; expected: number; ratio: number }[];
-  favoured_by_officers: { officer: string; buyer: string; wins: number; expected: number; ratio: number }[];
+  favored_by_buyers: { buyer_id: string; buyer_name: string; wins: number; expected: number; ratio: number }[];
+  favored_by_officers: { officer: string; buyer: string; wins: number; expected: number; ratio: number }[];
   recent_tenders: Tender[];
 };
 
@@ -98,11 +98,11 @@ export function CompanyView({ code }: { code: string }) {
           </Panel>
         </Reveal>
       </div>
-      {(c.favoured_by_buyers.length > 0 || c.favoured_by_officers.length > 0) && (
+      {(c.favored_by_buyers.length > 0 || c.favored_by_officers.length > 0) && (
         <Reveal>
-          <Panel title={t("Фаворит понад очікування", "Favoured beyond expectation")}>
-            {c.favoured_by_buyers.length > 0 && <DataTable rows={c.favoured_by_buyers} searchable={false} cols={[{ key: "buyer_name", label: t("Замовник", "Buyer"), href: (r) => `/buyer/${r.buyer_id}` }, { key: "wins", label: t("Перемог", "Wins"), align: "right" }, { key: "expected", label: t("Очікувано", "Expected"), align: "right", render: (r) => num(r.expected, locale, 1) }, { key: "ratio", label: "x", align: "right", render: (r) => num(r.ratio, locale, 1) }]} />}
-            {c.favoured_by_officers.length > 0 && <DataTable className="mt-3" rows={c.favoured_by_officers} searchable={false} cols={[{ key: "officer", label: t("Уповноважена особа", "Officer") }, { key: "buyer", label: t("Замовник", "Buyer") }, { key: "wins", label: t("Перемог", "Wins"), align: "right" }, { key: "expected", label: t("Очікувано", "Expected"), align: "right", render: (r) => num(r.expected, locale, 1) }, { key: "ratio", label: "x", align: "right", render: (r) => num(r.ratio, locale, 1) }]} />}
+          <Panel title={t("Фаворит понад очікування", "Favored beyond expectation")}>
+            {c.favored_by_buyers.length > 0 && <DataTable rows={c.favored_by_buyers} searchable={false} cols={[{ key: "buyer_name", label: t("Замовник", "Buyer"), href: (r) => `/buyer/${r.buyer_id}` }, { key: "wins", label: t("Перемог", "Wins"), align: "right" }, { key: "expected", label: t("Очікувано", "Expected"), align: "right", render: (r) => num(r.expected, locale, 1) }, { key: "ratio", label: "x", align: "right", render: (r) => num(r.ratio, locale, 1) }]} />}
+            {c.favored_by_officers.length > 0 && <DataTable className="mt-3" rows={c.favored_by_officers} searchable={false} cols={[{ key: "officer", label: t("Уповноважена особа", "Officer") }, { key: "buyer", label: t("Замовник", "Buyer") }, { key: "wins", label: t("Перемог", "Wins"), align: "right" }, { key: "expected", label: t("Очікувано", "Expected"), align: "right", render: (r) => num(r.expected, locale, 1) }, { key: "ratio", label: "x", align: "right", render: (r) => num(r.ratio, locale, 1) }]} />}
           </Panel>
         </Reveal>
       )}
@@ -119,7 +119,7 @@ export function CompanyView({ code }: { code: string }) {
 type BuyerCase = {
   code: string; name: string; region: string; tenders: number; suppliers_bidding: number; first: string; last: string;
   lens: Lens; suppliers: { supplier: string; edrpou: string; m_uah: number; share: number; direct: number | null; contracts: number }[];
-  favoured: { edrpou: string; wins: number; expected: number; ratio: number; q: number }[];
+  favored: { edrpou: string; wins: number; expected: number; ratio: number; q: number }[];
   officers: { officer: string; tenders: number; first: string; last: string }[];
   recent_tenders: Tender[];
 };
@@ -153,7 +153,7 @@ export function BuyerView({ code }: { code: string }) {
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
         <Reveal>
           <Panel title={t("Постачальники, обрані понад очікування", "Suppliers chosen beyond expectation")}>
-            {b.favoured.length ? <DataTable rows={b.favoured} searchable={false} cols={[{ key: "edrpou", label: "EDRPOU", href: (r) => `/company/${r.edrpou}` }, { key: "wins", label: t("Перемог", "Wins"), align: "right" }, { key: "expected", label: t("Очікувано", "Expected"), align: "right", render: (r) => num(r.expected, locale, 1) }, { key: "ratio", label: "x", align: "right", render: (r) => num(r.ratio, locale, 1) }]} /> : <Empty icon="ok">{t("Немає.", "None.")}</Empty>}
+            {b.favored.length ? <DataTable rows={b.favored} searchable={false} cols={[{ key: "edrpou", label: "EDRPOU", href: (r) => `/company/${r.edrpou}` }, { key: "wins", label: t("Перемог", "Wins"), align: "right" }, { key: "expected", label: t("Очікувано", "Expected"), align: "right", render: (r) => num(r.expected, locale, 1) }, { key: "ratio", label: "x", align: "right", render: (r) => num(r.ratio, locale, 1) }]} /> : <Empty icon="ok">{t("Немає.", "None.")}</Empty>}
           </Panel>
         </Reveal>
         <Reveal delay={0.05}>
@@ -224,7 +224,7 @@ export function PairView({ a, b }: { a: string; b: string }) {
       </Stagger>
       {p.lots.some((l) => l.amount_a && l.amount_b) && (
         <Reveal>
-          <Panel title={t("Ціни пари на тих самих лотах", "The pair's prices on the same lots")} subtitle={t("Синій: переміг A; помаранчевий: переміг B; сірий: хтось третій. Пунктир: однакова ціна.", "Blue: A won; orange: B won; grey: someone else. Dotted: equal price.")}>
+          <Panel title={t("Ціни пари на тих самих лотах", "The pair's prices on the same lots")} subtitle={t("Синій: переміг A; помаранчевий: переміг B; сірий: хтось третій. Пунктир: однакова ціна.", "Blue: A won; orange: B won; gray: someone else. Dotted: equal price.")}>
             <EChart option={scatter} height={360} label="Pair prices" />
           </Panel>
         </Reveal>

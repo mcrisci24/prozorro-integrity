@@ -68,7 +68,7 @@ def test_json_cleaning():
     ({"key": "review_priority", "state": "watch", "n": 1, "of": 4}, "uk", "найвищий: 1 з 4 зв'язків"),
     ({"key": "dasu_monitoring", "state": "raised", "date": "2026-01-02", "status": "complete", "codes": "x1"}, "en",
      "2026-01-02 · complete · x1"),
-    ({"key": "officer_favoured", "state": "none", "n": 0, "officers": []}, "en", "none · no officer listed"),
+    ({"key": "officer_favored", "state": "none", "n": 0, "officers": []}, "en", "none · no officer listed"),
 ])
 def test_check_copy_matches_console_wording(check, lang, expected):
     assert check_text(check, lang)[2] == expected

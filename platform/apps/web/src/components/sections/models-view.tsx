@@ -121,7 +121,7 @@ export function ModelsView() {
       />
       <Stagger className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Kpi value="GLM" label={t("логістична регресія (біноміальна, логіт)", "logistic regression (binomial, logit link)")} sub={t("коди ДАСУ, прогноз АМКУ, хто виграє. Метод максимальної правдоподібності, L2.", "DASU codes, AMCU forecast, who wins. Maximum likelihood, L2 penalty.")} />
-        <Kpi value="Poisson" label={t("тест Пуассона + контроль FDR", "Poisson test + false-discovery control")} sub={t("фаворитизм: очікувані перемоги з поведінки постачальника деінде", "favouritism: expected wins from the supplier's record elsewhere")} />
+        <Kpi value="Poisson" label={t("тест Пуассона + контроль FDR", "Poisson test + false-discovery control")} sub={t("фаворитизм: очікувані перемоги з поведінки постачальника деінде", "favoritism: expected wins from the supplier's record elsewhere")} />
         <Kpi value={t("Правила", "Rules")} label={t("без навчених параметрів", "no fitted parameters")} sub={t("рівні перевірки, позначка пріоритету: прозорі, легко пояснити", "review tiers, priority flag: transparent, easy to explain")} />
         <Kpi value={t("Порівняно", "Compared")} label={t("ліс, бустинг, нейромережі", "forest, boosting, neural nets")} sub={t("перевірено в C12: не кращі за логістичну регресію; у дашборді не використовуються", "tested in C12: no better than logistic regression; not used in the dashboard")} />
       </Stagger>
@@ -216,7 +216,7 @@ export function ModelsView() {
       {c.data && c.data.comparison.length > 0 && (
         <Panel title={t("Сім алгоритмів на одній задачі (C12)", "Seven learners on one task (C12)")}>
           <EChart option={comparison} height={320} label="Learner comparison" />
-          <Why className="mt-3">{t("Логістична регресія, випадковий ліс, градієнтний бустинг і дві нейромережі в межах 0,01 AUC одне від одного. Обмеження не в алгоритмі, а в мітці: рішення АМКУ значною мірою передбачає розмір фірми.", "Logistic regression, random forest, gradient boosting and two neural networks land within 0.01 AUC of each other. The limit is not the algorithm but the label: AMCU decisions are largely predicted by firm size.")}</Why>
+          <Why className="mt-3">{t("Найкращий алгоритм, випадковий ліс (0,762), лише на 0,010 AUC кращий за логістичну регресію (0,752); нейромережі на рівні регресії, градієнтний бустинг гірший (0,730 і 0,662). Обмеження не в алгоритмі, а в мітці: рішення АМКУ значною мірою передбачає розмір фірми.", "The best learner, a random forest (0.762), beats logistic regression (0.752) by only 0.010 AUC; the neural networks match the regression and gradient boosting does worse (0.730 and 0.662). The limit is not the algorithm but the label: AMCU decisions are largely predicted by firm size.")}</Why>
         </Panel>
       )}
       <Panel title={t("Що означає кожен показник", "What each measure means")}>

@@ -203,7 +203,7 @@ export function AmcuView() {
         <Stagger className="grid grid-cols-1 gap-3">
           <Kpi value="0.76" label={t("шанси виграти в межах заборони", "odds of winning inside the ban")} sub={t("проти схожої непокараної фірми", "vs a similar unsanctioned firm")} source="research" />
           <Kpi value="−94%" label={t("перемог через рік після рішення", "wins in the year after the decision")} sub={t("797 фірм; 29% ще подають заявки", "797 firms; 29% still bid")} source="research" />
-          <Kpi value="2.6x" label={t("перемоги в межах заборони в обороні", "wins inside the ban in defence")} sub={t("порівняно з усіма галузями", "vs all industries")} source="research" />
+          <Kpi value="2.6x" label={t("перемоги в межах заборони в обороні", "wins inside the ban in defense")} sub={t("порівняно з усіма галузями", "vs all industries")} source="research" />
         </Stagger>
       </div>
 

@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { FavouritismView } from "@/components/sections/favouritism-view";
+import { FavoritismView } from "@/components/sections/favoritism-view";
 
-export const metadata: Metadata = { title: "Favouritism" };
+export const metadata: Metadata = { title: "Favoritism" };
 
 export default function Page() {
   return (
     <Suspense fallback={<div className="skeleton h-64 rounded-3xl" />}>
-      <FavouritismView />
+      <FavoritismView />
     </Suspense>
   );
 }

@@ -69,8 +69,8 @@ def test_dasu_top_code_for_the_sample(live):
     assert live.post("/api/v1/dasu/suggest", json={"text": sample}).json()["top"] == S["dasu"]["top_code"]
 
 
-def test_favouritism_officer_level(live):
-    assert live.get("/api/v1/favouritism", params={"level": "officer"}).json()["n"] == S["favouritism"]["frames"][0]["rows"]
+def test_favoritism_officer_level(live):
+    assert live.get("/api/v1/favoritism", params={"level": "officer"}).json()["n"] == S["favoritism"]["frames"][0]["rows"]
 
 
 def test_subcontracting_kpis(live):
@@ -105,7 +105,7 @@ def test_xray_one_tender_every_tile(live):
         title, word, detail, _ = check_text(c, "uk")
         assert title == tile["title"]
         assert STATE_UK[tile["state"]] == c["state"], title
-        if c["key"] == "officer_favoured":
+        if c["key"] == "officer_favored":
             assert detail.split(" · ")[0] == tile["detail"], title   # names are not stored in the baseline
         else:
             assert detail == tile["detail"], title

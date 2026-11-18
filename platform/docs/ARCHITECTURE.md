@@ -29,11 +29,11 @@ more than 5 bidders ignored, review ties = round(score / 25), the 0.6 / 0.8 quie
 DASU model's exact TF-IDF and logistic-regression settings). Ports are checked against the console's
 rendered output, not against themselves (`baseline/`, `tests/regression/`).
 
-**D3. Snowflake stays the analytical store.** The data is 28.7M tender events already modelled in
+**D3. Snowflake stays the analytical store.** The data is 28.7M tender events already modeled in
 Snowflake; moving it would add cost and a second source of truth. The platform adds a result cache
 (6 h TTL, disk or Redis) so most page loads never touch the warehouse.
 
-**D4. PostgreSQL only for what customers create.** Accounts, organisations, watchlists, saved
+**D4. PostgreSQL only for what customers create.** Accounts, organizations, watchlists, saved
 investigations, alerts, usage, audit log, referral log. SQLite locally (zero setup), PostgreSQL in
 Docker and production via `PIP_DATABASE_URL`. PostGIS is **not** used: the only geography is 27
 region centroids, which a constant table covers. Add it when there is polygon or distance analysis.
@@ -46,9 +46,9 @@ background thread with a status endpoint. Redis is wired as the shared cache. Mo
 the API, so server rendering adds little; Next 16's Cache Components kept hidden copies of earlier
 routes in the DOM (duplicate ids), so it is disabled.
 
-**D7. Visualisation stack.** ECharts (canvas, tree-shaken) for charts, MapLibre + deck.gl for the
-map, Cytoscape (fcose layout) for networks. Colours come from the validated dataviz palette with
-separate light and dark steps; status colours always come with an icon and a word.
+**D7. Visualization stack.** ECharts (canvas, tree-shaken) for charts, MapLibre + deck.gl for the
+map, Cytoscape (fcose layout) for networks. Colors come from the validated dataviz palette with
+separate light and dark steps; status colors always come with an icon and a word.
 
 **D8. Motion.** Motion for React for reveals, staggers, counters and route transitions;
 GSAP ScrollTrigger only for the pinned scroll story on the overview. `MotionConfig reducedMotion="user"`

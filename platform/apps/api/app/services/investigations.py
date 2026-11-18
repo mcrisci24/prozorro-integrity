@@ -8,7 +8,7 @@ from app.core.privacy import Viewer, person
 from app.data import gold
 from app.data.sources import AMCU, AMCU_F, COVER, ENT, LB, OFF, PAIRS, is_person_code
 from app.i18n import translate as tr
-from app.services import favouritism, priority, registers
+from app.services import favoritism, priority, registers
 from app.warehouse.snowflake import wh
 
 
@@ -30,13 +30,13 @@ def company(code: str, viewer: Viewer) -> dict:
                                 DATEADD('year', 3, decision_date)::DATE::STRING AS until, ANY_VALUE(court_outcome) AS court
                          FROM {AMCU} WHERE code = %(c)s GROUP BY 1, 2, 3 ORDER BY 2""", {"c": code}, tag="company_amcu")
     out["amcu_decisions"] = dd.to_dict("records")
-    bsf = gold.buyer_supplier_favouritism()
-    fb = bsf[(bsf["edrpou"] == code) & (bsf["favoured"].astype(str).str.lower() == "true")]
-    out["favoured_by_buyers"] = [{"buyer_id": r.buyer_id, "buyer_name": tr.name(r.buyer_name, viewer.en), "wins": r.wins,
+    bsf = gold.buyer_supplier_favoritism()
+    fb = bsf[(bsf["edrpou"] == code) & (bsf["favored"].astype(str).str.lower() == "true")]
+    out["favored_by_buyers"] = [{"buyer_id": r.buyer_id, "buyer_name": tr.name(r.buyer_name, viewer.en), "wins": r.wins,
                                   "expected": r.expected, "ratio": r.ratio} for r in fb.itertuples(index=False)]
-    ofv = gold.officer_favoured()
+    ofv = gold.officer_favored()
     fo = ofv[ofv["edrpou"] == code]
-    out["favoured_by_officers"] = [{"officer": person(tr.people([r.officer_name], viewer.en)[0], viewer),
+    out["favored_by_officers"] = [{"officer": person(tr.people([r.officer_name], viewer.en)[0], viewer),
                                     "buyer": tr.name(r.main_buyer_name, viewer.en), "wins": r.wins, "expected": r.expected,
                                     "ratio": r.ratio} for r in fo.itertuples(index=False)]
     out["recent_tenders"] = _recent_tenders("tid IN (SELECT tid FROM " + LB + " WHERE edrpou = %(c)s)", {"c": code}, viewer,
@@ -55,9 +55,9 @@ def buyer(code: str, viewer: Viewer) -> dict:
                                 COUNT(DISTINCT edrpou) AS suppliers_bidding, MIN(event_date)::DATE::STRING AS first,
                                 MAX(event_date)::DATE::STRING AS last
                          FROM {LB} WHERE buyer_id = %(b)s""", {"b": code}, tag="buyer_head").iloc[0]
-    prof = favouritism.buyer_profile(code, viewer)
-    bsf = gold.buyer_supplier_favouritism()
-    fav = bsf[(bsf["buyer_id"] == code) & (bsf["favoured"].astype(str).str.lower() == "true")].copy()
+    prof = favoritism.buyer_profile(code, viewer)
+    bsf = gold.buyer_supplier_favoritism()
+    fav = bsf[(bsf["buyer_id"] == code) & (bsf["favored"].astype(str).str.lower() == "true")].copy()
     if len(fav):
         fav["supplier"] = fav["edrpou"]
     offi = wh().cached(f"""SELECT officer_name, COUNT(DISTINCT tid) AS tenders, MIN(tender_date)::DATE::STRING AS first,
@@ -69,7 +69,7 @@ def buyer(code: str, viewer: Viewer) -> dict:
             "region": tr.region(hd["region"], viewer.en), "tenders": int(hd["tenders"] or 0),
             "suppliers_bidding": int(hd["suppliers_bidding"] or 0), "first": hd["first"], "last": hd["last"],
             "lens": prof["lens"], "suppliers": prof["suppliers"],
-            "favoured": fav[["edrpou", "wins", "expected", "ratio", "q"]].to_dict("records") if len(fav) else [],
+            "favored": fav[["edrpou", "wins", "expected", "ratio", "q"]].to_dict("records") if len(fav) else [],
             "officers": officers,
             "recent_tenders": _recent_tenders("buyer_id = %(b)s", {"b": code}, viewer, "buyer_tenders")}
 

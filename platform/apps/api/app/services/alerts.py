@@ -3,7 +3,7 @@
 State per kind (all from existing checks, no new metric):
   tender  -> the X-ray's raised checks
   company -> AMCU decision count, review-priority ties, number of tenders bid on
-  buyer   -> number of tenders, favoured suppliers
+  buyer   -> number of tenders, favored suppliers
   pair    -> lots met, shared owner, AMCU flags"""
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ def state(item: WatchItem, viewer) -> dict:
                 "tenders": len(c["recent_tenders"])}
     if item.kind == "buyer":
         b = investigations.buyer(item.ref, viewer)
-        return {"tenders": b["tenders"], "favoured": len(b["favoured"])}
+        return {"tenders": b["tenders"], "favored": len(b["favored"])}
     if item.kind == "pair":
         a, b = item.ref.split("-", 1)
         p = investigations.pair(a, b, viewer)

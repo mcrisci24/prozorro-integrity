@@ -45,7 +45,7 @@ test("Tender X-ray: queue -> investigation -> save case -> watch -> export", asy
   await expect(page.locator("article[data-state]")).toHaveCount(8);
   await expect(page.getByText(/Сигналів: \d з 8/)).toBeVisible();
   await expect(page.getByText("Обмеження цього аналізу")).toBeVisible();
-  // every check carries an explicit state word, never colour alone
+  // every check carries an explicit state word, never color alone
   for (const st of await page.locator("article[data-state]").all()) {
     await expect(st).toContainText(/сигнал|до уваги|чисто|немає даних/);
   }
@@ -84,15 +84,15 @@ test("command palette: Ctrl+K, search a code, open the company", async ({ page }
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 });
 
-test("filters refetch and re-render: linked bidders, quiet markets, favouritism, priority, models", async ({ page }) => {
+test("filters refetch and re-render: linked bidders, quiet markets, favoritism, priority, models", async ({ page }) => {
   await page.goto("/linked-bidders");
   const r1 = page.waitForResponse((r) => r.url().includes("/linked-bidders?") && r.url().includes("days=90"));
   await page.getByRole("radio", { name: "90 дн." }).click();
   expect((await r1).status()).toBe(200);
   await expect(page.getByText("лотів на перевірку")).toBeVisible();
 
-  await page.goto("/favouritism");
-  const r2 = page.waitForResponse((r) => r.url().includes("/favouritism?") && r.url().includes("level=buyer"));
+  await page.goto("/favoritism");
+  const r2 = page.waitForResponse((r) => r.url().includes("/favoritism?") && r.url().includes("level=buyer"));
   await page.getByRole("radio", { name: "Замовник" }).click();
   expect((await r2).status()).toBe(200);
   await waitForCharts(page);

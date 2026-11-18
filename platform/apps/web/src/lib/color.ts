@@ -1,4 +1,4 @@
-/** Colour helpers shared by the map and charts; the same diverging rule as the console. */
+/** Color helpers shared by the map and charts; the same diverging rule as the console. */
 export function hexToRgb(h: string): [number, number, number] {
   const s = h.replace("#", "");
   const n = s.length === 3 ? s.split("").map((c) => c + c).join("") : s;
@@ -11,7 +11,7 @@ export function lerp(c1: string, c2: string, x: number): [number, number, number
   return [0, 1, 2].map((i) => Math.round(a[i] + (b[i] - a[i]) * x)) as [number, number, number];
 }
 
-/** Over-representation ratio -> blue (under) / grey (normal) / red (over); log2 scale, saturating at 4x. */
+/** Over-representation ratio -> blue (under) / gray (normal) / red (over); log2 scale, saturating at 4x. */
 export function diverging(r: number, lo: string, mid: string, hi: string): [number, number, number] {
   const x = Math.max(-1, Math.min(1, Math.log2(Math.max(r, 1e-6)) / 2));
   return x >= 0 ? lerp(mid, hi, x) : lerp(mid, lo, -x);

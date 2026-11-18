@@ -1,4 +1,4 @@
-"""6 Favouritism: who keeps choosing whom beyond expectation, and the buyer's side (console tab 6)."""
+"""6 Favoritism: who keeps choosing whom beyond expectation, and the buyer's side (console tab 6)."""
 from __future__ import annotations
 
 from app.core.privacy import Viewer, person
@@ -10,28 +10,28 @@ from app.warehouse.snowflake import in_list, wh
 
 # The buyer-side study's figures, shown as reported in the console with our checks alongside (tagged in the UI)
 BUYER_SIDE = {
-    "kpis": {"median_hhi": 2067, "share_above_2500": 0.395, "favoured_not_concentrated": [279, 290]},
+    "kpis": {"median_hhi": 2067, "share_above_2500": 0.395, "favored_not_concentrated": [279, 290]},
     "excess_hhi": [{"group": "central", "value": 365}, {"group": "municipal_enterprises", "value": 1181},
                    {"group": "city_councils", "value": 1228}],
     "channels": [
-        {"key": "reject_cheaper_rival", "favoured": "10.35%", "ordinary": "12.24%", "verdict": "rejected, 0.85x"},
-        {"key": "direct_award_over_200k", "favoured": "38.73%", "ordinary": "26.16%", "verdict": "confirmed, 1.48x"},
-        {"key": "linked_losing_rival", "favoured": "0.110%", "ordinary": "0.064%", "verdict": "confirmed, 1.73x"},
+        {"key": "reject_cheaper_rival", "favored": "10.35%", "ordinary": "12.24%", "verdict": "rejected, 0.85x"},
+        {"key": "direct_award_over_200k", "favored": "38.73%", "ordinary": "26.16%", "verdict": "confirmed, 1.48x"},
+        {"key": "linked_losing_rival", "favored": "0.110%", "ordinary": "0.064%", "verdict": "confirmed, 1.73x"},
     ],
 }
 
 
-def favouritism(level: str, q: str, viewer: Viewer) -> dict:
+def favoritism(level: str, q: str, viewer: Viewer) -> dict:
     officer = level == "officer"
     if officer:
-        f = gold.officer_favoured().copy()
+        f = gold.officer_favored().copy()
         who_o = [person(x, viewer) for x in tr.people(f["officer_name"].astype(str), viewer.en)]
         who_b = tr.names(f["main_buyer_name"].astype(str), viewer.en)
         f["who"] = [f"{o} · {b_[:40]}" for o, b_ in zip(who_o, who_b)]
         f["officer_name"] = who_o
     else:
-        bsf = gold.buyer_supplier_favouritism()
-        f = bsf[bsf["favoured"].astype(str).str.lower() == "true"].copy()
+        bsf = gold.buyer_supplier_favoritism()
+        f = bsf[bsf["favored"].astype(str).str.lower() == "true"].copy()
         f["who"] = [x[:60] for x in tr.names(f["buyer_name"].astype(str), viewer.en)]
     if q:
         f = f[f.astype(str).apply(lambda r: r.str.contains(q, case=False, regex=False)).any(axis=1)]

@@ -93,7 +93,7 @@ export function SubcontractingView() {
             <b className="text-ink">{t("Малий бізнес бачить посередника першим.", "Small firms see the middleman first.")}</b>{" "}
             <span className="text-ink-2">{t("Повідомити анонімно, вказавши ID тендера Prozorro:", "Report anonymously, citing the Prozorro tender ID:")}</span>{" "}
             <a className="text-s1 hover:underline" href="https://whistleblowers.nazk.gov.ua/" target="_blank" rel="noreferrer noopener">{t("Портал викривачів НАЗК", "NAZK whistleblower portal")}</a> ·{" "}
-            <a className="text-s1 hover:underline" href="https://amcu.gov.ua/" target="_blank" rel="noreferrer noopener">{t("АМКУ: звільнення від відповідальності", "AMCU leniency programme")}</a>
+            <a className="text-s1 hover:underline" href="https://amcu.gov.ua/" target="_blank" rel="noreferrer noopener">{t("АМКУ: звільнення від відповідальності", "AMCU leniency program")}</a>
           </div>
           <Why>{t("Задекларований субпідряд не є порушенням. Червоний потік це привід перевірити, чи переможець не ділить роботу з тим, хто програв.", "Declared subcontracting is not a violation. A red flow is a reason to check whether the winner shares the work with a loser.")}</Why>
         </>

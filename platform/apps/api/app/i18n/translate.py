@@ -1,5 +1,5 @@
 """English versions of Ukrainian data values, reusing the console's own rules
-(analysis/dashboard/en_names.py): people transliterated (KMU 2010), organisations translated,
+(analysis/dashboard/en_names.py): people transliterated (KMU 2010), organizations translated,
 regions from a fixed table.
 
 Cost control: SNOWFLAKE.CORTEX.TRANSLATE spends credits, so it is called only when

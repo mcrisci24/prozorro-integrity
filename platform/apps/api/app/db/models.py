@@ -1,4 +1,4 @@
-"""Application data: accounts, organisations, watchlists, saved investigations, alerts, usage.
+"""Application data: accounts, organizations, watchlists, saved investigations, alerts, usage.
 
 This database holds only what customers create. Research data stays in Snowflake and data/gold
 and is never copied here. SQLite locally, PostgreSQL in Docker/production (same models)."""
@@ -149,7 +149,7 @@ class AuditLog(Base):
 
 
 class Referral(Base):
-    """The console's DASU -> AMCU -> NABU referral log, now per organisation (the console wrote a CSV into data/gold)."""
+    """The console's DASU -> AMCU -> NABU referral log, now per organization (the console wrote a CSV into data/gold)."""
     __tablename__ = "referrals"
     id: Mapped[int] = mapped_column(primary_key=True)
     org_id: Mapped[int] = mapped_column(ForeignKey("orgs.id", ondelete="CASCADE"), index=True)

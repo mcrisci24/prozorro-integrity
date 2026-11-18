@@ -41,8 +41,8 @@ export type XRay = {
   graph: { nodes: { id: string; label: string; person: boolean; amcu: boolean; kind: string }[]; edges: { a: string; b: string; kind: string }[] };
   amcu: { edrpou: string; n: number; last: string }[];
   successors: { bidder: string; sanctioned_parent: string }[];
-  favoured_buyer: { edrpou: string; wins: number; expected: number }[];
-  favoured_officer: { officer_name: string; edrpou: string; wins: number; expected: number; ratio: number; q: number }[];
+  favored_buyer: { edrpou: string; wins: number; expected: number }[];
+  favored_officer: { officer_name: string; edrpou: string; wins: number; expected: number; ratio: number; q: number }[];
   monitoring: { status: string; d: string; codes: string }[];
   buyer_side: null | { total: number; hhi: number; top1: number; direct: number; national_hhi: number; national_top1: number; suppliers: number; winner_rank: number | null; winner_share: number | null };
   personal_data: boolean;
@@ -53,7 +53,7 @@ export function checkText(c: Check, loc: Loc) {
   const k = copy.checks[c.key] as Record<string, Record<Loc, string>>;
   let det = "detail";
   if (c.state === "none" && k.detail_none) det = "detail_none";
-  else if ((c.state === "clear" || (c.key === "officer_favoured" && !c.n)) && k.detail_clear) det = "detail_clear";
+  else if ((c.state === "clear" || (c.key === "officer_favored" && !c.n)) && k.detail_clear) det = "detail_clear";
   const officers = (c.officers ?? []).join(", ") || (k.no_officer ? k.no_officer[loc] : "");
   const detail = k[det][loc]
     .replace("{n}", String(c.n ?? ""))

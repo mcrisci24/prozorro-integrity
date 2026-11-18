@@ -7,9 +7,9 @@ PROZORRO.DEV tables that refresh_live.py keeps current from the public Prozorro 
 analysis screens read the latest results in data/gold. Every flag is a reason to look
 closer; none declares anyone guilty (project rule 1).
 
-Colour: the dataviz skill's validated dark palette (first three categorical slots, valid
+Color: the dataviz skill's validated dark palette (first three categorical slots, valid
 all-pairs on #1a1a19), its status palette for AMCU/DASU flags (always with a label), a
-blue sequential ramp and a blue<->red diverging pair with a grey midpoint. Ukrainian blue
+blue sequential ramp and a blue<->red diverging pair with a gray midpoint. Ukrainian blue
 and yellow appear only as decoration, never as data.
 
     py -3.12 -m streamlit run analysis/dashboard/app.py
@@ -60,7 +60,7 @@ API = "https://public-api.prozorro.gov.ua/api/2.5/tenders/"
 KEY = "'[^А-ЯІЇЄҐA-Z]'"
 PKEY = f"REGEXP_REPLACE(REGEXP_REPLACE(party_norm, ' КЕРІВНИК$', ''), {KEY}, '')"
 
-REGIONS = {  # administrative centres, (lat, lon)
+REGIONS = {  # administrative centers, (lat, lon)
     "Вінницька": (49.233, 28.468), "Волинська": (50.747, 25.325), "Дніпропетровська": (48.465, 35.046),
     "Донецька": (48.015, 37.802), "Житомирська": (50.254, 28.658), "Закарпатська": (48.621, 22.288),
     "Запорізька": (47.838, 35.139), "Івано-Франківська": (48.922, 24.711), "Київська": (49.95, 30.95),
@@ -77,7 +77,7 @@ UK = st.sidebar.radio("Мова / Language", ["Українська", "English"]
 EN_DATA = (not UK) and st.sidebar.toggle(
     "Show data in English", value=True,
     help="People's names in Latin letters (the official Ukrainian transliteration, as in passports). "
-         "Organisations and texts are machine-translated inside Snowflake. Switch off for the Ukrainian originals.")
+         "Organizations and texts are machine-translated inside Snowflake. Switch off for the Ukrainian originals.")
 
 
 def t(uk: str, en: str) -> str:
@@ -205,6 +205,7 @@ IND_SQL = {  # war-critical industries by CPV, as in critical_industries.py
     "communications and IT": "LEFT(cpv, 2) IN ('32', '30', '48', '64', '72')",
     "clothing, kit and supplies": "LEFT(cpv, 2) IN ('18', '39')",
 }
+IND_EN = {"defence and security": "defense and security"}   # the research files' British key, shown in American English
 IND_UK = {"defence and security": "оборона і безпека", "fuel and energy": "пальне, енергія",
           "food and agriculture": "продукти, агро", "medical": "медицина",
           "construction and fortification": "будівництво, фортифікації", "vehicles, repair and transport": "транспорт, ремонт",
@@ -272,14 +273,14 @@ def lerp(c1: str, c2: str, x: float) -> list[int]:
 
 
 def diverging(r: float) -> list[int]:
-    """Over-representation ratio -> blue (under) / grey (normal) / red (over)."""
+    """Over-representation ratio -> blue (under) / gray (normal) / red (over)."""
     x = float(np.clip(np.log2(max(r, 1e-6)) / 2, -1, 1))
     return lerp(DIV_MID, DIV_HI, x) if x >= 0 else lerp(DIV_MID, DIV_LO, -x)
 
 
 def network(nodes: pd.DataFrame, edges: pd.DataFrame, kinds: dict, h: int = 560,
             min_comp: int = 1, max_nodes: int = 400) -> go.Figure:
-    """nodes: id, label, person(bool), amcu(bool); edges: a, b, kind (keys of kinds -> (label, colour)).
+    """nodes: id, label, person(bool), amcu(bool); edges: a, b, kind (keys of kinds -> (label, color)).
     min_comp keeps only clusters of at least that many nodes, largest first, up to max_nodes."""
     g = nx.Graph()
     g.add_nodes_from(nodes["id"])
@@ -484,7 +485,7 @@ tabs = st.tabs([
     "🌫️ " + t("3 Тихі ринки", "3 Quiet markets"),
     "📝 " + t("4 Коди ДАСУ", "4 DASU codes"),
     "🗂️ " + t("5 Реєстри", "5 Registers"),
-    "🎯 " + t("6 Фаворитизм", "6 Favouritism"),
+    "🎯 " + t("6 Фаворитизм", "6 Favoritism"),
     "🧩 " + t("7 Субпідряд", "7 Subcontracting"),
     "🚩 " + t("8 Пріоритет перевірки", "8 Review priority"),
     "📊 " + t("9 Якість моделей", "9 Model performance"),
@@ -546,7 +547,7 @@ with tabs[0]:
         st.caption(t("Висота стовпця: лоти, де змагалися пов'язані учасники. Колір: частка регіону відносно його звичайної частки "
                      "(червоний = більше норми, синій = менше). Дуги: постачальники, що «пішли» за посадовцем до нового замовника "
                      "(той самий ПІБ і телефон).",
-                     "Column height: lots contested by linked bidders. Colour: the region's share against its normal share "
+                     "Column height: lots contested by linked bidders. Color: the region's share against its normal share "
                      "(red = over, blue = under). Arcs: suppliers that followed an officer to a new buyer (same name and phone)."))
     with right:
         st.markdown(f"#### {t('Регіони понад норму', 'Regions above their weight')}")
@@ -598,7 +599,7 @@ with tabs[0]:
     figc = go.Figure()
     for per, col, lab in (("prewar", MUTED, t("до війни", "pre-war")), ("war", S2, t("війна", "wartime"))):
         g = ci[ci["period"] == per].set_index("cat").reindex(order_c)
-        figc.add_trace(go.Bar(y=[t(CAT_UK.get(c, c), c) for c in order_c], x=g["linked_k"], orientation="h", name=lab,
+        figc.add_trace(go.Bar(y=[t(CAT_UK.get(c, c), IND_EN.get(c, c)) for c in order_c], x=g["linked_k"], orientation="h", name=lab,
                               marker=dict(color=col, line=dict(color=SURF, width=2)),
                               hovertemplate="%{y}: %{x:.1f} " + t("на 1000 лотів", "per 1,000 lots") + "<extra></extra>"))
     figc.update_xaxes(title=t("лоти, де змагалися пов'язані учасники, на 1000 лотів", "lots contested by linked bidders, per 1,000 lots"))
@@ -608,8 +609,8 @@ with tabs[0]:
           "Санкціоновані фірми найчастіше виграють у межах заборони в обороні (2,6x). Результати стосуються лише "
           "оприлюдненого: секретні оборонні закупівлі воєнного часу в Prozorro не публікуються.",
           "In wartime, linked bidders concentrate in army supply: clothing and kit (3.4x normal) and food (2.2x). "
-          "Sanctioned firms win inside their ban most often in defence (2.6x). Results cover only what is published: "
-          "secret wartime defence purchases do not appear in Prozorro."))
+          "Sanctioned firms win inside their ban most often in defense (2.6x). Results cover only what is published: "
+          "secret wartime defense purchases do not appear in Prozorro."))
 
 # ================================================================ 1 linked bidders
 with tabs[1]:
@@ -621,7 +622,7 @@ with tabs[1]:
     days = st.select_slider(t("Період", "Window"), options=[30, 60, 90, 180, 365, 730], value=180,
                             format_func=lambda d: t(f"останні {d} днів", f"last {d} days"))
     ind = st.selectbox(t("Галузь", "Industry"), ["all"] + list(IND_SQL),
-                       format_func=lambda k: t("усі галузі", "all industries") if k == "all" else t(IND_UK[k], k))
+                       format_func=lambda k: t("усі галузі", "all industries") if k == "all" else t(IND_UK[k], IND_EN.get(k, k)))
     ind_where = "" if ind == "all" else f" AND {IND_SQL[ind]}"
     q = f"""
     WITH l AS (SELECT * FROM {LB} WHERE event_date >= DATEADD('day', -{days}, '{ANCHOR}'::DATE){ind_where}),
@@ -799,7 +800,7 @@ with tabs[2]:
             t("проти схожої непокараної фірми", "vs a similar unsanctioned firm"))
         kpi(st, "−94%", t("перемог через рік після рішення", "wins in the year after the decision"),
             t("797 фірм; 29% ще подають заявки", "797 firms; 29% still bid"))
-        kpi(st, "2.6x", t("перемоги в межах заборони в обороні", "wins inside the ban in defence"),
+        kpi(st, "2.6x", t("перемоги в межах заборони в обороні", "wins inside the ban in defense"),
             t("порівняно з усіма галузями", "vs all industries"))
 
     st.markdown(f"#### {t('Чи повертаються під новим кодом?', 'Do they come back under a new code?')}")
@@ -1185,7 +1186,7 @@ with tabs[5]:
         st.plotly_chart(fig_base(sank, 240), use_container_width=True, config={"displayModeBar": False})
         st.dataframe(rl, hide_index=True, use_container_width=True)
 
-# ================================================================ 6 favouritism
+# ================================================================ 6 favoritism
 with tabs[6]:
     st.markdown(f"### {t('Хто кого обирає понад очікування', 'Who keeps choosing whom, beyond expectation')}")
     why(t("Очікування: результат постачальника в інших замовників/посадовців із поправкою на кількість учасників. Позначено, якщо "
@@ -1232,7 +1233,7 @@ with tabs[6]:
                         use_container_width=True)
     a, b, c_ = st.columns(3)
     kpi(a, "54.5%<small> vs 41.7%</small>", t("ДАСУ: пропозицію слід було відхилити", "DASU: bid should have been rejected"),
-        t("тендери обраного постачальника vs інші", "favoured supplier's tenders vs others"))
+        t("тендери обраного постачальника vs інші", "favored supplier's tenders vs others"))
     kpi(b, "17.7%<small> vs 12.5%</small>", t("постачальники «йдуть» за посадовцем", "suppliers follow the officer"),
         t("той самий ПІБ і телефон, p = 3e-4", "same name and phone, p = 3e-4"))
     kpi(c_, "43%", t("видно лише на рівні посадовця", "visible only at officer level"), t("70 з 161 шаблону", "70 of 161 patterns"))
@@ -1246,14 +1247,14 @@ with tabs[6]:
     why(t("Тут погляд з іншого боку: чи віддає замовник значно більше грошей одному постачальнику, ніж "
           "сусідні замовники того ж сектору, з поправкою на обсяг закупівель. Фаворит: щонайменше 5x частки серед колег "
           "(FDR q < 0,05). Цифри дослідження подано як повідомлені; де ми перевірили їх у сховищі, це зазначено.",
-          "This looks from the other side: does a buyer send far more money to one supplier than neighbouring "
-          "buyers in the same sector, after adjusting for how much it buys? Favoured = at least 5x the peer market share "
+          "This looks from the other side: does a buyer send far more money to one supplier than neighboring "
+          "buyers in the same sector, after adjusting for how much it buys? Favored = at least 5x the peer market share "
           "(FDR q < 0.05). The study's figures are shown as reported; where we checked them in the warehouse, it says so."))
     a, b, c_ = st.columns(3)
     kpi(a, "2,067", t("медіана HHI замовника", "median buyer HHI"), t("усі канали", "all channels"))
     kpi(b, "39.5%", t("замовнико-років понад 2 500", "of buyer-years above 2,500"),
         t("поріг антимонопольних органів США", "the US antitrust line"))
-    kpi(c_, "279 / 290", t("замовників з фаворитом не сконцентровані", "buyers with a favoured supplier are not concentrated"),
+    kpi(c_, "279 / 290", t("замовників з фаворитом не сконцентровані", "buyers with a favored supplier are not concentrated"),
         t("тому концентрація сама по собі не сигнал", "so concentration alone is not the signal"))
     if True:   # stacked: the bar labels need the full width
         gx = [365, 1181, 1228]
@@ -1268,7 +1269,7 @@ with tabs[6]:
             [t("відхилити дешевшого суперника", "reject a cheaper rival"), "10.35%", "12.24%",
              t("відхилено, 0,85x", "rejected, 0.85x"),
              t("Погоджуємось. Але ДАСУ: пропозицію фаворита слід було відхилити, 54,6% проти 37,7%",
-               "Agree. But DASU: the favourite's own bid should have been rejected, 54.6% vs 37.7%")],
+               "Agree. But DASU: the favorite's own bid should have been rejected, 54.6% vs 37.7%")],
             [t("пряма закупівля понад 200 тис.", "direct award over 200k"), "38.73%", "26.16%",
              t("підтверджено, 1,48x", "confirmed, 1.48x"),
              t("Розрив відтворено (1,49x), але в межах замовника 1,22x, а з комунальними послугами 0,86x (перший прохід)",
@@ -1277,7 +1278,7 @@ with tabs[6]:
              t("підтверджено, 1,73x", "confirmed, 1.73x"),
              t("Напрям тримається, але рідко і переважно до вторгнення. Спільні власники: обидві покарані АМКУ 10,1% проти 1,2%",
                "Holds in direction, but rare and mostly pre-war. Shared owners: both sanctioned by AMCU 10.1% vs 1.2%")]],
-            columns=[t("Канал", "Channel"), t("фаворит", "favoured"), t("звичайний", "ordinary"),
+            columns=[t("Канал", "Channel"), t("фаворит", "favored"), t("звичайний", "ordinary"),
                      t("Висновок дослідження", "The study's verdict"), t("Наша перевірка", "Our check")]),
             use_container_width=True, hide_index=True)
     st.markdown("#### " + t("Профіль замовника", "Buyer profile"))
@@ -1306,7 +1307,7 @@ with tabs[6]:
             why(t("Висока частка може бути природною монополією (тепло, вода) або малими закупівлями. Дивіться, чи частка "
                   "тримається на одному договорі і чи постачальник фаворит і за нашим тестом.",
                   "A high share can be a natural monopoly (heat, water) or a small buyer. Check whether it rests on one "
-                  "contract, and whether the supplier is also favoured on our test above."))
+                  "contract, and whether the supplier is also favored on our test above."))
     with st.expander(t("Два приклади, з виправленими цифрами", "Two case studies, with corrected figures")):
         st.markdown(t(
             "**02142359.** Це управління освіти Марганецької міської ради (Дніпропетровська обл.), а не Миколаєва. "
@@ -1380,7 +1381,7 @@ with tabs[7]:
     <b>{t('Малий бізнес бачить посередника першим.', 'Small firms see the middleman first.')}</b><br>
     {t('Повідомити анонімно, вказавши ID тендера Prozorro:', 'Report anonymously, citing the Prozorro tender ID:')}
     <a href="https://whistleblowers.nazk.gov.ua/" target="_blank">{t('Портал викривачів НАЗК', 'NAZK whistleblower portal')}</a> ·
-    <a href="https://amcu.gov.ua/" target="_blank">{t('АМКУ: звільнення від відповідальності', 'AMCU leniency programme')}</a>
+    <a href="https://amcu.gov.ua/" target="_blank">{t('АМКУ: звільнення від відповідальності', 'AMCU leniency program')}</a>
     </div>""", unsafe_allow_html=True)
 
 
@@ -1391,7 +1392,7 @@ with tabs[8]:
           "«тиха пара», обраний постачальник. Перевірено наперед: ознаки до 2023 р., рішення АМКУ з 2023 р. "
           "Перша версія (з «силою» і часткою перемог без конкурентів) не пройшла перевірку й показана в C19.",
           "Not a probability of corruption. The flag counts ties: a shared owner, a shared phone or email with a rival, "
-          "a quiet pair, a favoured supplier. Tested forward: signals before 2023, AMCU decisions from 2023. A first "
+          "a quiet pair, a favored supplier. Tested forward: signals before 2023, AMCU decisions from 2023. A first "
           "version (with strength and the share of wins without a rival) failed the test and is reported in C19."))
     a8, b8, c8 = st.columns(3)
     kpi(a8, "2.6x", t("1+ зв'язок: пізніше покарані", "1+ tie: later sanctioned"), "7.12% vs 2.77%")
@@ -1414,12 +1415,12 @@ with tabs[8]:
         if EN_DATA and len(show):
             show = show.assign(name=en_names(show["name"]))
         st.dataframe(show[["ties", "name", "edrpou", "bids", "wins", "buyers", "contact_partners", "owner_tie",
-                           "quiet_pair", "favoured", "first_d"]].head(1000), use_container_width=True, hide_index=True, height=300)
+                           "quiet_pair", "favoured", "first_d"]].rename(columns={"favoured": "favored"}).head(1000), use_container_width=True, hide_index=True, height=300)
     st.download_button("⬇ CSV", show.to_csv(index=False).encode("utf-8"), "review_priority.csv")
     st.caption(t("Версію 2 обрано після невдачі версії 1 на тій самій перевірці, тож її цифри оптимістичні; чиста перевірка "
                  "потребує рішень АМКУ 2027 року. «Обраний постачальник» не входив до перевірки наперед.",
                  "Version 2 was chosen after version 1 failed the same test, so its numbers are optimistic; a clean check "
-                 "needs AMCU decisions from 2027. 'Favoured supplier' was not part of the forward test."))
+                 "needs AMCU decisions from 2027. 'Favored supplier' was not part of the forward test."))
 
 
 # ================================================================ 9 model performance
@@ -1445,7 +1446,7 @@ with tabs[9]:
             t("коди ДАСУ, прогноз АМКУ, хто виграє. Метод максимальної правдоподібності, L2.",
               "DASU codes, AMCU forecast, who wins. Maximum likelihood, L2 penalty."))
         kpi(f2c, "Poisson", t("тест Пуассона + контроль FDR", "Poisson test + false-discovery control"),
-            t("фаворитизм: очікувані перемоги з поведінки постачальника деінде", "favouritism: expected wins from the supplier's record elsewhere"))
+            t("фаворитизм: очікувані перемоги з поведінки постачальника деінде", "favoritism: expected wins from the supplier's record elsewhere"))
         kpi(f3c, t("Правила", "Rules"), t("без навчених параметрів", "no fitted parameters"),
             t("рівні перевірки, позначка пріоритету: прозорі, легко пояснити", "review tiers, priority flag: transparent, easy to explain"))
         kpi(f4c, t("Порівняно", "Compared"), t("ліс, бустинг, нейромережі", "forest, boosting, neural nets"),
@@ -1568,10 +1569,10 @@ with tabs[9]:
             figm.update_xaxes(range=[.5, .85], title=t("AUC на рівні фірми (тест)", "firm-level AUC (test)"))
             st.plotly_chart(fig_base(figm, 320).update_layout(showlegend=False), use_container_width=True,
                             config={"displayModeBar": False})
-            why(t("Логістична регресія, випадковий ліс, градієнтний бустинг і дві нейромережі в межах 0,01 AUC одне від одного. "
+            why(t("Найкращий алгоритм, випадковий ліс (0,762), лише на 0,010 AUC кращий за логістичну регресію (0,752); нейромережі на рівні регресії, градієнтний бустинг гірший (0,730 і 0,662). "
                   "Обмеження не в алгоритмі, а в мітці: рішення АМКУ значною мірою передбачає розмір фірми.",
-                  "Logistic regression, random forest, gradient boosting and two neural networks land within 0.01 AUC of each "
-                  "other. The limit is not the algorithm but the label: AMCU decisions are largely predicted by firm size."))
+                  "The best learner, a random forest (0.762), beats logistic regression (0.752) by only 0.010 AUC; the neural networks match the regression and gradient boosting does worse (0.730 and 0.662). "
+                  "The limit is not the algorithm but the label: AMCU decisions are largely predicted by firm size."))
 
         with st.expander(t("Що означає кожен показник", "What each measure means")):
             st.markdown(t(
@@ -1611,11 +1612,11 @@ def name_key(s) -> str:
 
 
 def tile(col, state: str, title: str, detail: str, evidence: str):
-    colour = {"raised": CRIT, "watch": WARN, "clear": GOOD, "none": MUTED}[state]
+    color = {"raised": CRIT, "watch": WARN, "clear": GOOD, "none": MUTED}[state]
     word = {"raised": t("сигнал", "raised"), "watch": t("до уваги", "watch"), "clear": t("чисто", "clear"),
             "none": t("немає даних", "no record")}[state]
-    col.markdown(f'<div class="chk" style="border-top:3px solid {colour}"><div class="h">{title}</div>'
-                 f'<div class="st" style="color:{colour}">{word}</div><div class="d">{detail}</div>'
+    col.markdown(f'<div class="chk" style="border-top:3px solid {color}"><div class="h">{title}</div>'
+                 f'<div class="st" style="color:{color}">{word}</div><div class="d">{detail}</div>'
                  f'<div class="e">{evidence}</div></div>', unsafe_allow_html=True)
 
 
@@ -1643,7 +1644,7 @@ with tabs[10]:
           "учасниками, історія АМКУ, фірми-наступники, фаворитизм замовника й уповноваженої особи, пріоритет перевірки та "
           "результат моніторингу ДАСУ. Під кожною перевіркою подано, наскільки вона підтвердилась на незалежних даних.",
           "The console's nine tools each answer one question. Here they run together on one tender: prices, links between the "
-          "bidders, AMCU history, successor firms, buyer and officer favouritism, review priority and the DASU monitoring "
+          "bidders, AMCU history, successor firms, buyer and officer favoritism, review priority and the DASU monitoring "
           "result. Under every check is how well it held up on independent data."))
 
     # ---------- the queue: where the cheapest bid lost
@@ -1652,7 +1653,7 @@ with tabs[10]:
     days = a.select_slider(t("За останні днів", "Last days"), [30, 60, 90, 180], value=60)
     ind_opts = ["all"] + list(IND_SQL)
     ind = b.selectbox(t("Галузь", "Industry"), ind_opts,
-                      format_func=lambda x: t("усі", "all") if x == "all" else t(IND_UK.get(x, x), x))
+                      format_func=lambda x: t("усі", "all") if x == "all" else t(IND_UK.get(x, x), IND_EN.get(x, x)))
     with st.spinner(t("Шукаємо лоти...", "Finding lots...")):
         qd, tot = cheapest_lost_queue(days, ind)
     k1, k2, k3 = st.columns(3)
@@ -1776,7 +1777,7 @@ with tabs[10]:
             links += [(x, y, "contact", "C17") for x, y in zip(stl["ea"], stl["eb"])]
             pairs_linked = {tuple(sorted((x, y))) for x, y, *_ in links}
 
-            # successors, review priority, favouritism
+            # successors, review priority, favoritism
             sf = successors()
             succ_of = {}
             if len(sf):
@@ -1827,11 +1828,11 @@ with tabs[10]:
                  if succ_of else t("наступників покараних фірм немає", "no successor of a sanctioned firm"),
                  t("покарані фірми відкривають нову 19,3% проти 8,2% (2,4x)", "sanctioned firms reopen under a new code 19.3% vs 8.2% (2.4x)"))
             c5, c6, c7, c8 = st.columns(4)
-            tile(c5, "raised" if len(fav_b) else "clear", t("Фаворит замовника", "Buyer's favoured supplier"),
+            tile(c5, "raised" if len(fav_b) else "clear", t("Фаворит замовника", "Buyer's favored supplier"),
                  t(f"{len(fav_b)} учасник(и) виграють у цього замовника понад очікування", f"{len(fav_b)} bidder(s) win here beyond expectation")
                  if len(fav_b) else t("немає", "none"),
                  t("ДАСУ: пропозицію слід було відхилити 54,6% проти 37,7%", "DASU: bid should have been rejected 54.6% vs 37.7%"))
-            tile(c6, "raised" if len(fav_o) else ("clear" if len(offi) else "none"), t("Фаворит уповноваженої особи", "Officer's favoured supplier"),
+            tile(c6, "raised" if len(fav_o) else ("clear" if len(offi) else "none"), t("Фаворит уповноваженої особи", "Officer's favored supplier"),
                  (t(f"{len(fav_o)} учасник(и)", f"{len(fav_o)} bidder(s)") if len(fav_o) else t("немає", "none"))
                  + f" · {', '.join(en_people(offi['officer_name'].astype(str))[:2]) if len(offi) else t('особу не вказано', 'no officer listed')}",
                  t("ДАСУ: 54,5% проти 41,7%", "DASU: 54.5% vs 41.7%"))
@@ -1919,7 +1920,7 @@ PAGE_FOOTER = t(
     "візуалізації не можна копіювати, поширювати, показувати чи використовувати без письмового дозволу автора. "
     "Публічні дані Prozorro, ЄДР, АМКУ, ДАСУ, НАЗК і судового реєстру залишаються під власними умовами.",
     "© 2026 Mark Crisci. All rights reserved. Proprietary and confidential. The methods, code, analysis and "
-    "visualisations may not be copied, distributed, presented or used without the author's written permission. "
+    "visualizations may not be copied, distributed, presented or used without the author's written permission. "
     "Public data from Prozorro, the EDR, AMCU, DASU, NAZK and the court register remains under its own terms.")
 st.markdown(f'<div style="margin-top:40px;padding-top:12px;border-top:1px solid {LINE};color:{MUTED};'
             f'font-size:.76rem;line-height:1.5">{PAGE_FOOTER}</div>', unsafe_allow_html=True)

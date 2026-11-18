@@ -23,7 +23,7 @@ Lint: `ruff check app tests` clean.
 | AMCU example + successors | 13 decisions; 113 successor firms | same |
 | Quiet markets, min 5 | 91 tied pairs in the zone; 10% vs 3% both sanctioned; 91 rows | same |
 | DASU codes | top code for the sample: `corruptionAwarded` | same |
-| Favouritism (officer) | 161 relationships | same |
+| Favoritism (officer) | 161 relationships | same |
 | Subcontracting | 1,700 links / 136 sole traders / 137 middle firms / 11 named rivals | same |
 | Review priority, 2+ ties | 623 rows | same |
 | Models | 14 model cards; 16 DASU codes | same |
@@ -32,17 +32,17 @@ Lint: `ruff check app tests` clean.
 | Registers, 13577250 | 450 bids / 196 wins / 395.7M UAH / 64 buyers | same |
 
 One defect in the port was found this way and fixed: the officer tile must read "none" whenever no
-bidder is favoured (the port printed "0 bidder(s)").
+bidder is favored (the port printed "0 bidder(s)").
 
 ## Browser (Playwright), `platform/apps/web`
 
 Final run against the **production build** (`next build` + `next start`), live API and warehouse:
-**55 passed, 0 failed, 54 s.** Chromium; desktop 1440x900 and Pixel 7.
+**55 passed, 0 failed, 54 s.** Chromium; desktop 1440x900 and Pixel 7. Re-run after the American-spelling change: 55 passed.
 
 | Spec | Covers |
 |---|---|
 | `pages.spec.ts` (26) | all 12 pages in dark and light: heading, data loaded, no app error, charts drawn, no console errors; full-page screenshots to `test-results/screens/`; English interface + English data switch (request carries `en=true`, setting persists); language persists across navigation |
-| `workflows.spec.ts` (9) | sidebar reaches every section with `aria-current`; collapsible sidebar; theme toggle; X-ray queue -> industry filter -> open tender -> 8 checks each with a state word -> save case -> watch -> HTML evidence download -> case listed in the workspace; tender-id validation and 404; Ctrl+K palette -> code -> company page; filters refetch (linked window, favouritism level, priority ties, model choice); company, buyer, pair pages; DASU coding assistant |
+| `workflows.spec.ts` (9) | sidebar reaches every section with `aria-current`; collapsible sidebar; theme toggle; X-ray queue -> industry filter -> open tender -> 8 checks each with a state word -> save case -> watch -> HTML evidence download -> case listed in the workspace; tender-id validation and 404; Ctrl+K palette -> code -> company page; filters refetch (linked window, favoritism level, priority ties, model choice); company, buyer, pair pages; DASU coding assistant |
 | `auth.spec.ts` (3) | signed-out redirect and wrong password; anonymous API refused; a new Free account: no exports (403), no person search (403), no API keys (402), sign out |
 | `motion.spec.ts` (2) | reveals fire on scroll and the pinned story advances step 1 -> 4 with scroll; with reduced motion: no pin, static story cards, counters show exact values, CSS animations off |
 | `mobile.spec.ts` (13) | every page on a phone with **no horizontal scroll**, screenshots; menu drawer opens, navigates, closes |
@@ -72,7 +72,7 @@ table is not yet cached.
 3. The Next dev-tools badge covered the sidebar's collapse button; disabled.
 4. "Watch" on an already-watched item produced a 409; it now says which list it is on.
 5. Heatmap labels on the palest cells were white on light blue; label ink now follows the cell.
-6. Quiet-markets density drew as stripes and its legend showed default colours; both fixed.
+6. Quiet-markets density drew as stripes and its legend showed default colors; both fixed.
 
 Not a defect: one run on the dev server logged a hydration attribute warning on the first request
 to /registers after source edits (route recompiling); it did not recur on repeat loads or in the

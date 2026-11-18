@@ -5,7 +5,7 @@ import { cn } from "@/lib/cn";
 import { usePrefs } from "@/lib/prefs";
 import { checkText, type Check } from "@/lib/xray";
 
-/** One check: coloured top rule, state word with icon (never colour alone), detail, and the evidence line. */
+/** One check: colored top rule, state word with icon (never color alone), detail, and the evidence line. */
 export function CheckTile({ c, className }: { c: Check; className?: string }) {
   const { locale } = usePrefs();
   const s = STATE_STYLE[c.state];

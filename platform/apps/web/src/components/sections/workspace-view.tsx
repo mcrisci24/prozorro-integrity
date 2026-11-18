@@ -59,7 +59,7 @@ export function WorkspaceView() {
       <PageHeader
         eyebrow={t("Робочий простір", "Workspace")}
         title={t("Справи та моніторинг", "Cases & monitoring")}
-        lede={t("Збережені розслідування, списки спостереження, сповіщення, команда та доступ до API вашої організації.", "Your organisation's saved investigations, watchlists, alerts, team and API access.")}
+        lede={t("Збережені розслідування, списки спостереження, сповіщення, команда та доступ до API вашої організації.", "Your organization's saved investigations, watchlists, alerts, team and API access.")}
       />
       {usage.data && (
         <Stagger className="grid grid-cols-2 gap-3 xl:grid-cols-4">

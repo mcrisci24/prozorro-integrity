@@ -1,6 +1,6 @@
 export const INDUSTRIES: { key: string; uk: string; en: string }[] = [
   { key: "all", uk: "усі галузі", en: "all industries" },
-  { key: "defence and security", uk: "оборона і безпека", en: "defence and security" },
+  { key: "defense and security", uk: "оборона і безпека", en: "defense and security" },
   { key: "fuel and energy", uk: "пальне, енергія", en: "fuel and energy" },
   { key: "food and agriculture", uk: "продукти, агро", en: "food and agriculture" },
   { key: "medical", uk: "медицина", en: "medical" },

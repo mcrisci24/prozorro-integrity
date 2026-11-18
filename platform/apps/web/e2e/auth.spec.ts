@@ -17,7 +17,7 @@ test.describe("signed out", () => {
     expect(r.status()).toBe(401);
   });
 
-  test("a new account starts on the Free plan: no exports, people pseudonymised, no API keys", async ({ page, request }) => {
+  test("a new account starts on the Free plan: no exports, people pseudonymized, no API keys", async ({ page, request }) => {
     const email = `e2e-${Date.now()}@example.test`;
     await page.goto("/signup");
     await page.getByLabel("Ім'я").fill("E2E Free");

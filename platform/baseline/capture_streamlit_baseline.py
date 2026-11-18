@@ -69,7 +69,7 @@ def by_label(widgets, *needles):
     for w in widgets:
         if any(n in (w.label or "") for n in needles):
             return w
-    raise LookupError(f"no widget labelled {needles}")
+    raise LookupError(f"no widget labeled {needles}")
 
 
 def main() -> None:
@@ -96,7 +96,7 @@ def main() -> None:
         "sections": {},
         "inputs": {"tid": a.tid, "codes": a.codes, "entity": a.entity},
     }
-    names = ["overview", "linked", "amcu", "quiet", "dasu", "registers", "favouritism", "subcontracting", "priority",
+    names = ["overview", "linked", "amcu", "quiet", "dasu", "registers", "favoritism", "subcontracting", "priority",
              "models", "xray"]
     for i, nm in enumerate(names):
         base["sections"][nm] = {"kpis": kpis(tabs[i]), "frames": frames(tabs[i]), "tiles": tiles(tabs[i])}
