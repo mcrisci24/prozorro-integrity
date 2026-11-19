@@ -81,7 +81,7 @@ validation number:
 
 | check | source | evidence on the tile |
 |---|---|---|
-| cheapest bid lost | lot bids, fully priced lots | DASU unlawful rejection 7.1% vs 3.6%; 99% had the sign (C21) |
+| cheapest bid lost | lot bids, fully priced lots | DASU unlawful rejection 11.1% with the sign vs 0.1% without; 99% had the sign (C22; was 7.1% vs 3.6%, see below the table) |
 | linked bidders | shared owner (person on ≤25 companies), shared phone or email (contacts on >5 bidders excluded as agents), register pairs, C17 links | shared phone: both sanctioned 20.4% vs 1.1% (C17) |
 | AMCU history | AMCU decisions by code | wins fall 94% after a decision; 29% keep bidding (C19 A) |
 | successor firm | C19 E successor list | sanctioned firms reopen 19.3% vs 8.2% (2.4x) |
@@ -89,6 +89,17 @@ validation number:
 | officer's favoured supplier | officer flags (C18 A), matched by the tender's officer | DASU 54.5% vs 41.7% |
 | review priority | C19 D ties | 2+ ties: later sanctioned 13.2% vs 3.4% (3.9x) |
 | DASU monitoring | DASU monitorings by tender | "found by DASU, not a conviction"; "unaudited is not clean" |
+
+**Correction, 19 November 2026 (C22).** The first tile read "7.1% vs 3.6%".
+
+- **The old denominator.** It counted every coded DASU conclusion, including those from 2025 and
+  2026. DASU no longer recorded the unlawful-rejection code then, so those conclusions could not
+  carry the finding, and the rates were diluted.
+- **The new figure.** Counting only monitorings opened in 2020 to 2024, unlawful rejection is
+  found in 11.1% of audited tenders where the cheapest bid lost (295 of 2,667), against 0.1%
+  where it won (3 of 3,088).
+- **Unchanged.** The 99% recall stands (295 of 298). Part A's tables keep their original
+  denominators.
 
 Above it, a **queue** lists lots where the cheapest bid lost:
 

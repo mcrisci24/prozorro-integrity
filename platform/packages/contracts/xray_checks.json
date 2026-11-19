@@ -11,8 +11,8 @@
       "title": {"uk": "Найдешевша програла", "en": "Cheapest bid lost"},
       "detail": {"uk": "{n} з {of} лотів; +{amount} ₴", "en": "{n} of {of} lots; +{amount} ₴"},
       "detail_none": {"uk": "немає лотів з цінами всіх учасників", "en": "no lot with every bid priced"},
-      "evidence": {"uk": "ДАСУ: незаконне відхилення 7,1% проти 3,6%; 99% таких знахідок мали цю ознаку",
-                   "en": "DASU: unlawful rejection 7.1% vs 3.6%; 99% of such findings had this sign"}
+      "evidence": {"uk": "ДАСУ: незаконне відхилення 11,1% з цією ознакою проти 0,1% без неї; 99% таких знахідок мали її",
+                   "en": "DASU: unlawful rejection 11.1% with this sign vs 0.1% without; 99% of such findings had it"}
     },
     "linked_bidders": {
       "title": {"uk": "Пов'язані учасники", "en": "Linked bidders"},

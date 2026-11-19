@@ -1663,8 +1663,8 @@ with tabs[10]:
     kpi(k2, f"{float(tot['gap'] or 0) / 1e6:,.0f}<small> {t('млн ₴', 'M ₴')}</small>",
         t("різниця з найдешевшою пропозицією", "difference to the cheapest bid"),
         t("не збиток і не крадіжка: часто дешевшу відхилено законно", "not a loss or theft: the cheaper bid is often lawfully rejected"))
-    kpi(k3, "99%<small> · 2.0x</small>", t("незаконних відхилень ДАСУ мали цю ознаку", "of DASU unlawful-rejection findings had this sign"),
-        t("7,1% проти 3,6% серед перевірених тендерів", "7.1% vs 3.6% of audited tenders"))
+    kpi(k3, "99%", t("незаконних відхилень ДАСУ мали цю ознаку", "of DASU unlawful-rejection findings had this sign"),
+        t("11,1% перевірених тендерів з цією ознакою проти 0,1% без неї", "11.1% of audited tenders with this sign, against 0.1% without"))
     if len(qd):
         qd = qd.copy()
         qd["gap"] = pd.to_numeric(qd["gap"]); qd["prem"] = pd.to_numeric(qd["prem"])
@@ -1811,8 +1811,8 @@ with tabs[10]:
                  t(f"{len(lost)} з {len(lot_rows)} лотів; +{sum(r_[2] - r_[3] for r_ in lost):,.0f} ₴",
                    f"{len(lost)} of {len(lot_rows)} lots; +{sum(r_[2] - r_[3] for r_ in lost):,.0f} ₴") if lot_rows
                  else t("немає лотів з цінами всіх учасників", "no lot with every bid priced"),
-                 t("ДАСУ: незаконне відхилення 7,1% проти 3,6%; 99% таких знахідок мали цю ознаку",
-                   "DASU: unlawful rejection 7.1% vs 3.6%; 99% of such findings had this sign"))
+                 t("ДАСУ: незаконне відхилення 11,1% з цією ознакою проти 0,1% без неї; 99% таких знахідок мали її",
+                   "DASU: unlawful rejection 11.1% with this sign vs 0.1% without; 99% of such findings had it"))
             tile(c2, "raised" if pairs_linked else "clear", t("Пов'язані учасники", "Linked bidders"),
                  t(f"{len(pairs_linked)} пар(и): спільний власник, телефон або e-mail",
                    f"{len(pairs_linked)} pair(s): shared owner, phone or email") if pairs_linked

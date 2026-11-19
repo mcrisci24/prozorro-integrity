@@ -126,7 +126,7 @@ export function QueueView() {
           <Stagger className="mb-5 grid grid-cols-1 gap-3 md:grid-cols-3">
             <Kpi value={num(q.data.totals.lost, locale)} compare={`/ ${num(q.data.totals.lots, locale)}`} label={t("лотів, де переміг не найдешевший", "lots won by a bid that was not the cheapest")} sub={t("лише лоти з цінами всіх учасників", "only lots with every bid priced")} source="live" />
             <Kpi value={uahShort(q.data.totals.gap, locale)} label={t("різниця з найдешевшою пропозицією", "difference to the cheapest bid")} sub={t("не збиток і не крадіжка: часто дешевшу відхилено законно", "not a loss or theft: the cheaper bid is often lawfully rejected")} source="live" />
-            <Kpi value="99%" compare="· 2.0x" label={t("незаконних відхилень ДАСУ мали цю ознаку", "of DASU unlawful-rejection findings had this sign")} sub={t("7,1% проти 3,6% серед перевірених тендерів", "7.1% vs 3.6% of audited tenders")} source="research" />
+            <Kpi value="99%" label={t("незаконних відхилень ДАСУ мали цю ознаку", "of DASU unlawful-rejection findings had this sign")} sub={t("11,1% перевірених тендерів з цією ознакою проти 0,1% без неї", "11.1% of audited tenders with this sign, against 0.1% without")} source="research" />
           </Stagger>
           <Panel
             title={t("400 найбільших різниць", "The 400 largest gaps")}

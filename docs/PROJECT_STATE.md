@@ -650,3 +650,10 @@ then `cd platform\apps\web; npm run dev` and open http://localhost:3000.
     from memory; corrected.
   - The X-ray tile still says "7.1% vs 3.6%" (C21 denominators, which include 2025-26 conclusions that
     cannot carry the code); not changed.
+- **Same day: X-ray tile updated to C22's figures** in the platform (shared copy file, queue KPI)
+  and the console (tile and KPI). The new text is "unlawful rejection 11.1% with this sign vs 0.1%
+  without; 99% had it". The "2.0x" is dropped. A correction note was added to C21.
+  - Checked headless in Ukrainian and English, and in the Markdown evidence export.
+  - pytest 72/73. The one failure is unrelated: `test_quiet_markets_default`. Quiet markets'
+    `LIMIT 6000` cuts inside a 275-pair tie, so one figure varies from run to run; see
+    `docs/audit/P8_quiet_markets_tie.md` (not fixed).
