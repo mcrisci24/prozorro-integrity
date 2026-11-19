@@ -20,7 +20,8 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from lib.paths import GOLD, SILVER  # noqa: E402
+from lib.paths import BRONZE, GOLD, SILVER  # noqa: E402
+import json  # noqa: E402
 
 import datetime as dt
 import hashlib
@@ -343,10 +344,40 @@ def network(nodes: pd.DataFrame, edges: pd.DataFrame, kinds: dict, h: int = 560,
 
 # ---------------------------------------------------------------- shared data
 ANCHOR = sql(f"SELECT MAX(event_date)::DATE::STRING AS d FROM {LB}").iloc[0]["d"]
-try:
-    FRESH = sql(f"SELECT MAX(fetched_at)::STRING AS f FROM {FEED}").iloc[0]["f"][:16]
-except Exception:  # noqa: BLE001
-    FRESH = "?"
+
+
+def data_status() -> dict:
+    """What the data really covers, read from disk: the last successful feed refresh (and the
+    last run's status) from refresh_log.jsonl, the newest AMCU register snapshot, and when the
+    company register was downloaded."""
+    s = {"ok_at": None, "last_status": None, "amcu": None, "edr": None}
+    try:
+        runs = [json.loads(x) for x in (BRONZE / "prozorro_feed" / "refresh_log.jsonl")
+                .read_text(encoding="utf-8").splitlines() if x.strip()]
+        ok = [r for r in runs if r.get("status") == "ok"]
+        s["ok_at"] = ok[-1].get("finished") if ok else None
+        s["last_status"] = runs[-1].get("status") if runs else None
+    except (OSError, ValueError):
+        pass
+    try:
+        man = json.loads((BRONZE / "amcu" / "manifest.json").read_text(encoding="utf-8"))
+        ds = [dt.datetime.strptime(m.group(1), "%d.%m.%Y").date() for v in man.values()
+              if v.get("status") == "ok" and (m := re.search(r"(\d{2}\.\d{2}\.\d{4})", v.get("name") or ""))]
+        s["amcu"] = max(ds).isoformat() if ds else None
+    except (OSError, ValueError):
+        pass
+    uo = BRONZE / "edr" / "UO.zip"
+    if uo.exists():
+        s["edr"] = dt.date.fromtimestamp(uo.stat().st_mtime).isoformat()
+    return s
+
+
+STATUS = data_status()
+_OK_AT = STATUS["ok_at"]
+_AGE = (dt.datetime.now() - dt.datetime.fromisoformat(_OK_AT)).days if _OK_AT else None
+FRESH_OK = _AGE is not None and _AGE <= 1       # refreshed within the last day or so
+_DOT_STYLE = "" if FRESH_OK else f' style="background:{WARN}; animation:none"'
+DOT = f'<span class="dot"{_DOT_STYLE}></span>'
 
 
 @st.cache_data(ttl=900, show_spinner=False)
@@ -379,9 +410,21 @@ def regional() -> tuple[pd.DataFrame, pd.DataFrame]:
 
 
 # ---------------------------------------------------------------- sidebar
-st.sidebar.markdown(f'<div class="live"><span class="dot"></span>LIVE · {FRESH}</div>', unsafe_allow_html=True)
-st.sidebar.caption(t(f"Найновіший тендер у даних: {ANCHOR}. Канал Prozorro оновлюється щоночі.",
-                     f"Newest tender in the data: {ANCHOR}. The Prozorro feed refreshes nightly."))
+_when = _OK_AT[:16].replace("T", " ") if _OK_AT else None
+st.sidebar.markdown(f'<div class="live">{DOT}'
+                    + (t(f"Оновлено {_when}", f"Refreshed {_when}") if _when else t("Ще не оновлювалося", "Not refreshed yet"))
+                    + '</div>', unsafe_allow_html=True)
+_na = t("невідомо", "unknown")
+st.sidebar.caption(
+    t(f"Найновіший тендер у даних: {ANCHOR}. Останнє успішне оновлення каналу Prozorro: {_when or _na}"
+      + (f" ({_AGE} дн. тому)" if _AGE is not None else "") + ". "
+      f"Реєстр АМКУ станом на {STATUS['amcu'] or _na}. Реєстр компаній (ЄДР) завантажено {STATUS['edr'] or _na}.",
+      f"Newest tender in the data: {ANCHOR}. Last successful Prozorro feed refresh: {_when or _na}"
+      + (f" ({_AGE} days ago)" if _AGE is not None else "") + ". "
+      f"AMCU register as of {STATUS['amcu'] or _na}. Company register (EDR) downloaded {STATUS['edr'] or _na}."))
+if STATUS["last_status"] and STATUS["last_status"] != "ok":
+    st.sidebar.caption(t("Останній запуск оновлення завершився помилкою: ", "The last refresh run failed: ")
+                       + html.escape(STATUS["last_status"][:160]))
 st.sidebar.markdown("---")
 st.sidebar.markdown(f'<div style="color:{MUTED}; font-size:.75rem; margin-top:18px">© 2026 Mark Crisci. '
                     + t("Усі права захищено.", "All rights reserved.") + "</div>", unsafe_allow_html=True)
@@ -391,7 +434,7 @@ st.sidebar.caption(t("Кожен сигнал це привід придивит
 # ---------------------------------------------------------------- hero
 st.markdown(f"""
 <div class="hero"><div class="flagbar"></div>
-<div class="live"><span class="dot"></span>{t('Живі дані Prozorro', 'Live Prozorro data')}</div>
+<div class="live">{DOT}{t(f'Дані Prozorro до {ANCHOR}', f'Prozorro data to {ANCHOR}')}</div>
 <h1>{t('Прозорість під лупою', 'Transparency, under the lens')}</h1>
 <p>{t('Сім інструментів, які показують, де конкуренція може бути інсценованою, хто кого обирає і куди йдуть гроші. '
       'Кожен перевірено незалежно рішеннями АМКУ та висновками ДАСУ.',

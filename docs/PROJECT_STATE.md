@@ -657,3 +657,23 @@ then `cd platform\apps\web; npm run dev` and open http://localhost:3000.
   - pytest 72/73. The one failure is unrelated: `test_quiet_markets_default`. Quiet markets'
     `LIMIT 6000` cuts inside a 275-pair tie, so one figure varies from run to run; see
     `docs/audit/P8_quiet_markets_tie.md` (not fixed).
+
+## 2026-11-19: data refresh made automatic. Plan drafted, waiting for Mark's approval
+
+- **Plan:** `docs/audit/P9_data_refresh_plan.md`. It holds the fetch → silver → DEV chain for
+  each source, the catch-up estimate and the exact `Register-ScheduledTask` commands.
+- **Nothing is scheduled yet.** The catch-up has not run (the feed is still at 2026-04-17).
+- **Catch-up estimate:**
+  - 210k-300k tenders, 7-10 bounded runs, 10-14 h of fetching;
+  - about 2-3 credits if refresh_live commits once per run, 10-14 credits as the code is now.
+- **Gaps found:**
+  - fetch_amcu needs `scratch/amcu_resources.json`, which is missing;
+  - load_to_dev reloads every table under the old dated names, so it can't be the weekly AMCU load;
+  - the console and platform read `MC_AMCU_DECISIONS_V20261029` directly;
+  - `MC_EDR_ENTITIES` and the owner-pair views never move after an EDR refresh.
+- **Done:** the console sidebar now shows the real data state instead of "LIVE / refreshes nightly".
+- **Next, after approval:**
+  1. the refresh_live changes (commit per run, gzip, log every query, `--owners-only`);
+  2. `refresh_amcu.py`;
+  3. the catch-up runs;
+  4. register the three `\Integrity\` tasks and start each once.
