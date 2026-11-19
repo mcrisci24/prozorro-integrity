@@ -4,7 +4,7 @@ Live state for the Prozorro procurement-corruption project. Written for a cold r
 that has read only `CLAUDE.md` and this file should know exactly where things stand and what to
 run next. Update at every gate and before stopping for any reason.
 
-**Last updated:** 2026-11-17 (see the dated sections at the end)
+**Last updated:** 2026-11-19 (see the dated sections at the end)
 **Updated by:** session 9 (professor's shadow-bidding questions; DASU violation relabelling)
 
 ---
@@ -615,3 +615,26 @@ then `cd platform\apps\web; npm run dev` and open http://localhost:3000.
   `docs/audit/P7_learner_comparison_claim.md`. C12 write-up not yet checked for the same sentence.
 - **Mark's running API (PowerShell, port 8000, started 10:08 PM) predates these changes** and has
   no auto-reload: restart it before using the app.
+
+## 2026-11-19: what the console could save (C22, study 9)
+
+- **Question (Mark):** how much would the Integrity Console save an audit agency or other user,
+  by agency and for Ukraine as a whole?
+- **Answer (`reproduced`):** only the "cheapest bid lost" check has a price. In flagged tenders DASU
+  never monitored, the tool surfaces an estimated 0.14 to 0.67 bn ₴ a year of overpayment from
+  unlawful rejection. At DASU's recorded correction rate (26% of the money), that is 0.04 to 0.18 bn ₴
+  a year actually corrected.
+  - Nationally, the 2023-2025 gap to the cheapest bid is 7.72 bn ₴ a year on 297 bn ₴ won. The gap
+    is not a loss.
+  - DASU confirms unlawful rejection in tenders holding 21.9% of the gap it audited.
+  - Three road-maintenance tenders hold 67% of the confirmed money. They were verified on the
+    public API.
+  - The flag does not raise DASU's overall hit rate (57.9% vs 65.8%).
+  - Defense is weakest: 6 of 116 audited flagged tenders were confirmed.
+  - AMCU money, time saved and the other seven checks are `unavailable` or unpriced.
+- **Files:**
+  - write-up `docs/cartel/C22_value_estimate.md`;
+  - script `analysis/studies/9_value_estimate/value_at_stake.py`, registered in `run.py` WAREHOUSE;
+  - output `data/gold/value_at_stake.json`.
+- **What would narrow the range:** a random audit of about 300 flagged tenders DASU never
+  monitored, and DASU outcome data (contracts terminated, money returned).
