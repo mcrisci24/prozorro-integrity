@@ -3,8 +3,9 @@
 
 Companion to the video walkthrough script (a Claude Doc, "Integrity Console: Video Walkthrough
 Script"). Every product figure here was checked on 17 November 2026 against the live build or the
-validated research; market figures cite the pages opened that day (listed under Sources). American
-spelling throughout. Bracketed items are for Mark to fill in.
+validated research; market figures cite the pages opened that day (listed under Sources). The money
+estimate ("What it is worth") is C22, checked 19 November 2026; dollars at the NBU rate of that day.
+American spelling throughout. Bracketed items are for Mark to fill in.
 
     py -3.12 analysis/run.py build_pitch_docx
 """
@@ -21,6 +22,7 @@ from docx import Document  # noqa: E402
 from docx.shared import Inches, Pt  # noqa: E402
 
 OUT = DELIV / "Integrity_Console_Elevator_and_Idea_Pitch.docx"
+USD_RATE = "₴45.20"   # NBU official rate, 19 November 2026 (bank.gov.ua NBUStatService)
 
 
 def setup(doc):
@@ -98,18 +100,29 @@ def table(doc, header, rows, widths):
     return t
 
 
+def keep_together(t):
+    """No row splits across a page, and the table moves to the next page whole rather than in pieces."""
+    from docx.oxml import OxmlElement
+    for i, row in enumerate(t.rows):
+        row._tr.get_or_add_trPr().append(OxmlElement("w:cantSplit"))
+        if i < len(t.rows) - 1:
+            for c in row.cells:
+                for p in c.paragraphs:
+                    p.paragraph_format.keep_with_next = True
+
+
 def build():
     doc = Document()
     setup(doc)
 
     para(doc, "Integrity Console", size=20, bold=True, after=0)
     para(doc, "Elevator pitch and idea pitch", size=14, after=2)
-    para(doc, "Mark Crisci  |  17 November 2026  |  Draft for investor and client conversations", size=9.5,
+    para(doc, "Mark Crisci  |  19 November 2026  |  Draft for investor and client conversations", size=9.5,
          italic=True, after=10)
 
     para(doc, "Integrity Console turns Ukraine's open procurement data into a short list of tenders worth a "
               "closer look, with the evidence attached. It is built, it runs on real data, and every signal "
-              "is tested against independent enforcement records. Bracketed items are placeholders to fill in.")
+              "is tested against independent enforcement records.")
 
     # ------------------------------------------------------------------ elevator pitch
     heading(doc, "1. Elevator pitch")
@@ -127,12 +140,15 @@ def build():
                "each other. Integrity Console joins them. One example of what it finds: when two bidders on the "
                "same lot share a phone number and meet on three or more lots, the competition authority has later "
                "sanctioned both 20.4% of the time, against 1.1% for other pairs. Our Tender X-ray runs eight checks "
-               "like that on any tender in seconds and shows how well each one held up on independent data. We "
-               "serve the organizations that fund, audit or investigate Ukrainian public spending. We are "
+               "like that on any tender in seconds and shows how well each one held up on independent data. One "
+               "check alone, a rejected cheapest bid, points auditors to an estimated 3 to 15 million dollars a "
+               "year of overpayment in tenders nobody has audited. We serve the organizations that fund, audit or investigate Ukrainian public spending. We are "
                "[raising AMOUNT to reach MILESTONE / looking for pilot partners].")
     sub(doc, "One line for each listener")
     bullet(doc, "Lender or donor: ", "see which of the tenders you fund deserve a second look, before the money is spent.")
-    bullet(doc, "State auditor or regulator: ", "spend scarce inspection time where the evidence points.")
+    bullet(doc, "State auditor or regulator: ", "spend scarce inspection time where the evidence points: one in nine "
+                                               "audited tenders where the cheapest bid lost had an unlawful "
+                                               "rejection, against about one in a thousand of the rest.")
     bullet(doc, "Investigator or newsroom: ", "go from a tender ID to the owners, contacts and enforcement history "
                                              "behind it in seconds.")
     bullet(doc, "Investor: ", "an intelligence layer for a 524-billion-dollar recovery, with the validation already done.")
@@ -171,13 +187,40 @@ def build():
     table(doc, ["Signal", "Tested against", "Result"], [
         ["Shared phone or email, 3+ shared lots", "Competition-authority sanctions", "Both firms sanctioned in 20.4% of pairs, against 1.1%"],
         ["Contact officer's favored supplier", "State-audit findings", "Bid should have been rejected in 54.5% of tenders, against 41.7%"],
-        ["Cheapest bid lost", "State-audit findings of unlawful rejection", "99% of such findings carried the sign; 7.1% against 3.6% of audited tenders"],
+        ["Cheapest bid lost", "State-audit findings of unlawful rejection", "Found in 11.1% of audited tenders with the sign, against 0.1% without; 99% of such findings carried it"],
         ["Successor firm after a sanction", "Business register", "Sanctioned firms reopen under a new code 19.3% of the time, against 8.2%"],
         ["Review priority, 2+ ties", "Later sanctions", "13.2% later sanctioned, against 3.4% (optimistic: chosen after a first version failed)"],
         ["Coding assistant", "The auditor's own codes", "Micro F1 0.836 on later documents; restores a code to 87% of 10,736 uncoded conclusions"],
     ], [1.9, 1.8, 3.0])
     para(doc, "The product reproduces the original research console's numbers exactly, and checks that "
               "automatically: 73 back-end tests and 55 browser tests passed on 17 November 2026.")
+
+    sub(doc, "What it is worth, in money")
+    para(doc, "One of the eight checks can be priced today: the cheapest bid losing. When a buyer rejects the "
+              "cheapest bid without legal grounds, it pays the difference to a dearer bidder, and Ukraine's state "
+              "auditor records that finding. From the auditor's own records, 2020 to 2025:"
+         ).paragraph_format.keep_with_next = True
+    worth = table(doc, ["", "Hryvnias", "Dollars", "What it means"], [
+        ["Overpayment the console brings to an auditor each year, in tenders nobody has audited",
+         "₴140 to 670 million", "$3 to 15 million",
+         "An estimate. Low if those tenders are four times cleaner than the ones audited, high if they are the same."],
+        ["Of that, put right at the auditor's current rate (about a quarter)",
+         "₴37 to 176 million", "$0.8 to 3.9 million", "Money returned, or never paid out."],
+        ["A typical confirmed case", "₴105,000", "$2,300", "The middle of 295 cases the auditor confirmed."],
+        ["The largest confirmed case", "₴159 million", "$3.5 million",
+         "A 2024 road-maintenance contract in Chernivtsi oblast: the three cheapest bids were rejected."],
+        ["For scale: every such tender in a year", "₴297 billion awarded", "$6.6 billion",
+         "The difference to the cheapest bid is ₴7.7 billion ($171 million), most of it lawful."],
+    ], [1.9, 1.15, 1.05, 2.6])
+    keep_together(worth)
+    para(doc, "For an auditor the same check changes the odds: one in nine audited tenders where the cheapest bid "
+              "lost had an unlawful rejection, against about one in a thousand of the rest. Moving 1,000 of the "
+              "auditor's roughly 10,600 audits a year onto flagged tenders would find about 110 more.")
+    para(doc, f"Dollars at the National Bank of Ukraine rate for 19 November 2026, {USD_RATE} per dollar. These are "
+              "findings by the state auditor, not convictions. The range is wide because the auditor mostly "
+              "audits tenders it already suspects; a pilot that audits a random sample of about 300 flagged "
+              "tenders would measure the rate directly. Time saved and the other seven checks are not priced.",
+         size=10, italic=True)
 
     sub(doc, "Who pays")
     table(doc, ["Customer", "The job", "What they use"], [
@@ -242,6 +285,10 @@ def build():
         "https://mind.ua/en/openmind/20259130-50bn-euros-from-the-eu-funding-rules-and-ukraines-obligations-regarding-received-aid",
         "Product and research figures: the live Integrity Console build, the validated research outputs "
         "(write-ups C1 to C19), and platform/docs/TEST_REPORT.md, checked 17 November 2026.",
+        "Money estimate: write-up C22 (docs/cartel/C22_value_estimate.md), from the state auditor's monitoring "
+        "records and every fully priced competitive lot, checked 19 November 2026; the three largest cases "
+        "checked on the public Prozorro API. Exchange rate: National Bank of Ukraine, official rate for "
+        "19 November 2026. https://bank.gov.ua/en/markets/exchangerates",
     ]:
         p = para(doc, s, size=9.5, after=3)
         p.paragraph_format.left_indent = Inches(0.2)

@@ -18,8 +18,9 @@ Only part of the value can be priced, and that part is smaller than a headline w
 - **Ukraine.** The tool brings to an auditor's attention an estimated **0.14 to 0.67 billion ₴ a year** of
   overpayment from unlawful rejections in tenders DASU never monitored. At DASU's current rate of
   getting violations corrected, that is **0.04 to 0.18 billion ₴ a year** actually recovered or
-  prevented. At roughly 41 ₴ per dollar (approximate, not checked against the National Bank of
-  Ukraine), 0.14 to 0.67 billion ₴ is about $3.4 to 16 million.
+  prevented. At the National Bank of Ukraine rate for 19 November 2026 (₴45.20 per dollar), that
+  is $3 to 15 million identified and $0.8 to 3.9 million corrected a year. (The first draft
+  of this note used 41 ₴ per dollar from memory, which was wrong.)
 - **The range is wide for one reason:** DASU audits tenders it already suspects, so we do not know
   how often unlawful rejection happens in the flagged tenders nobody audited. A random audit of
   about 300 such tenders would narrow it (see "What would narrow it").
@@ -84,7 +85,7 @@ because DASU audits tenders it already suspects. The low end also drops the larg
 |---|---:|---:|
 | all flagged lots, million ₴ a year | 253 | 1,239 |
 | **flagged lots DASU never monitored (new to an auditor)** | **140** | **674** |
-| corrected at DASU's current rate (26% of the money) | 37 | 177 |
+| corrected at DASU's current rate (26% of the money) | 37 | 176 |
 
 Of the 7.72 billion ₴ gap, 4.71 billion ₴ a year sits in tenders DASU never monitored (61%).
 

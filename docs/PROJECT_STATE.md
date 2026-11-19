@@ -638,3 +638,15 @@ then `cd platform\apps\web; npm run dev` and open http://localhost:3000.
   - output `data/gold/value_at_stake.json`.
 - **What would narrow the range:** a random audit of about 300 flagged tenders DASU never
   monitored, and DASU outcome data (contracts terminated, money returned).
+- **Later the same day: estimate added to the pitch in plain money.** The pitch docx has a new
+  section, "What it is worth, in money": hryvnias and dollars, a typical and a largest case, and
+  one in nine vs one in a thousand.
+  - The 60-second elevator pitch and the auditor line now carry the estimate.
+  - The proof row now uses C22's denominators (11.1% vs 0.1%).
+  - Mark's own edit to the docx (the "placeholders" sentence deleted) is now in the builder.
+  - The video script Claude Doc (rev 26) got the same numbers: scene 5, the investor close, a
+    say/never-say row, a plain-numbers table and a source.
+  - Dollars use the NBU rate for 19 Nov 2026, ₴45.20 (from bank.gov.ua). C22's first draft used 41
+    from memory; corrected.
+  - The X-ray tile still says "7.1% vs 3.6%" (C21 denominators, which include 2025-26 conclusions that
+    cannot carry the code); not changed.
