@@ -63,7 +63,7 @@ export function checkText(c: Check, loc: Loc) {
     .replace("{status}", c.status ?? "")
     .replace("{codes}", c.codes ? ` · ${c.codes}` : "")
     .replace("{officers}", officers);
-  const ev = (c.state === "none" && k.evidence_none ? k.evidence_none : k.evidence)[loc];
+  const ev = (k[`evidence_${c.state}`] ?? k.evidence)[loc];
   return { title: k.title[loc], word: copy.states[c.state][loc], detail, evidence: ev };
 }
 

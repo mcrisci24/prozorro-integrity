@@ -199,7 +199,10 @@ def xray(tid_in: str, viewer: Viewer) -> dict | None:
         {"key": "officer_favored", "state": "raised" if len(fav_o) else ("clear" if len(offi) else "none"),
          "n": int(len(fav_o)), "officers": [person(tr.people([x], viewer.en)[0], viewer) for x in offi["officer_name"].astype(str)][:2]},
         {"key": "review_priority", "state": "raised" if mt >= 2 else ("watch" if mt == 1 else "clear"), "n": mt, "of": 4},
-        ({"key": "dasu_monitoring", "state": "raised" if mon_codes else "watch", "date": mon["d"].iloc[0],
+        ({"key": "dasu_monitoring",
+          # raised: a violation code; clear: concluded with no violation (declined, closed); watch: not concluded
+          "state": "raised" if mon_codes else ("clear" if str(mon["status"].iloc[0]) in ("declined", "closed") else "watch"),
+          "date": mon["d"].iloc[0],
           "status": mon["status"].iloc[0], "codes": mon_codes} if len(mon)
          else {"key": "dasu_monitoring", "state": "none"}),
     ]

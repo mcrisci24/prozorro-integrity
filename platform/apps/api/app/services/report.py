@@ -33,7 +33,7 @@ def check_text(c: dict, lang: str) -> tuple[str, str, str, str]:
     detail = k[det_key][lang].format(n=c.get("n", ""), of=c.get("of", ""), amount=_fmt(c.get("amount") or 0),
                                      date=c.get("date", ""), status=c.get("status", ""),
                                      codes=f" · {c['codes']}" if c.get("codes") else "", officers=officers)
-    ev = k["evidence_none" if state == "none" and "evidence_none" in k else "evidence"][lang]
+    ev = k.get(f"evidence_{state}", k["evidence"])[lang]
     return k["title"][lang], cp["states"][state][lang], detail, ev
 
 

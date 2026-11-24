@@ -11,14 +11,14 @@
       "title": {"uk": "Найдешевша програла", "en": "Cheapest bid lost"},
       "detail": {"uk": "{n} з {of} лотів; +{amount} ₴", "en": "{n} of {of} lots; +{amount} ₴"},
       "detail_none": {"uk": "немає лотів з цінами всіх учасників", "en": "no lot with every bid priced"},
-      "evidence": {"uk": "ДАСУ: незаконне відхилення 11,1% з цією ознакою проти 0,1% без неї; 99% таких знахідок мали її",
-                   "en": "DASU: unlawful rejection 11.1% with this sign vs 0.1% without; 99% of such findings had it"}
+      "evidence": {"uk": "ДАСУ, перевірки 2020–24 рр.: незаконне відхилення у 6,4% завершених перевірок з цією ознакою (295 з 4 604) проти 0,07% без неї (3 з 4 518)",
+                   "en": "DASU, 2020-24 audits: unlawful rejection found in 6.4% of concluded audits with this sign (295 of 4,604) vs 0.07% without (3 of 4,518)"}
     },
     "linked_bidders": {
       "title": {"uk": "Пов'язані учасники", "en": "Linked bidders"},
       "detail": {"uk": "{n} пар(и): спільний власник, телефон або e-mail", "en": "{n} pair(s): shared owner, phone or email"},
       "detail_clear": {"uk": "спільних власників і контактів немає", "en": "no shared owner or contact"},
-      "evidence": {"uk": "спільний телефон: обидві покарані АМКУ 20,4% проти 1,1%", "en": "shared phone: both sanctioned by AMCU 20.4% vs 1.1%"}
+      "evidence": {"uk": "перевірка наперед: фірми зі спільним контактом із суперником до 2023 р. уперше покарані АМКУ з 2023 р. у 9,8% проти 3,3% (3,0x)", "en": "forward test: firms sharing a contact with a rival before 2023 were first sanctioned by AMCU from 2023 at 9.8% vs 3.3% (3.0x)"}
     },
     "amcu_history": {
       "title": {"uk": "Історія АМКУ", "en": "AMCU history"},
@@ -36,14 +36,14 @@
       "title": {"uk": "Фаворит замовника", "en": "Buyer's favored supplier"},
       "detail": {"uk": "{n} учасник(и) виграють у цього замовника понад очікування", "en": "{n} bidder(s) win here beyond expectation"},
       "detail_clear": {"uk": "немає", "en": "none"},
-      "evidence": {"uk": "ДАСУ: пропозицію слід було відхилити 54,6% проти 37,7%", "en": "DASU: bid should have been rejected 54.6% vs 37.7%"}
+      "evidence": {"uk": "перевірка наперед (2021–24): ДАСУ — переможця слід було відхилити у 28% проти 18% перевірок; незначуще з урахуванням кластерів замовників", "en": "out of time (2021-24): DASU said the winner should have been rejected in 28% vs 18% of audits; not significant once buyers are clustered"}
     },
     "officer_favored": {
       "title": {"uk": "Фаворит уповноваженої особи", "en": "Officer's favored supplier"},
       "detail": {"uk": "{n} учасник(и) · {officers}", "en": "{n} bidder(s) · {officers}"},
       "detail_clear": {"uk": "немає · {officers}", "en": "none · {officers}"},
       "no_officer": {"uk": "особу не вказано", "en": "no officer listed"},
-      "evidence": {"uk": "ДАСУ: 54,5% проти 41,7%", "en": "DASU: 54.5% vs 41.7%"}
+      "evidence": {"uk": "перевірка наперед (2021–24): 50% проти 25% перевірок, лише 28 перевірок", "en": "out of time (2021-24): 50% vs 25% of audits, on only 28 audits"}
     },
     "review_priority": {
       "title": {"uk": "Пріоритет перевірки", "en": "Review priority"},
@@ -54,6 +54,9 @@
       "title": {"uk": "Моніторинг ДАСУ", "en": "DASU monitoring"},
       "detail": {"uk": "{date} · {status}{codes}", "en": "{date} · {status}{codes}"},
       "detail_none": {"uk": "не перевірявся", "en": "not audited"},
+      "detail_clear": {"uk": "{date} · завершено, порушень не виявлено", "en": "{date} · concluded, no violation found"},
+      "evidence_clear": {"uk": "лише перевірені ДАСУ етапи; не підтвердження чистоти", "en": "covers only the stages DASU examined; not a clearance"},
+      "evidence_watch": {"uk": "перевірку не завершено", "en": "audit not concluded"},
       "evidence": {"uk": "встановлено ДАСУ, не вирок", "en": "found by DASU, not a conviction"},
       "evidence_none": {"uk": "неперевірене не означає чисте", "en": "unaudited is not the same as clean"}
     }

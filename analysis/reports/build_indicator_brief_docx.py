@@ -110,7 +110,7 @@ def build():
          f"“{busy['name']}” was behind {busy['concluded']:,} audits, the most of any current indicator. It led to "
          f"a violation in {pct(busy['violation_rate'])}, against {pct(busy['baseline_rate'])}. But when the auditor found "
          f"one, it was often the violation the indicator looks for: unlawful rejection of a bid, in "
-         f"{pct(busy['unlawful_rejection_rate'])} of coded audits against {pct(base_ur)}.")
+         f"{pct(busy['unlawful_rejection_rate'])} of the audits that found a violation (2020-24), against {pct(base_ur)}.")
 
     para(doc, "The current indicators (in use since November 2024)", size=10.5, bold=True, before=4, after=2)
     rows = sorted((r for r in ind if r["indicator"].startswith("sas24")), key=lambda r: -r["lift"])
@@ -139,12 +139,13 @@ def build():
 
     r5, r2, o2, o5 = by["sas24-3-5"], by["sas24-3-2"], by["sas-3-2"], by["sas-3-5"]
     lead(doc, "The rejection indicators point to one violation, unlawful rejection. ",
-         f"It was found in {pct(r5['unlawful_rejection_rate'])} and {pct(r2['unlawful_rejection_rate'])} of coded "
-         f"audits for the two current rejection indicators (sas24-3-5, sas24-3-2), and in "
+         f"It was found in {pct(r5['unlawful_rejection_rate'])} and {pct(r2['unlawful_rejection_rate'])} of the "
+         f"audits that found a violation for the two current rejection indicators (sas24-3-5, sas24-3-2), and in "
          f"{pct(o2['unlawful_rejection_rate'])} and {pct(o5['unlawful_rejection_rate'])} for their 2022–23 "
          f"predecessors (every bid but the winner's rejected; at least two bidders rejected), against {pct(base_ur)} "
          f"without an indicator. A simpler rule, “the cheapest bid lost”, reaches "
-         f"{pct(comp['cheapest_bid_lost']['unlawful_rejection_rate'])} and covers every fully priced lot.")
+         f"{pct(comp['cheapest_bid_lost']['unlawful_rejection_rate'])} on the same basis (6.4% of all concluded audits) "
+         f"and covers every fully priced lot. Rates on this page are shares of audits that found a violation.")
 
     para(doc, "What this suggests", size=10.5, bold=True, before=4, after=1)
     bullet(doc, "Weight the indicator that works: ", f"{star['indicator']} deserves a higher priority in selecting audits.")

@@ -134,3 +134,7 @@ The AMCU rates are indicative only: the samples are small and untested.
    Prozorro's risk service computes them, but its API is on a Ukrainian government host this
    machine cannot reach. Computing the simpler rules ourselves from bids is possible (for example
    `sas24-3-2` and `sas24-3-5`).
+
+## Correction, 24 November 2026
+
+This write-up is kept as published. Its figures are corrected as follows: rates of unlawful rejection here are shares of audits that found a violation (2020-24), not of all audits. On all concluded audits the cheapest-bid-lost rate is 6.4%, not 11.1%. The indicator rankings are unaffected because every rate uses the same base. Full history: `docs/CORRECTIONS.md`.

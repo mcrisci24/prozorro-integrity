@@ -209,3 +209,7 @@ None of the following has a money estimate from this data.
 - AMCU fines 2024 (Accounting Chamber): [mind.ua](https://mind.ua/news/20292338-amku-naklav-shtrafiv-na-ponad-milyard-griven-porushniki-splatili-menshe-60-mln-rahunkova-palata)
 - Monitoring after the contract (TI Ukraine, via search summary): [ti-ukraine.org](https://ti-ukraine.org/en/news/public-procurement-without-the-hype-key-industry-changes-over-the-past-year/)
 - Defense procurement losses (NYT, via Ukrainska Pravda): [pravda.com.ua](https://www.pravda.com.ua/eng/news/2026/09/07/8052251/)
+
+## Correction, 24 November 2026
+
+This write-up is kept as published. Its figures are corrected as follows: the denominator was audits with a violation, not all concluded audits, which overstated the money about twofold, and the 26% "recovery" is DASU's record of remediation (completely eliminated), mostly unrecorded, not money returned. Corrected figures: price gap in never-audited flagged tenders ₴4.71bn a year; confirmed share 10.8% (buyer-clustered 3.1-20.8%); scenario ₴97-510M a year; avoidable and recovered amounts unavailable (P11 part 2, S6). Full history: `docs/CORRECTIONS.md`.

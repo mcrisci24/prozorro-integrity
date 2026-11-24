@@ -461,7 +461,7 @@ kpi(k1, f"{int(reg['linked_lots'].sum()):,}", t("лотів, де змагали
 kpi(k2, '20.4%<small> vs 1.1%</small>', t("пари зі спільним телефоном: обидві покарані АМКУ", "shared-phone pairs: both sanctioned by AMCU"),
     t("незалежна перевірка, p = 3e-28", "independent validation, p = 3e-28"))
 kpi(k3, "161", t("шаблонів «посадовець → постачальник»", "officer → supplier patterns"),
-    t("ДАСУ: 54,5% проти 41,7% порушень", "DASU: 54.5% vs 41.7% violations"))
+    t("перевірка наперед (2021–24): 50% проти 25% перевірок, лише 28 перевірок порушень", "out of time (2021-24): 50% vs 25% of audits, on only 28 audits violations"))
 kpi(k4, "288", t("вироків із встановленими особами", "convictions with a named person"),
     t("реєстр НАЗК за номером справи", "NAZK register by case number"))
 if len(mon):
@@ -1716,8 +1716,8 @@ with tabs[10]:
     kpi(k2, f"{float(tot['gap'] or 0) / 1e6:,.0f}<small> {t('млн ₴', 'M ₴')}</small>",
         t("різниця з найдешевшою пропозицією", "difference to the cheapest bid"),
         t("не збиток і не крадіжка: часто дешевшу відхилено законно", "not a loss or theft: the cheaper bid is often lawfully rejected"))
-    kpi(k3, "99%", t("незаконних відхилень ДАСУ мали цю ознаку", "of DASU unlawful-rejection findings had this sign"),
-        t("11,1% перевірених тендерів з цією ознакою проти 0,1% без неї", "11.1% of audited tenders with this sign, against 0.1% without"))
+    kpi(k3, "6.4%", t("завершених перевірок з цією ознакою виявили незаконне відхилення", "of concluded audits with this sign found an unlawful rejection"),
+        t("проти 0,07% без неї · ДАСУ, перевірки 2020–24 рр.", "vs 0.07% without · DASU, 2020-24 audits"))
     if len(qd):
         qd = qd.copy()
         qd["gap"] = pd.to_numeric(qd["gap"]); qd["prem"] = pd.to_numeric(qd["prem"])
@@ -1864,13 +1864,13 @@ with tabs[10]:
                  t(f"{len(lost)} з {len(lot_rows)} лотів; +{sum(r_[2] - r_[3] for r_ in lost):,.0f} ₴",
                    f"{len(lost)} of {len(lot_rows)} lots; +{sum(r_[2] - r_[3] for r_ in lost):,.0f} ₴") if lot_rows
                  else t("немає лотів з цінами всіх учасників", "no lot with every bid priced"),
-                 t("ДАСУ: незаконне відхилення 11,1% з цією ознакою проти 0,1% без неї; 99% таких знахідок мали її",
-                   "DASU: unlawful rejection 11.1% with this sign vs 0.1% without; 99% of such findings had it"))
+                 t("ДАСУ, перевірки 2020–24 рр.: незаконне відхилення у 6,4% завершених перевірок з цією ознакою (295 з 4 604) проти 0,07% без неї (3 з 4 518)",
+                   "DASU, 2020-24 audits: unlawful rejection found in 6.4% of concluded audits with this sign (295 of 4,604) vs 0.07% without (3 of 4,518)"))
             tile(c2, "raised" if pairs_linked else "clear", t("Пов'язані учасники", "Linked bidders"),
                  t(f"{len(pairs_linked)} пар(и): спільний власник, телефон або e-mail",
                    f"{len(pairs_linked)} pair(s): shared owner, phone or email") if pairs_linked
                  else t("спільних власників і контактів немає", "no shared owner or contact"),
-                 t("спільний телефон: обидві покарані АМКУ 20,4% проти 1,1%", "shared phone: both sanctioned by AMCU 20.4% vs 1.1%"))
+                 t("перевірка наперед: фірми зі спільним контактом із суперником до 2023 р. уперше покарані АМКУ з 2023 р. у 9,8% проти 3,3% (3,0x)", "forward test: firms sharing a contact with a rival before 2023 were first sanctioned by AMCU from 2023 at 9.8% vs 3.3% (3.0x)"))
             tile(c3, "raised" if len(am) else "clear", t("Історія АМКУ", "AMCU history"),
                  t(f"{len(am)} учасник(и) з рішеннями АМКУ", f"{len(am)} bidder(s) with AMCU decisions") if len(am)
                  else t("рішень АМКУ щодо учасників немає", "no AMCU decision against any bidder"),
@@ -1884,20 +1884,25 @@ with tabs[10]:
             tile(c5, "raised" if len(fav_b) else "clear", t("Фаворит замовника", "Buyer's favored supplier"),
                  t(f"{len(fav_b)} учасник(и) виграють у цього замовника понад очікування", f"{len(fav_b)} bidder(s) win here beyond expectation")
                  if len(fav_b) else t("немає", "none"),
-                 t("ДАСУ: пропозицію слід було відхилити 54,6% проти 37,7%", "DASU: bid should have been rejected 54.6% vs 37.7%"))
+                 t("перевірка наперед (2021–24): ДАСУ — переможця слід було відхилити у 28% проти 18% перевірок; незначуще з урахуванням кластерів замовників", "out of time (2021-24): DASU said the winner should have been rejected in 28% vs 18% of audits; not significant once buyers are clustered"))
             tile(c6, "raised" if len(fav_o) else ("clear" if len(offi) else "none"), t("Фаворит уповноваженої особи", "Officer's favored supplier"),
                  (t(f"{len(fav_o)} учасник(и)", f"{len(fav_o)} bidder(s)") if len(fav_o) else t("немає", "none"))
                  + f" · {', '.join(en_people(offi['officer_name'].astype(str))[:2]) if len(offi) else t('особу не вказано', 'no officer listed')}",
-                 t("ДАСУ: 54,5% проти 41,7%", "DASU: 54.5% vs 41.7%"))
+                 t("перевірка наперед (2021–24): 50% проти 25% перевірок, лише 28 перевірок", "out of time (2021-24): 50% vs 25% of audits, on only 28 audits"))
             mt = max(ties.values()) if ties else 0
             tile(c7, "raised" if mt >= 2 else ("watch" if mt == 1 else "clear"), t("Пріоритет перевірки", "Review priority"),
                  t(f"найвищий: {mt} з 4 зв'язків", f"highest: {mt} of 4 ties"),
                  t("2+ зв'язки: згодом покарані 13,2% проти 3,4% (3,9x)", "2+ ties: later sanctioned 13.2% vs 3.4% (3.9x)"))
             if len(mon):
                 cod = ", ".join(x for x in mon["codes"] if x)
-                tile(c8, "raised" if cod else "watch", t("Моніторинг ДАСУ", "DASU monitoring"),
-                     f"{mon['d'].iloc[0]} · {mon['status'].iloc[0]}" + (f" · {cod}" if cod else ""),
-                     t("встановлено ДАСУ, не вирок", "found by DASU, not a conviction"))
+                st0 = str(mon['status'].iloc[0])
+                done_clean = (not cod) and st0 in ("declined", "closed")      # concluded, no violation (P11 part 2, S2)
+                tile(c8, "raised" if cod else ("clear" if done_clean else "watch"), t("Моніторинг ДАСУ", "DASU monitoring"),
+                     f"{mon['d'].iloc[0]} · " + (t("завершено, порушень не виявлено", "concluded, no violation found") if done_clean else st0)
+                     + (f" · {cod}" if cod else ""),
+                     t("встановлено ДАСУ, не вирок", "found by DASU, not a conviction") if cod else
+                     (t("лише перевірені ДАСУ етапи; не підтвердження чистоти", "covers only the stages DASU examined; not a clearance")
+                      if done_clean else t("перевірку не завершено", "audit not concluded")))
             else:
                 tile(c8, "none", t("Моніторинг ДАСУ", "DASU monitoring"), t("не перевірявся", "not audited"),
                      t("неперевірене не означає чисте", "unaudited is not the same as clean"))

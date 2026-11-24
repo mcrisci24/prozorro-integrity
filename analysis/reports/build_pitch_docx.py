@@ -131,25 +131,24 @@ def build():
                "money will move through public tenders. The data is open, but nobody can read millions of bids. "
                "Integrity Console joins Ukraine's procurement records with the business register, "
                "competition-authority decisions and state-audit findings, and turns them into a short list of "
-               "tenders worth a closer look, each with its evidence. One check alone points auditors to an "
-               "estimated 3 to 15 million dollars a year of overpayment nobody has audited. It is built, it runs on "
-               "real data, and every signal is tested against independent enforcement records.")
+               "tenders worth a closer look, each with its evidence. One check alone, a rejected cheapest bid, marks "
+               "tenders where the state auditor finds an unlawful rejection in one audit in sixteen, against one in "
+               "1,500 of the rest. It is built, it runs on real data, and every signal is tested against later "
+               "enforcement records, including the ones that failed.")
     sub(doc, "60 seconds (adds the proof and the ask)")
     quote(doc, "Ukraine needs an estimated 524 billion dollars to rebuild over the next decade, and much of it will "
                "move through public tenders. The data is open, but reading it is the bottleneck: auditors and "
                "investigators have to choose where to look, and the evidence sits in registers that do not talk to "
-               "each other. Integrity Console joins them. One example of what it finds: when two bidders on the "
-               "same lot share a phone number and meet on three or more lots, the competition authority has later "
-               "sanctioned both 20.4% of the time, against 1.1% for other pairs. Our Tender X-ray runs eight checks "
-               "like that on any tender in seconds and shows how well each one held up on independent data. One "
-               "check alone, a rejected cheapest bid, points auditors to an estimated 3 to 15 million dollars a "
-               "year of overpayment in tenders nobody has audited. We serve the organizations that fund, audit or investigate Ukrainian public spending. We are "
+               "each other. Integrity Console joins them. One example of what it finds: companies that shared a phone "
+               "or email with a rival before 2023 were sanctioned by the competition authority from 2023 on three "
+               "times as often as the rest. Our Tender X-ray runs eight checks like that on any tender in seconds "
+               "and shows how well each one held up on later, independent records. We serve the organizations that fund, audit or investigate Ukrainian public spending. We are "
                "[raising AMOUNT to reach MILESTONE / looking for pilot partners].")
     sub(doc, "One line for each listener")
     bullet(doc, "Lender or donor: ", "see which of the tenders you fund deserve a second look, before the money is spent.")
-    bullet(doc, "State auditor or regulator: ", "spend scarce inspection time where the evidence points: one in nine "
+    bullet(doc, "State auditor or regulator: ", "spend scarce inspection time where the evidence points: one in sixteen "
                                                "audited tenders where the cheapest bid lost had an unlawful "
-                                               "rejection, against about one in a thousand of the rest.")
+                                               "rejection, against about one in 1,500 of the rest.")
     bullet(doc, "Investigator or newsroom: ", "go from a tender ID to the owners, contacts and enforcement history "
                                              "behind it in seconds.")
     bullet(doc, "Investor: ", "an intelligence layer for a 524-billion-dollar recovery, with the validation already done.")
@@ -170,8 +169,9 @@ def build():
     para(doc, "In an open reverse auction, the price patterns that catch cartels elsewhere barely work: in our tests "
               "the classic bid-timing screen ranked no better than chance. What works is the tie between bidders: a "
               "shared owner, phone or email. Firms that meet often but have no tie are only weakly unusual (at most "
-              "1.7 times the normal rate). With a tie, the share of pairs in which both firms are later sanctioned "
-              "is 20.4%, against 1.1%.")
+              "1.7 times the normal rate). Looking back, both firms were sanctioned in 20.4% of tied pairs, against "
+              "1.1%. Looking forward, a shared contact before 2023 tripled the chance of a first sanction from 2023 "
+              "(9.8% against 3.3%).")
 
     sub(doc, "The product")
     bullet(doc, "Tender X-ray: ", "eight checks on any tender on one page, each with how well it held up on "
@@ -186,27 +186,32 @@ def build():
 
     sub(doc, "The proof")
     table(doc, ["Signal", "Tested against", "Result"], [
-        ["Shared phone or email, 3+ shared lots", "Competition-authority sanctions", "Both firms sanctioned in 20.4% of pairs, against 1.1%"],
-        ["Contact officer's favored supplier", "State-audit findings", "Bid should have been rejected in 54.5% of tenders, against 41.7%"],
-        ["Cheapest bid lost", "State-audit findings of unlawful rejection", "Found in 11.1% of audited tenders with the sign, against 0.1% without; 99% of such findings carried it"],
+        ["Shared phone or email with a rival, bids before 2023", "First competition-authority sanction from 2023", "9.8% against 3.3% (3.0 times; 2.4 to 3.6 with co-defendants counted once)"],
+        ["Contact officer's favored supplier, flagged from earlier years only", "State-audit findings the next year", "Winner should have been rejected in 50% of 28 audits, against 25%: too few to rely on"],
+        ["Cheapest bid lost", "State-audit findings of unlawful rejection, 2020-24", "6.4% of concluded audits with the sign (295 of 4,604), against 0.07% without (3 of 4,518)"],
         ["Successor firm after a sanction", "Business register", "Sanctioned firms reopen under a new code 19.3% of the time, against 8.2%"],
-        ["Review priority, 2+ ties", "Later sanctions", "13.2% later sanctioned, against 3.4% (optimistic: chosen after a first version failed)"],
+        ["Review priority, 2+ ties", "Later sanctions", "13.2% later sanctioned, against 3.4% (optimistic: chosen after a first version failed; owner data are a 2026 snapshot)"],
+        ["Buyer's favored supplier, flagged from earlier years only", "State-audit findings the next year", "No reliable difference out of time; not used as evidence"],
         ["Coding assistant", "The auditor's own codes", "Micro F1 0.836 on later documents; restores a code to 87% of 10,736 uncoded conclusions"],
     ], [1.9, 1.8, 3.0])
     para(doc, "The product reproduces the original research console's numbers exactly, and checks that "
               "automatically: 73 back-end tests and 55 browser tests passed on 17 November 2026.")
 
     sub(doc, "What it is worth, in money")
-    para(doc, "One of the eight checks can be priced today: the cheapest bid losing. When a buyer rejects the "
-              "cheapest bid without legal grounds, it pays the difference to a dearer bidder, and Ukraine's state "
-              "auditor records that finding. From the auditor's own records, 2020 to 2025:"
+    para(doc, "One of the eight checks can be measured in money: the cheapest bid losing. When a buyer rejects "
+              "the cheapest bid without legal grounds, it pays the difference to a dearer bidder, and Ukraine's "
+              "state auditor records that finding. Four different amounts, which must not be confused:"
          ).paragraph_format.keep_with_next = True
     worth = table(doc, ["", "Hryvnias", "Dollars", "What it means"], [
-        ["Overpayment the console brings to an auditor each year, in tenders nobody has audited",
-         "₴140 to 670 million", "$3 to 15 million",
-         "An estimate. Low if those tenders are four times cleaner than the ones audited, high if they are the same."],
-        ["Of that, put right at the auditor's current rate (about a quarter)",
-         "₴37 to 176 million", "$0.8 to 3.9 million", "Money returned, or never paid out."],
+        ["Price gap in never-audited tenders where the cheapest bid lost, a year (2023-25)",
+         "₴4.7 billion", "$104 million", "Measured. Mostly lawful: a cheaper bid is often rightly rejected."],
+        ["Share of that gap the auditor confirmed as unlawful, where it audited (2020-24)",
+         "10.8%", "", "Measured. 95% interval 3.1% to 20.8%; audited tenders are not a random sample."],
+        ["Scenario: gap in never-audited tenders like the confirmed ones, a year",
+         "₴97 to 510 million", "$2.1 to 11.3 million",
+         "A scenario, not an estimate: the audited rate cut by up to three quarters for selection."],
+        ["Money actually recovered", "not measured", "",
+         "The auditor records whether a violation was remedied, not amounts returned."],
         ["A typical confirmed case", "₴105,000", "$2,300", "The middle of 295 cases the auditor confirmed."],
         ["The largest confirmed case", "₴159 million", "$3.5 million",
          "A 2024 road-maintenance contract in Chernivtsi oblast: the three cheapest bids were rejected."],
@@ -214,13 +219,15 @@ def build():
          "The difference to the cheapest bid is ₴7.7 billion ($171 million), most of it lawful."],
     ], [1.9, 1.15, 1.05, 2.6])
     keep_together(worth)
-    para(doc, "For an auditor the same check changes the odds: one in nine audited tenders where the cheapest bid "
-              "lost had an unlawful rejection, against about one in a thousand of the rest. Moving 1,000 of the "
-              "auditor's roughly 10,600 audits a year onto flagged tenders would find about 110 more.")
+    para(doc, "For an auditor the same check changes the odds: one in sixteen audited tenders where the cheapest "
+              "bid lost had an unlawful rejection, against about one in 1,500 of the rest. Moving 1,000 of the "
+              "auditor's roughly 10,600 audits a year onto flagged tenders would find about 60 more, if the rate "
+              "held for the added tenders.")
     para(doc, f"Dollars at the National Bank of Ukraine rate for 19 November 2026, {USD_RATE} per dollar. These are "
-              "findings by the state auditor, not convictions. The range is wide because the auditor mostly "
-              "audits tenders it already suspects; a pilot that audits a random sample of about 300 flagged "
-              "tenders would measure the rate directly. Time saved and the other seven checks are not priced.",
+              "findings by the state auditor, not convictions, and price gaps, not proven overpayment. The scenario "
+              "is wide because the auditor mostly audits tenders it already suspects; a pilot that audits a random "
+              "sample of about 300 flagged tenders would measure the rate directly. Corrected on 24 November 2026: "
+              "an earlier version overstated this amount about twofold (see the correction history).",
          size=10, italic=True)
 
     sub(doc, "Who pays")

@@ -77,7 +77,8 @@ pays × the chance of winning them, less the cost of winning them. It is judgmen
 
 - **Size:** 16,734 firms lost while bidding lowest in three years.
 - **Why they pay:** a firm that was wrongly rejected loses a whole contract. When the state
-  auditor checked such cases, it found the rejection unlawful in 11.1%, against 1.1% otherwise.
+  auditor checked such cases, it found the rejection unlawful in 6.4% of concluded audits (1 in 16),
+  against 0.07% otherwise (corrected 24 Nov 2026; see docs/CORRECTIONS.md).
 - **The catch:** complaint windows are short, so this needs a same-day alert with an evidence
   pack.
 - **Threat:** Clarity Project markets help with unlawful disqualifications, and procurement lawyers
