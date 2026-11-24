@@ -44,7 +44,7 @@ contributions to it are the audit write-ups C1 to C4.
 | "Shared officers": same registered head, founder or beneficiary in the state register, firms bid against each other | C2/C5 shared-owner screen from the EDR register (Mark brought EDR into the project; the paper's v3 README lists no EDR links) | No. The site drops people linked to more than 8 firms (Mark: 25). Its roles include "head", which Mark's parse does not produce (his are founder / signer / beneficiary). It uses the EDR snapshot of 27 Sep; Mark's download is dated 28 Sep, probably the same public release |
 | "Linked to sanctioned firms" / "Who's next?" | C19 review priority: ties to sanctioned firms (11 Nov) | Same idea; different definition and numbers |
 | Named watchlist; per-firm page with patterns, rivals, win rate; sole traders and officers as stable pseudonyms; "a lead, not a finding" | The research console (7 Nov) and the Integrity Console platform (17 Nov, local only): case files, X-ray, pseudonyms by plan and role, "a reason to look closer, not proof" | Same concept and similar wording; no shared text or code found |
-| Prozorro data 2016 to 21 Sep 2026 | Mark's live tables stop at 17 Apr 2026 | No: the site has newer bids than anything Mark built |
+| Prozorro data | Mark's live tables stop at 17 Apr 2026 | **Same end date.** The site's newest bid, on both the watchlist and the lab network, is 17 Apr 2026. Its "data to 21 Sep 2026" is the newest AMCU decision. Matt's pipeline reads `PROZORRO.BRONZE`, the same warehouse copy (loaded 23 Apr) that Mark's dated builds come from. (Corrected 24 Nov: the first version of this row said the site had newer bids. That was `contradicted` by the site's own data.) |
 
 What would not be found:
 
@@ -54,6 +54,15 @@ What would not be found:
 - his text.
 
 The Oct 22 and Nov 5 meeting transcripts do not mention a capstone, CartelNet or the dashboard.
+
+**Where the site matches Mark's audit of the paper (C4, FINDINGS_SUMMARY, 7 Oct):**
+
+- It makes no DASU-validation claim. Finding 1: the DASU check measures monitoring, not violations.
+- It has no `M7_cs` model. Finding 3: `M7_cs` was `M3_graphfeat` under another name.
+- It says firm size explains much of the ranking. Finding 15: the score tracks market breadth.
+
+Whether these changes came from Mark's audit or from the referee report it answered is
+`unavailable`.
 
 **Conclusion: `unavailable` whether anything was taken.** The engine is Matt's own pipeline. The
 product layer (named watchlist, per-firm patterns, owner links from the state register, links to

@@ -149,7 +149,7 @@ def commit(cur, files: list[str], log: dict) -> None:
         FILE_FORMAT = (TYPE = JSON) PURGE = TRUE""", log, f"copy {FEED}")
 
 
-def sync(cur, state: dict, max_tenders: int, max_minutes: float, log: dict) -> None:
+def sync(cur, state: dict, max_tenders: int, max_minutes: float, log: dict, threads: int = 16) -> None:
     q(cur, f"""CREATE TABLE IF NOT EXISTS {FEED} (ID STRING, DATE_MODIFIED TIMESTAMP_NTZ,
                DATA VARIANT, FETCHED_AT TIMESTAMP_NTZ)""", log, f"ensure {FEED}")
     offset = state.get("offset") or str(START.timestamp())
@@ -160,7 +160,7 @@ def sync(cur, state: dict, max_tenders: int, max_minutes: float, log: dict) -> N
     files, out, in_file = [], None, 0
     t0, seen, fetched = time.perf_counter(), 0, 0
     try:
-        with ThreadPoolExecutor(8) as ex:
+        with ThreadPoolExecutor(threads) as ex:
             while fetched < max_tenders and (time.perf_counter() - t0) / 60 < max_minutes:
                 page = get(f"{API}/tenders?offset={offset}&limit=1000"
                            "&opt_fields=status,procurementMethodType")
@@ -282,6 +282,7 @@ def main() -> None:
     ap.add_argument("--max-minutes", type=float, default=90)
     ap.add_argument("--skip-owners", action="store_true")
     ap.add_argument("--owners-only", action="store_true", help="only the monthly EDR step (the EDR task)")
+    ap.add_argument("--threads", type=int, default=16, help="parallel tender fetches (was 8; 16 halves the catch-up)")
     a = ap.parse_args()
 
     mode = "owners" if a.owners_only else "feed"
@@ -299,7 +300,8 @@ def main() -> None:
         q(cur, "ALTER SESSION SET STATEMENT_TIMEOUT_IN_SECONDS = 7200", log, "timeout 7200 s")
         q(cur, f"ALTER SESSION SET QUERY_TAG = 'mark live refresh ({mode})'", log, "query tag")
         if not a.owners_only:
-            sync(cur, state, a.max_tenders, a.max_minutes, log)
+            log["threads"] = a.threads
+            sync(cur, state, a.max_tenders, a.max_minutes, log, a.threads)
             refresh(cur, state, log)
         if a.owners_only or not a.skip_owners:
             owners_monthly(conn, cur, log)
