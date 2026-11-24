@@ -836,3 +836,19 @@ notes. Old docx in `deliverables/archive/2026-11-24_before_correction/`.
 
 **Next step:** when `data/logs/catchup.log` ends with "catch-up finished", report the newest tender date and run the
 Prozorro scheduled task once.
+
+## 2026-11-24 (late): forecast phase II in progress (point-in-time correction and controlled revalidation)
+
+**Authorized by Mark:** rebuild the AMCU register point-in-time, fix population and publication leakage, run E0-E5.
+**Done (commit 5298bbd):** F4 independence review; F5 target and outcome audit; product restricted to experimental
+(gates per ranking, calibration, horizon, eligibility, freshness; ended windows hidden); leakage tests.
+**Key facts:** target = named as liable in an AMCU bid-rigging decision (appealable). Our snapshot reader had skipped
+37 of 265 files (Form 2 layout, 2021-06; English files without codes, Sep 2022-May 2023), which made 2022 look like a
+200-day publication delay. Reader generalized; v1 output archived as `*_v1_216files.*`.
+**Running / next, in order:**
+1. `py -3.12 analysis/studies/12_sanction_forecast/amcu_point_in_time.py --reparse --load` (all 265 files; loads
+   PROZORRO.DEV.MC_AMCU_PIT_V20261124). Check `data/gold/forecast/amcu_point_in_time.json`.
+2. `py -3.12 analysis/studies/12_sanction_forecast/panel_pit.py` (v3 panel: w_pit point-in-time sample, w_old
+   original sample, *_dd and *_pub history features, next_seen).
+3. `py -3.12 analysis/studies/12_sanction_forecast/experiments.py` → `data/gold/forecast/experiments.json`,
+   `intensity_eval.csv`. Then write F6 (protocol) and F7 (results), update deck slide 8 and A5, commit per stage.
