@@ -27,21 +27,44 @@ accurate; "sanction" should be read as "finding of liability".
 
 ## 2. Outcome data quality (`audit.json`)
 
-**Publication lag is short, except for 2022.** First weekly snapshot listing a row minus its decision date (rows
-decided after the first snapshot, June 2021; 4,545 rows):
+**Publication lag is short in every year.** First weekly snapshot listing a row minus its decision date, all 265
+files (rows decided after the first snapshot, June 2021; 4,464 rows; `amcu_point_in_time.json`):
 
-| Decision year | Rows | Median days | 90th percentile |
-|---|---:|---:|---:|
-| 2021 | 319 | 5 | 25 |
-| 2022 | 178 | **204** | **277** |
-| 2023 | 611 | 6 | 46 |
-| 2024 | 1,125 | 4 | 6 |
-| 2025 | 1,362 | 4 | 7 |
-| 2026 | 950 | 4 | 6 |
+| Decision year | Rows | Median days | 90th percentile | 95th percentile |
+|---|---:|---:|---:|---:|
+| 2021 | 304 | 5 | 20 | 22 |
+| 2022 | 157 | 6 | 11 | 33 |
+| 2023 | 589 | 4 | 7 | 10 |
+| 2024 | 1,108 | 4 | 6 | 7 |
+| 2025 | 1,349 | 4 | 7 | 10 |
+| 2026 | 948 | 4 | 6 | 10 |
 
-Overall 92% are listed within 30 days and 95% within 60. 2022 decisions (wartime) appeared about seven months
-late. **Consequence:** fold A's training labels (cutoff 1 Jan 2023) count 2022 decisions that were not public
-until mid-2023. That look-ahead is real for fold A and negligible for later folds.
+Overall: median 4 days, 95th percentile 10; 98.9% of a month's findings are listed within 30 days of the month's end.
+
+> **Correction (same day).** An earlier version of this file reported a 2022 median delay of 204 days and said fold A's
+> training labels counted 2022 findings that were not public until mid-2023. That was our parser: it skipped 37 of
+> the 265 files, 36 of them exactly the September 2022 to May 2023 files (a layout with no company-code column).
+> With all files read, 2022 findings were listed in a median of 6 days. The one real hole is in our collection:
+> **no snapshot exists between 21 Feb and 1 Aug 2022** (the portal lists no files for that period), so findings
+> dated in or before that window cannot be dated more precisely than 1 Aug 2022. Whether AMCU published nothing,
+> or published and later removed files, cannot be told from the portal.
+
+**Leakage measured per fold** (reconciles F4, which said publication look-ahead affects every fold, with the first
+version of this file, which put it mainly in fold A). Training rows of the point-in-time sample, by fold cutoff
+(`data/gold/forecast/leakage_by_fold.json`):
+
+| Fold (cutoff) | Training events, decision-date rule | Listed only after the cutoff | Rows whose co-bidder history changes | Original sample: rows chosen by later findings |
+|---|---:|---:|---:|---:|
+| A (2023-01) | 702 | 33 (4.0%) | 0.44% | 12.5% |
+| B (2024-01) | 1,754 | 43 (2.4%) | 0.41% | 11.1% |
+| final (2025-01) | 2,980 | 0 | 0.44% | 8.0% |
+| fresh (2025-10) | 4,624 | 56 (1.2%) | 0.57% | 4.5% |
+
+- Publication look-ahead exists in every fold but is small: at most 4% of training events, and under 0.6% of
+  rows for any history feature (own prior findings: under 0.04%).
+- The future-informed sample is the larger issue, at 4.5-12.5% of training rows.
+- Appeal and review status are not used anywhere (tested). Court outcomes appear a median of 468 days after the
+  decision, so using them would be strong look-ahead.
 
 **The January-February 2026 gap is in the published register itself:** 6 rows dated Jan-Feb 2026 appear in any
 snapshot, across 32 snapshots published after March 2026. The loader did not drop them; AMCU either issued
@@ -68,11 +91,31 @@ company model. Section 4 tests that.
 **Monthly decisions, companies named:** 2025-06 164; 07 98; 08 110; 09 130; 10 94; 11 60; 12 72; 2026-01 2;
 02 3; 03 68; 04 134; 05 163; 06 209; 07 102; 08 108; 09 84.
 
-## 3. Point-in-time register (pending `amcu_point_in_time.py`)
+## 3. Point-in-time register (`amcu_point_in_time.py`, all 265 files)
 
-Rebuilt from the weekly snapshots: first and last sighting, gaps, retrospective additions, court-status changes,
-rows dropped before ageing out, and how fast each month's decisions are complete (the outcome-maturation period
-per horizon).
+| Item | Value |
+|---|---|
+| Files | 265 read (0 unreadable): 228 with company codes, 36 without codes (Sep 2022 to May 2023), 1 older layout (Jun 2021) |
+| Rows from files without codes | 42,537 matched to a code by decision number, date and company name; 5 unmatched and excluded; ambiguous name keys excluded |
+| Snapshot dates | 252 distinct dates, 14 Jun 2021 to 28 Sep 2026. Gaps over 10 days: Oct 2021 (23 days), **21 Feb-1 Aug 2022**, two of 14 days around Jan 2026 |
+| Register entries (company, decision date, number) | 5,965: 2,872 decisions, 4,859 companies |
+| Left-censored (first listed in the first snapshot) | 1,501 entries; their first sighting is an upper bound |
+| Retrospective additions (listed more than a year after the decision) | 32 (mostly 2019-2020 decisions) |
+| Entries missing from some snapshots between first and last sighting | 49 |
+| Removed before the three-year window would expire | 341 |
+| Entries with an AMCU review decision recorded | 154 |
+| Appealed in court | 451: upheld 366, annulled 47, closed 11, remanded 5, unclear 21; 91 changed status over time |
+| Agreement with the warehouse table | all 5,745 (code, decision date) keys of MC_AMCU_DECISIONS_V20261029 found; none extra |
+| Loaded | `PROZORRO.DEV.MC_AMCU_PIT_V20261124`, 5,965 rows (query `01c8a21b-0104-3536-001b-805b02041332`) |
+
+**Which outcomes can be modeled:**
+
+- **Liability findings:** yes; this is the primary target.
+- **Findings upheld on appeal:** only for old findings. Court outcomes arrive a median of 468 days later, so a
+  "confirmed" target is unknown for most findings of the last two years.
+- **Penalties:** not in the register (`unavailable`).
+- **First vs. subsequent findings:** the first is observable. Subsequent findings are rare: 80 to 90 test events per
+  fold.
 
 ## 4. Where the calibration problem lies (to test after point-in-time labels)
 

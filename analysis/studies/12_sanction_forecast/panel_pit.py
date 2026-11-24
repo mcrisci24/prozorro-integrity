@@ -76,15 +76,14 @@ cob_pub AS (SELECT DISTINCT p.t, p.edrpou FROM pop p
             JOIN bid b ON b.edrpou = p.edrpou AND b.d < p.t AND b.d >= DATEADD(month, -12, p.t)
             JOIN bid c ON c.tid = b.tid AND c.lot_id = b.lot_id AND c.edrpou <> b.edrpou
             JOIN fsanc_pub s ON s.code = c.edrpou AND s.first_seen < p.t),
-p AS (SELECT pop.t, pop.edrpou,
+p AS (SELECT * FROM (SELECT pop.t, pop.edrpou,
              IFF(own_pub.edrpou IS NOT NULL OR cob_pub.edrpou IS NOT NULL OR pop.bids_12m_all >= {H_BIDS}, 'H', 'L') AS stratum,
              IFF(own_pub.edrpou IS NOT NULL OR cob_pub.edrpou IS NOT NULL OR pop.bids_12m_all >= {H_BIDS}, 1.0,
                  IFF(MOD(ABS(HASH(pop.edrpou)), 100) < {L_PCT}, {100 / L_PCT}, 0.0)) AS w_pit,
              IFF(e.code IS NOT NULL, 1.0, IFF(MOD(ABS(HASH(pop.edrpou)), 100) < {P.SAMPLE_PCT}, {100 / P.SAMPLE_PCT}, 0.0)) AS w_old
       FROM pop LEFT JOIN own_pub ON own_pub.t = pop.t AND own_pub.edrpou = pop.edrpou
       LEFT JOIN cob_pub ON cob_pub.t = pop.t AND cob_pub.edrpou = pop.edrpou
-      LEFT JOIN ever e ON e.code = pop.edrpou
-      QUALIFY w_pit > 0 OR w_old > 0),
+      LEFT JOIN ever e ON e.code = pop.edrpou) WHERE w_pit > 0 OR w_old > 0),
 fb AS (SELECT p.t, p.edrpou,
          COUNT_IF(b.d >= DATEADD(month, -3, p.t)) AS bids_3m, COUNT_IF(b.d >= DATEADD(month, -6, p.t)) AS bids_6m,
          COUNT_IF({m12}) AS bids_12m, COUNT(*) AS bids_24m, COUNT_IF(b.d < DATEADD(month, -12, p.t)) AS bids_prev12m,

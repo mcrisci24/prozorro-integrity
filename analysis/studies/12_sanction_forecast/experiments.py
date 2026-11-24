@@ -214,6 +214,7 @@ def main():
     for fold, cutoff, test_dates, horizons, role in FOLDS:
         c = pd.Timestamp(cutoff)
         test = df[df.t.isin(pd.to_datetime(test_dates)) & (df.w_pit > 0)].reset_index(drop=True)
+        Xt = {a: F.features(view(test, a)) for a in ("dd", "pub")}
         fr = {"role": role, "experiments": {}}
 
         def train(popn, avail, excl2022=False):
@@ -223,7 +224,7 @@ def main():
             tr = df[m].reset_index(drop=True)
             w = (tr.w_old if popn == "old" else tr.w_pit).to_numpy(float)
             tm, ev = labels(tr, c, c, avail)
-            return tr, view(tr, avail), tm, ev, w
+            return tr, F.features(view(tr, avail)), tm, ev, w
 
         def fit(spec, popn, avail, excl2022=False):
             tr, X, tm, ev, w = train(popn, avail, excl2022)
@@ -242,18 +243,18 @@ def main():
             m, *_ = fit(lgb_spec, popn, avail)
             models[name] = m
             fr["experiments"][name] = {"train": f"{popn} sample, {avail} availability", "rounds": m.rounds, "recal": m.factor,
-                                       **evaluate(m.predict(view(test, avail)), test, horizons)}
+                                       **evaluate(m.predict(Xt[avail]), test, horizons)}
             print(f"  fold {fold}: {name} ({time.time() - t0:.0f}s)", flush=True)
         m3x, *_ = fit(lgb_spec, "pit", "pub", excl2022=True)
-        fr["experiments"]["E3x"] = {"train": "E3 without 2022 dates", **evaluate(m3x.predict(view(test, "pub")), test, horizons)}
+        fr["experiments"]["E3x"] = {"train": "E3 without 2022 dates", **evaluate(m3x.predict(Xt["pub"]), test, horizons)}
         m4, *_ = fit(cox_spec, "pit", "pub")
-        fr["experiments"]["E4"] = {"train": "pit sample, pub, Cox stronger ridge", **evaluate(m4.predict(view(test, "pub")), test, horizons)}
+        fr["experiments"]["E4"] = {"train": "pit sample, pub, Cox stronger ridge", **evaluate(m4.predict(Xt["pub"]), test, horizons)}
         ms, *_ = fit(size_spec, "pit", "pub")
-        fr["experiments"]["size"] = {"train": "pit sample, pub, size only", **evaluate(ms.predict(view(test, "pub")), test, horizons)}
+        fr["experiments"]["size"] = {"train": "pit sample, pub, size only", **evaluate(ms.predict(Xt["pub"]), test, horizons)}
         # E5b: same model as E3, same-quarter recalibration
         tr, X, tm, ev, w = train("pit", "pub")
         fac = same_quarter_factor(models["E3"], X, tr.t, tm, ev, w, cutoff)
-        raw = models["E3"].predict(view(test, "pub"), recal=False)
+        raw = models["E3"].predict(Xt["pub"], recal=False)
         f_by_row = np.array([fac.get(pd.Timestamp(d).quarter, models["E3"].factor) for d in test.t])
         Fb = recal_rows(raw, f_by_row)
         fr["experiments"]["E5b"] = {"train": "E3 + same-quarter recalibration", "factors": fac, **evaluate(Fb, test, horizons)}
@@ -274,7 +275,7 @@ def main():
             h0 = interval_lambda(test.t, lam) * beta.to_numpy()[None, :]
             fr["experiments"][tag] = {"train": ("E3 + forecast intensity offset (" + chosen_method + ")") if tag == "E5a"
                                       else "E3 + realized intensity offset (diagnostic only)", "beta": beta.to_dict(),
-                                      **evaluate(om.predict(view(test, "pub"), h0), test, horizons)}
+                                      **evaluate(om.predict(Xt["pub"], h0), test, horizons)}
         res["folds"][fold] = fr
         (OUT / "experiments.json").write_text(json.dumps(res, indent=1, default=float), encoding="utf-8")
         print(f"fold {fold} done ({time.time() - t0:.0f}s)", flush=True)
