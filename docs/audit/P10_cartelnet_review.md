@@ -113,3 +113,13 @@ top 100 later sanctioned.
    data.
 5. **Training rows overlap.** The three-year windows overlap across yearly origins, so the same
    firm-years appear several times. The cartel-cluster bootstrap handles that for the intervals.
+
+## Addendum, 24 Nov: the Paper's own abstract overstates its data dates
+
+The abstract of *Catching Cartels Before the Regulator Does* (Matt's repo, `papers/cartel-screening/paper`)
+says it uses "every competitive tender run on Ukraine's Prozorro platform between 2016 and September
+2026". The pipeline reads `PROZORRO.BRONZE`, loaded 23 April 2026. The bids end on 17 April 2026, and
+September 2026 is the newest AMCU decision. `contradicted`.
+
+Fix before submission: state the bid window and the label window separately. The draft agreement,
+§3.4(a), makes this a shared rule.
