@@ -3,8 +3,9 @@
 
 A draft for discussion, not legal advice. The facts in the background section were checked on
 24 November 2026: the Snowflake load date, the 30 September authorship rule (PROJECT_STATE),
-the cartelnet.org registration date (RDAP), NCF Regulation 1-1015 (Inventions and Works, revised
-9 June 2018). Bracketed items are for the two parties to settle. Plain style, American spelling.
+the cartelnet.org registration date (RDAP). Section 10.1 records that Mark's work is an independent
+effort, outside his part-time teaching-assistant job (Mark, 24 Nov). Bracketed items are for the two
+parties to settle. Plain style, American spelling.
 
     py -3.12 analysis/run.py build_collaboration_agreement_docx
 """
@@ -79,8 +80,7 @@ def build():
 
     para(doc, "Collaboration, Credit and Intellectual Property Agreement", size=17, bold=True, after=2)
     para(doc, "DRAFT FOR DISCUSSION  |  24 November 2026", size=10, after=2)
-    para(doc, "This draft is not legal advice. Each party should have it reviewed, including by the "
-              "intellectual-property office of any university that employs or enrolls them, before signing. "
+    para(doc, "This draft is not legal advice. Each party should have it reviewed before signing. "
               "Items in [brackets] are for the parties to settle.", size=10, italic=True, after=10)
 
     heading(doc, "Parties")
@@ -202,15 +202,12 @@ def build():
                        "confidential.")
 
     heading(doc, "10. Universities, employers and funders")
-    clause(doc, "10.1", "Crisci was employed by New College of Florida (NCF) during at least part of this work [confirm "
-                        "dates]. NCF Regulation 1-1015 (Inventions and Works) gives NCF works made with \"College "
-                        "support\" and leaves works made through \"independent efforts\" with their creator. Works "
-                        "meant to disseminate research results, such as papers and articles, are not treated as "
-                        "College-supported. Before any license, assignment, revenue share or equity under section 7 "
-                        "takes effect, Crisci will obtain NCF's written confirmation that it claims no interest in "
-                        "the Integrity Console, or an agreement with NCF. The regulation bars a creator from "
-                        "licensing or assigning work NCF has an interest in without NCF's written consent.")
-    clause(doc, "10.2", "MacFarlane will confirm in writing whether any university, employer, grant or program, "
+    clause(doc, "10.1", "Crisci states that he created the Integrity Console and the rest of Crisci Background IP "
+                        "through his own independent efforts: the ideas are his, it was made without the funds, "
+                        "staff, facilities, equipment or materials of any university or employer, and it was not "
+                        "made as part of his duties in any job, including his part-time teaching-assistant position "
+                        "at New College of Florida.")
+    clause(doc, "10.2", "MacFarlane will state in writing whether any university, employer, grant or program, "
                         "including any capstone program, has rights in CartelNet or his pipeline, and will obtain any "
                         "consent needed before section 7.")
     clause(doc, "10.3", "Nothing here affects the rights of other co-authors of the Paper or of other project papers.")
@@ -265,7 +262,7 @@ def build():
         "Warehouse access period and who pays for Crisci's workloads (6.1, 6.2).",
         "License model, percentage or equity split, if any commercial use is wanted (7.3).",
         "Credits wording for the Paper, CartelNet and the Integrity Console (4.2, 5.1).",
-        "NCF's written confirmation, and MacFarlane's institutional confirmation (10.1, 10.2).",
+        "MacFarlane's statement on any institutional rights in CartelNet or his pipeline (10.2).",
         "Governing law (11.1).",
     ):
         bullet(doc, t)
