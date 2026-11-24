@@ -27,9 +27,8 @@ their figures above.
 
 **Video script (Claude Doc):** corrected in place on 24 Nov 2026 (16 edits, revision 29 to 45); earlier revisions stay in the doc's history.
 
-**Archived versions:** `deliverables/archive/2026-11-24_before_correction/` (pitch, scorecard brief). The corrected
-pitch is `deliverables/Integrity_Console_Elevator_and_Idea_Pitch_corrected.docx` until the original (open in Word on
-24 Nov) can be rebuilt in place with `py -3.12 analysis/reports/build_pitch_docx.py`.
+**Archived versions:** `deliverables/archive/2026-11-24_before_correction/` (pitch, scorecard brief). The pitch was
+rebuilt in place on 24 Nov (`py -3.12 analysis/reports/build_pitch_docx.py`).
 
 ## 24 November 2026: sanction forecast, defects found during development
 

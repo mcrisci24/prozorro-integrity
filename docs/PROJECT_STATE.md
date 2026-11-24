@@ -822,17 +822,17 @@ varies 0.27-2.33 across periods, so the product leads with rank. Scored 41,721 c
 `/api/v1/forecast/*`, page Investigate → Sanction forecast. Tests: 21 forecast + 43 API unit tests pass; web
 typecheck passes.
 
-**Corrections applied:** pitch builder (docx rebuilt to `_corrected.docx`: the original was open in Word),
+**Corrections applied:** pitch (builder corrected, docx rebuilt in place),
 scorecard brief rebuilt, X-ray tiles and DASU states (dashboard, API, contract, web), market segments, C21-C23
 notes. Old docx in `deliverables/archive/2026-11-24_before_correction/`.
 
 **Still open:**
 1. Video script (Claude Doc) corrected in place (rev 45); its scene 5 figures still to fill.
-2. Rebuild the pitch in place once Word is closed: `py -3.12 analysis/reports/build_pitch_docx.py`, then delete
-   `deliverables/Integrity_Console_Elevator_and_Idea_Pitch_corrected.docx`.
+2. Done: pitch rebuilt in place; the temporary `_corrected.docx` removed.
 3. Catch-up loop: feed reached 2026-07-10 (run 7 started 15:01). When it finishes: newest tender date, run the
    Prozorro scheduled task once, recapture the Streamlit regression baseline.
 4. Forecast refresh to a later prediction date needs a new dated bid table (F3, "Refresh").
 5. Validation roadmap studies 1-2 (random audit sample, timed trial) need a partner.
 
-**Next command:** `py -3.12 analysis/reports/build_pitch_docx.py` (after closing Word).
+**Next step:** when `data/logs/catchup.log` ends with "catch-up finished", report the newest tender date and run the
+Prozorro scheduled task once.
