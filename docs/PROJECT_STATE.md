@@ -766,3 +766,24 @@ shows on each flag how well it held up against later enforcement. It also puts r
 **Idea (not started):** score the state's own ~40 risk indicators against DASU and AMCU outcomes,
 the way C21/C22 did for "cheapest bid lost": which official indicators actually find violations.
 It would turn the main free competitor into an input.
+
+## 2026-11-24: C23, the state's own risk indicators scored (study 10)
+
+**Result:** of 48 official indicators with 30+ DASU audits, 3 find violations more often than
+same-year audits with no indicator, 19 less often, and 26 no clear difference.
+
+- The one current winner is `sas24-3-10`: 87.5% vs 64.8%, 1.35x, n=1,201.
+- The most-used current indicator is `sas24-3-2` (n=2,799). It finds a violation in 44.4% vs 64.4%,
+  but unlawful rejection in 10.8% vs 1.1%.
+- Our "cheapest bid lost" rule gives unlawful rejection 11.1% vs 1.1%. That is equal to, not better
+  than, the official rejection indicators (`sas-3-2` 28.2%, `sas-3-5` 18.3%).
+
+**Limits:** this is precision when audited. The baseline is non-random audits. Violation codes
+stop in 2024.
+
+**Files:** write-up `docs/cartel/C23_official_risk_indicators.md`; script
+`analysis/studies/10_official_indicators/official_indicators.py`; output
+`data/gold/official_indicators.*`.
+
+**Indicator names:** from github.com/ProzorroUKR/prozorro-risks. mof.gov.ua returns 403 here, like
+data.gov.ua; Ukrainian government hosts look blocked from this machine.
