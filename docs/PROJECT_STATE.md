@@ -677,3 +677,65 @@ then `cd platform\apps\web; npm run dev` and open http://localhost:3000.
   2. `refresh_amcu.py`;
   3. the catch-up runs;
   4. register the three `\Integrity\` tasks and start each once.
+
+## 2026-11-24: refresh tasks registered; Prozorro catch-up running
+
+**Scheduled (Windows Task Scheduler, folder `\Integrity\`, as Mark, run as soon as possible after a missed start):**
+
+| Task | When | Runs | Log |
+|---|---|---|---|
+| Prozorro refresh | daily 03:00 | `refresh_live --skip-owners` | `data/logs/refresh_live.log`, `data/bronze/prozorro_feed/refresh_log.jsonl` |
+| AMCU refresh | Tuesday 04:00 | `refresh_amcu` | `data/logs/refresh_amcu.log`, `data/bronze/amcu/refresh_log.jsonl` |
+| EDR refresh | Sunday 05:00 | `refresh_live --owners-only` (downloads only when UO.zip is 30+ days old) | `data/logs/refresh_edr.log`, `data/bronze/edr/refresh_log.jsonl` |
+
+Check:
+
+    Get-ScheduledTask -TaskPath "\Integrity\" | Get-ScheduledTaskInfo | Format-Table TaskName, LastRunTime, LastTaskResult, NextRunTime
+
+Turn off:
+
+    Disable-ScheduledTask -TaskPath "\Integrity\" -TaskName "<name>"
+
+Remove:
+
+    Unregister-ScheduledTask -TaskPath "\Integrity\" -TaskName "<name>" -Confirm:$false
+
+**First manual starts (24 Nov):**
+
+- **Prozorro:** exited cleanly. It found the catch-up's lock and did nothing; it gets a real
+  start after the catch-up.
+- **AMCU and EDR:** failed. **data.gov.ua returns HTTP 403 ("Портал тимчасово недоступний") to
+  this machine for every URL, including the home page.** Both jobs log the error and retry on
+  schedule. UO.zip (28 Sep) was not touched.
+
+**Code changes:**
+
+- **`refresh_live`:**
+  - one commit per run (gzip buffer files, PUT and COPY at the end; offset saved only after it);
+  - gzip from the API;
+  - every statement logged with query ID and seconds;
+  - a lock per mode;
+  - `--owners-only`, which also loads `MC_EDR_ENTITIES_V<date>` and `MC_V_EDR_ENTITIES_LATEST`.
+- **`refresh_amcu.py` (new):** lists, fetches, parses and classifies the register, loads
+  `MC_AMCU_DECISIONS_V<snapshot date>`, and repoints `MC_V_AMCU_DECISIONS_LATEST`.
+- **`dev_views.sql`:** `MC_V_AMCU_FIRMS` now reads the LATEST view.
+- **`fetch_edr`:** downloads to a .part file and swaps it in only when complete.
+- **Console and platform:** `ENT`/`AMCU` now read the LATEST views (same rows today). The console
+  sidebar shows the AMCU and EDR job failures.
+
+**Catch-up:**
+
+- Script: `scratchpad/catchup.sh` (bounded runs of 30,000 tenders or 90 minutes, at most 12).
+- Progress: `data/logs/catchup.log`.
+- Smoke run: 300 tenders in 96 s, 26 statements logged.
+
+**Still not live:**
+
+- AMCU and EDR, until data.gov.ua answers again;
+- DASU (Matt's BRONZE, 23 Apr);
+- the owner-pair views (`MC_V_OWNER_NAME_FREQ`, `MC_V_FIRM_OWNERS_CAPPED`, `MC_V_STRICT_PAIRS`) and
+  the gold pair tables, which stay on the dated builds by design.
+
+**Also today:** `docs/audit/P10_cartelnet_review.md`, a review of cartelnet.org (built on Matt's
+cartel-screening pipeline; no author credited; its "locked test" claim conflicts with Matt's own
+DEVIATIONS.md).

@@ -110,13 +110,17 @@ def main() -> None:
         print(f"  get  {r['name']:<10} ...", end="", flush=True)
         # Streamed a megabyte at a time. These are 300-450 MB files and reading them
         # into memory first is pointless when we are writing straight to disk.
+        # Written to a .part file and swapped in only when complete, so a dropped
+        # connection never leaves a truncated archive in place of the last good one.
+        part = out.with_name(out.name + ".part")
         rq = urllib.request.Request(r["url"], headers={"User-Agent": UA})
         with urllib.request.urlopen(rq, timeout=600, context=ctx) as resp, \
-                open(out, "wb") as fh:
+                open(part, "wb") as fh:
             n = 0
             while chunk := resp.read(1 << 20):
                 fh.write(chunk)
                 n += len(chunk)
+        part.replace(out)
         print(f" {n / 1048576:.0f} MB")
         manifest[r["name"]] = {"url": r["url"], "resource_id": r["id"],
                                "bytes": n, "upstream_modified": r.get("last_modified")}

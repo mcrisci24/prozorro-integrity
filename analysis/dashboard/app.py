@@ -52,8 +52,8 @@ LB = f"{DEV}.MC_V_LOT_BIDS_LIVE_UNMASKED"
 CON = f"{DEV}.MC_BID_CONTACTS_LIVE"
 OWN = f"{DEV}.MC_V_EDR_OWNERS_LATEST"
 OFF = f"{DEV}.MC_TENDER_OFFICERS_LIVE"
-ENT = f"{DEV}.MC_EDR_ENTITIES_V20260929"
-AMCU = f"{DEV}.MC_AMCU_DECISIONS_V20261029"
+ENT = f"{DEV}.MC_V_EDR_ENTITIES_LATEST"
+AMCU = f"{DEV}.MC_V_AMCU_DECISIONS_LATEST"
 AMCU_F = f"{DEV}.MC_V_AMCU_FIRMS"
 PAIRS = f"{DEV}.MC_V_STRICT_PAIRS"
 FEED = f"{DEV}.MC_FEED_TENDERS"
@@ -369,6 +369,12 @@ def data_status() -> dict:
     uo = BRONZE / "edr" / "UO.zip"
     if uo.exists():
         s["edr"] = dt.date.fromtimestamp(uo.stat().st_mtime).isoformat()
+    for key, sub in (("amcu_run", "amcu"), ("edr_run", "edr")):   # last weekly-job result, if any
+        try:
+            last = (BRONZE / sub / "refresh_log.jsonl").read_text(encoding="utf-8").strip().splitlines()[-1]
+            s[key] = json.loads(last).get("status")
+        except (OSError, ValueError, IndexError):
+            s[key] = None
     return s
 
 
@@ -425,6 +431,10 @@ st.sidebar.caption(
 if STATUS["last_status"] and STATUS["last_status"] != "ok":
     st.sidebar.caption(t("Останній запуск оновлення завершився помилкою: ", "The last refresh run failed: ")
                        + html.escape(STATUS["last_status"][:160]))
+for _k, _uk, _en in (("amcu_run", "Останнє оновлення реєстру АМКУ не вдалося: ", "The last AMCU register refresh failed: "),
+                     ("edr_run", "Останнє оновлення ЄДР не вдалося: ", "The last EDR refresh failed: ")):
+    if STATUS.get(_k) and STATUS[_k] != "ok":
+        st.sidebar.caption(t(_uk, _en) + html.escape(STATUS[_k][:120]))
 st.sidebar.markdown("---")
 st.sidebar.markdown(f'<div style="color:{MUTED}; font-size:.75rem; margin-top:18px">© 2026 Mark Crisci. '
                     + t("Усі права захищено.", "All rights reserved.") + "</div>", unsafe_allow_html=True)

@@ -12,21 +12,28 @@ integration, steps 2 and 3 move into a Snowflake task unchanged.
   1. SYNC. Page https://public-api.prozorro.gov.ua/api/2.5/tenders by dateModified from the
      saved offset (first run: 17 April 2026, where MC_LOT_BIDS ends). Keep tenders whose
      method is in build_lot_bids.METHODS and whose status means bids are visible, fetch
-     each one, and load it into PROZORRO.DEV.MC_FEED_TENDERS (PUT + COPY, gzip NDJSON).
-     Bounded per run (--max-tenders, --max-minutes) and resumable: the offset is saved
-     after every committed page, so the backlog is worked off over several nights.
+     each one (gzip on the wire), and buffer it to local gzip NDJSON files of CHUNK
+     tenders. At the end of the run the files go into PROZORRO.DEV.MC_FEED_TENDERS in one
+     PUT and one COPY, so the warehouse is woken once per run, not once per page (with a
+     300 s auto-suspend, per-page commits kept it running for the whole sync). Bounded per
+     run (--max-tenders, --max-minutes) and resumable: the offset is saved only after the
+     commit, so a crash re-fetches at most one run.
   2. REFRESH. The *_LIVE tables start as zero-copy clones of the dated builds. For every
      tender fetched since the last refresh, the same SQL as build_lot_bids,
      build_bid_contacts and build_tender_officers runs against the feed instead of BRONZE,
      and the tender's rows are replaced. Dated builds are never touched.
   3. OWNERS, monthly. When the EDR download is 30+ days old: fetch_edr --force,
-     parse_edr, parse_owners, load MC_EDR_OWNERS_V<date>, and point
-     MC_V_EDR_OWNERS_LATEST at it.
+     parse_edr, parse_owners, load MC_EDR_OWNERS_V<date> and MC_EDR_ENTITIES_V<date>, and
+     point MC_V_EDR_OWNERS_LATEST and MC_V_EDR_ENTITIES_LATEST at them. Run alone with
+     --owners-only (the weekly EDR task: weekly check, monthly download in effect).
 
-Every run appends one JSON line (counts, query IDs, seconds) to
-data/bronze/prozorro_feed/refresh_log.jsonl.
+Every statement is logged with its query ID and seconds. A feed run appends one JSON line
+to data/bronze/prozorro_feed/refresh_log.jsonl (the dashboard reads it); an --owners-only
+run to data/bronze/edr/refresh_log.jsonl. A lock file per mode stops two runs of the same
+mode overlapping (a scheduled start during a long catch-up exits without doing anything).
 
-    py -3.12 analysis/run.py refresh_live                       what the schedule runs
+    py -3.12 analysis/run.py refresh_live --skip-owners          the nightly task
+    py -3.12 analysis/run.py refresh_live --owners-only          the EDR task
     py -3.12 analysis/run.py refresh_live --max-tenders 300 --skip-owners    a quick test
 """
 from __future__ import annotations
@@ -35,15 +42,15 @@ import sys as _sys
 from pathlib import Path as _Path
 _sys.path.insert(0, str(_Path(__file__).resolve().parents[2]))
 _sys.path.insert(0, str(_Path(__file__).resolve().parent))
-from lib.paths import BRONZE, BRONZE_EDR  # noqa: E402
+from lib.paths import BRONZE, BRONZE_EDR, SILVER  # noqa: E402
 
 import argparse
 import datetime as dt
 import gzip
 import json
 import os
+import shutil
 import subprocess
-import tempfile
 import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -65,9 +72,15 @@ LIVE = [  # (live table, dated build it starts from)
 LIVE_VIEW = "PROZORRO.DEV.MC_V_LOT_BIDS_LIVE_UNMASKED"
 OWNERS_VIEW = "PROZORRO.DEV.MC_V_EDR_OWNERS_LATEST"
 OWNERS_FIRST = "PROZORRO.DEV.MC_EDR_OWNERS_V20260929"
+ENTITIES_VIEW = "PROZORRO.DEV.MC_V_EDR_ENTITIES_LATEST"
+ENTITIES_FIRST = "PROZORRO.DEV.MC_EDR_ENTITIES_V20260929"
 STATE_DIR = BRONZE / "prozorro_feed"
 STATE = STATE_DIR / "state.json"
 LOG = STATE_DIR / "refresh_log.jsonl"
+EDR_LOG = BRONZE_EDR / "refresh_log.jsonl"
+PENDING = STATE_DIR / "pending"           # this run's buffered tenders, until the commit
+CHUNK = 5000                              # tenders per gzip file; one COPY loads them in parallel
+LOCK_STALE_H = 6                          # a lock older than this is from a crashed run
 START = dt.datetime(2026, 4, 17, tzinfo=dt.timezone.utc)
 KEEP_STATUS = {"complete", "active.awarded", "active.qualification", "unsuccessful"}
 SRC = "PROZORRO.BRONZE.BRONZE_RAW_TENDERS"
@@ -77,9 +90,12 @@ HERE = _Path(__file__).resolve().parent
 def get(url: str, tries: int = 5):
     for i in range(tries):
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": UA})
+            req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Encoding": "gzip"})
             with urllib.request.urlopen(req, timeout=60) as r:
-                return json.load(r)
+                body = r.read()
+                if r.headers.get("Content-Encoding") == "gzip":   # about 3x less on the wire
+                    body = gzip.decompress(body)
+                return json.loads(body)
         except Exception:
             if i == tries - 1:
                 raise
@@ -96,6 +112,7 @@ def save_state(s: dict) -> None:
 
 
 def q(cur, sql, log=None, name=None):
+    """Run one statement; with a log, record its query ID and seconds (every statement is logged)."""
     t0 = time.perf_counter()
     cur.execute(sql)
     if log is not None and name:
@@ -104,46 +121,79 @@ def q(cur, sql, log=None, name=None):
     return cur
 
 
+def acquire_lock(path: _Path) -> bool:
+    """One run per mode at a time. A lock left by a crashed run is taken over after LOCK_STALE_H."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+    except FileExistsError:
+        if time.time() - path.stat().st_mtime < LOCK_STALE_H * 3600:
+            return False
+        path.unlink(missing_ok=True)
+        return acquire_lock(path)
+    os.write(fd, f"{os.getpid()} {dt.datetime.now().isoformat(timespec='seconds')}".encode())
+    os.close(fd)
+    return True
+
+
 # ------------------------------------------------------------------------------ 1. sync
-def put_copy(cur, docs: list[dict]) -> None:
-    with tempfile.TemporaryDirectory() as tmp:
-        p = os.path.join(tmp, f"feed_{int(time.time() * 1000)}.json.gz")
-        with gzip.open(p, "wt", encoding="utf-8") as g:
-            for d in docs:
-                g.write(json.dumps(d, ensure_ascii=False) + "\n")
-        cur.execute(f"PUT 'file://{p.replace(os.sep, '/')}' @%MC_FEED_TENDERS "
-                    "AUTO_COMPRESS=FALSE OVERWRITE=TRUE")
-    cur.execute(f"""COPY INTO {FEED} (ID, DATE_MODIFIED, DATA, FETCHED_AT)
+def commit(cur, files: list[str], log: dict) -> None:
+    """Load this run's buffered gzip files into the feed table: one PUT, one COPY."""
+    if not files:
+        return
+    q(cur, f"PUT 'file://{PENDING.as_posix()}/feed_*.json.gz' @%MC_FEED_TENDERS "
+           "AUTO_COMPRESS=FALSE OVERWRITE=TRUE PARALLEL=8", log, "put feed files")
+    q(cur, f"""COPY INTO {FEED} (ID, DATE_MODIFIED, DATA, FETCHED_AT)
         FROM (SELECT $1:id::STRING, TRY_TO_TIMESTAMP_NTZ($1:dateModified::STRING), $1,
                      CURRENT_TIMESTAMP()::TIMESTAMP_NTZ FROM @%MC_FEED_TENDERS)
-        FILE_FORMAT = (TYPE = JSON) PURGE = TRUE""")
+        FILE_FORMAT = (TYPE = JSON) PURGE = TRUE""", log, f"copy {FEED}")
 
 
 def sync(cur, state: dict, max_tenders: int, max_minutes: float, log: dict) -> None:
-    cur.execute(f"""CREATE TABLE IF NOT EXISTS {FEED} (ID STRING, DATE_MODIFIED TIMESTAMP_NTZ,
-                    DATA VARIANT, FETCHED_AT TIMESTAMP_NTZ)""")
+    q(cur, f"""CREATE TABLE IF NOT EXISTS {FEED} (ID STRING, DATE_MODIFIED TIMESTAMP_NTZ,
+               DATA VARIANT, FETCHED_AT TIMESTAMP_NTZ)""", log, f"ensure {FEED}")
     offset = state.get("offset") or str(START.timestamp())
+    reached = state.get("feed_reached")
     methods = set(LB.METHODS)
+    shutil.rmtree(PENDING, ignore_errors=True)     # leftovers of a crashed run: refetched below
+    PENDING.mkdir(parents=True)
+    files, out, in_file = [], None, 0
     t0, seen, fetched = time.perf_counter(), 0, 0
-    with ThreadPoolExecutor(8) as ex:
-        while fetched < max_tenders and (time.perf_counter() - t0) / 60 < max_minutes:
-            page = get(f"{API}/tenders?offset={offset}&limit=1000"
-                       "&opt_fields=status,procurementMethodType")
-            items = page.get("data") or []
-            if not items:
-                break
-            seen += len(items)
-            want = [x["id"] for x in items
-                    if x.get("procurementMethodType") in methods and x.get("status") in KEEP_STATUS]
-            docs = [d for d in ex.map(lambda i: (get(f"{API}/tenders/{i}") or {}).get("data"), want) if d]
-            if docs:
-                put_copy(cur, docs)
-            fetched += len(docs)
-            offset = page["next_page"]["offset"]
-            state.update(offset=offset, feed_reached=items[-1]["dateModified"])
-            save_state(state)      # committed page: resume from here next time
-    log.update(feed_items_seen=seen, tenders_loaded=fetched,
-               feed_reached=state.get("feed_reached"), sync_s=round(time.perf_counter() - t0))
+    try:
+        with ThreadPoolExecutor(8) as ex:
+            while fetched < max_tenders and (time.perf_counter() - t0) / 60 < max_minutes:
+                page = get(f"{API}/tenders?offset={offset}&limit=1000"
+                           "&opt_fields=status,procurementMethodType")
+                items = page.get("data") or []
+                if not items:
+                    break
+                seen += len(items)
+                want = [x["id"] for x in items
+                        if x.get("procurementMethodType") in methods and x.get("status") in KEEP_STATUS]
+                for d in ex.map(lambda i: (get(f"{API}/tenders/{i}") or {}).get("data"), want):
+                    if not d:
+                        continue
+                    if out is None or in_file >= CHUNK:
+                        if out is not None:
+                            out.close()
+                        p = PENDING / f"feed_{int(time.time() * 1000)}_{len(files):03d}.json.gz"
+                        out, in_file = gzip.open(p, "wt", encoding="utf-8"), 0
+                        files.append(str(p))
+                    out.write(json.dumps(d, ensure_ascii=False) + "\n")
+                    in_file += 1
+                    fetched += 1
+                offset, reached = page["next_page"]["offset"], items[-1]["dateModified"]
+                if len(items) < 1000:      # a short page is the end of the feed for now
+                    break
+    finally:
+        if out is not None:
+            out.close()
+    log.update(feed_items_seen=seen, tenders_fetched=fetched, fetch_s=round(time.perf_counter() - t0))
+    commit(cur, files, log)
+    state.update(offset=offset, feed_reached=reached)
+    save_state(state)              # only now: everything up to this offset is in the warehouse
+    shutil.rmtree(PENDING, ignore_errors=True)
+    log.update(tenders_loaded=fetched, feed_reached=reached, sync_s=round(time.perf_counter() - t0))
 
 
 # --------------------------------------------------------------------------- 2. refresh
@@ -156,11 +206,11 @@ def from_feed(sql: str, since: str, upto: str) -> str:
 
 def refresh(cur, state: dict, log: dict) -> None:
     for live, base in LIVE:
-        cur.execute(f"CREATE TABLE IF NOT EXISTS {live} CLONE {base}")
-    cur.execute(LB.VIEW_SQL.replace(LB.VIEW, LIVE_VIEW).replace(LB.TABLE, LIVE[0][0]))
+        q(cur, f"CREATE TABLE IF NOT EXISTS {live} CLONE {base}", log, f"ensure {live}")
+    q(cur, LB.VIEW_SQL.replace(LB.VIEW, LIVE_VIEW).replace(LB.TABLE, LIVE[0][0]), log, f"view {LIVE_VIEW}")
     since = state.get("refreshed_through", "1970-01-01 00:00:00")
     upto, n = q(cur, f"SELECT MAX(FETCHED_AT)::STRING, COUNT(DISTINCT ID) FROM {FEED} "
-                     f"WHERE FETCHED_AT > '{since}'::TIMESTAMP_NTZ").fetchone()
+                     f"WHERE FETCHED_AT > '{since}'::TIMESTAMP_NTZ", log, "new feed rows").fetchone()
     if not n:
         log["refreshed_tenders"] = 0
         return
@@ -183,10 +233,10 @@ def refresh(cur, state: dict, log: dict) -> None:
                f"AND FETCHED_AT <= '{upto}'::TIMESTAMP_NTZ")
     for live, tmp, sql in jobs:
         q(cur, from_feed(sql, since, upto), log, f"build {tmp}")
-        cur.execute("BEGIN")
+        q(cur, "BEGIN", log, "begin")
         q(cur, f"DELETE FROM {live} WHERE tid IN ({changed})", log, f"delete {live}")
         q(cur, f"INSERT INTO {live} SELECT * FROM {tmp}", log, f"insert {live}")
-        cur.execute("COMMIT")
+        q(cur, "COMMIT", log, "commit")
     state["refreshed_through"] = upto
     save_state(state)
     log["refreshed_tenders"] = int(n)
@@ -194,30 +244,36 @@ def refresh(cur, state: dict, log: dict) -> None:
 
 # ---------------------------------------------------------------------------- 3. owners
 def owners_monthly(conn, cur, log: dict) -> None:
-    cur.execute(f"CREATE VIEW IF NOT EXISTS {OWNERS_VIEW} AS SELECT * FROM {OWNERS_FIRST}")
+    q(cur, f"CREATE VIEW IF NOT EXISTS {OWNERS_VIEW} AS SELECT * FROM {OWNERS_FIRST}", log, f"ensure {OWNERS_VIEW}")
+    q(cur, f"CREATE VIEW IF NOT EXISTS {ENTITIES_VIEW} AS SELECT * FROM {ENTITIES_FIRST}", log, f"ensure {ENTITIES_VIEW}")
     uo = BRONZE_EDR / "UO.zip"
     age = (time.time() - uo.stat().st_mtime) / 86400 if uo.exists() else 999
     log["edr_age_days"] = round(age)
     if age < 30:
+        log["owners"] = "skipped: register under 30 days old"
         return
     py = _sys.executable
     for script, args in ((HERE.parent / "bronze" / "fetch_edr.py", ["--force"]),
                          (HERE.parent / "silver" / "parse_edr.py", []),
                          (HERE.parent / "silver" / "parse_owners.py", [])):
+        t0 = time.perf_counter()
         rc = subprocess.call([py, str(script), *args])
+        log.setdefault("steps", []).append({"step": script.name, "rc": rc, "s": round(time.perf_counter() - t0)})
         if rc:
-            log["owners_error"] = f"{script.name} exited {rc}"
-            return
-    from load_to_dev import owners
+            raise RuntimeError(f"{script.name} exited {rc}")
+    from load_to_dev import csv, owners
     from snowflake.connector.pandas_tools import write_pandas
-    table = f"MC_EDR_OWNERS_V{dt.date.today():%Y%m%d}"
-    cur.execute(f"SHOW TABLES LIKE '{table}' IN SCHEMA PROZORRO.DEV")
-    if not cur.fetchall():
-        df = owners()
-        df.columns = [c.upper() for c in df.columns]
-        write_pandas(conn, df, table, database="PROZORRO", schema="DEV", auto_create_table=True)
-    cur.execute(f"CREATE OR REPLACE VIEW {OWNERS_VIEW} AS SELECT * FROM PROZORRO.DEV.{table}")
-    log["owners_table"] = table
+    stamp = f"{dt.date.today():%Y%m%d}"
+    for view, table, build in ((OWNERS_VIEW, f"MC_EDR_OWNERS_V{stamp}", owners),
+                               (ENTITIES_VIEW, f"MC_EDR_ENTITIES_V{stamp}", lambda: csv(SILVER / "edr_entities.csv"))):
+        if not q(cur, f"SHOW TABLES LIKE '{table}' IN SCHEMA PROZORRO.DEV", log, f"exists {table}").fetchall():
+            t0 = time.perf_counter()
+            df = build()
+            df.columns = [c.upper() for c in df.columns]
+            _, _, nrows, _ = write_pandas(conn, df, table, database="PROZORRO", schema="DEV", auto_create_table=True)
+            log.setdefault("loads", []).append({"table": table, "rows": int(nrows), "s": round(time.perf_counter() - t0)})
+        q(cur, f"CREATE OR REPLACE VIEW {view} AS SELECT * FROM PROZORRO.DEV.{table}", log, f"repoint {view}")
+    log["owners_table"] = f"MC_EDR_OWNERS_V{stamp}"
 
 
 def main() -> None:
@@ -225,31 +281,42 @@ def main() -> None:
     ap.add_argument("--max-tenders", type=int, default=30000)
     ap.add_argument("--max-minutes", type=float, default=90)
     ap.add_argument("--skip-owners", action="store_true")
+    ap.add_argument("--owners-only", action="store_true", help="only the monthly EDR step (the EDR task)")
     a = ap.parse_args()
 
-    state, log = load_state(), {"started": dt.datetime.now().isoformat(timespec="seconds")}
-    conn = snowflake.connector.connect(connection_name="prozorro",
-                                       application="mark_refresh_live")
+    mode = "owners" if a.owners_only else "feed"
+    log_path = EDR_LOG if a.owners_only else LOG
+    lock = (BRONZE_EDR if a.owners_only else STATE_DIR) / "refresh.lock"
+    if not acquire_lock(lock):
+        print(f"another {mode} refresh is running ({lock} exists); nothing done", flush=True)
+        return
+    state, log = load_state(), {"started": dt.datetime.now().isoformat(timespec="seconds"), "mode": mode}
+    conn = None
     try:
+        conn = snowflake.connector.connect(connection_name="prozorro", application="mark_refresh_live")
         cur = conn.cursor()
-        cur.execute("USE SCHEMA PROZORRO.DEV")
-        cur.execute("ALTER SESSION SET STATEMENT_TIMEOUT_IN_SECONDS = 7200")
-        cur.execute("ALTER SESSION SET QUERY_TAG = 'mark live refresh (feed -> DEV)'")
-        sync(cur, state, a.max_tenders, a.max_minutes, log)
-        refresh(cur, state, log)
-        if not a.skip_owners:
+        q(cur, "USE SCHEMA PROZORRO.DEV", log, "use schema")
+        q(cur, "ALTER SESSION SET STATEMENT_TIMEOUT_IN_SECONDS = 7200", log, "timeout 7200 s")
+        q(cur, f"ALTER SESSION SET QUERY_TAG = 'mark live refresh ({mode})'", log, "query tag")
+        if not a.owners_only:
+            sync(cur, state, a.max_tenders, a.max_minutes, log)
+            refresh(cur, state, log)
+        if a.owners_only or not a.skip_owners:
             owners_monthly(conn, cur, log)
         log["status"] = "ok"
     except Exception as e:
         log["status"] = f"error: {type(e).__name__}: {str(e)[:300]}"
         raise
     finally:
-        conn.close()
+        if conn is not None:
+            conn.close()
+        lock.unlink(missing_ok=True)
         log["finished"] = dt.datetime.now().isoformat(timespec="seconds")
-        STATE_DIR.mkdir(parents=True, exist_ok=True)
-        with LOG.open("a", encoding="utf-8") as f:
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        with log_path.open("a", encoding="utf-8") as f:
             f.write(json.dumps(log, ensure_ascii=False) + "\n")
-        print(json.dumps(log, ensure_ascii=False, indent=1))
+        print(json.dumps({k: v for k, v in log.items() if k != "queries"}, ensure_ascii=False, indent=1))
+        print(f"{len(log.get('queries', []))} statements logged to {log_path}", flush=True)
 
 
 if __name__ == "__main__":

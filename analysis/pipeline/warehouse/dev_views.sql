@@ -40,12 +40,16 @@ WHERE f.n_firms <= 10;
 --    bid in Prozorro under that same code, so dropping them understates the base rate.
 --    (An earlier version of this view kept 8 digits only and got 0.82% instead of
 --    1.21%.) The handful of 6, 9 and 11 digit codes are typos and match no bidder.
+-- The register's newest load. refresh_amcu.py creates MC_AMCU_DECISIONS_V<snapshot date> weekly
+-- and repoints this view; the first is the 29 Oct build.
+CREATE VIEW IF NOT EXISTS DEV.MC_V_AMCU_DECISIONS_LATEST AS SELECT * FROM DEV.MC_AMCU_DECISIONS_V20261029;
+
 CREATE OR REPLACE VIEW DEV.MC_V_AMCU_FIRMS AS
 SELECT TRIM(code)                           AS edrpou,
        COUNT(DISTINCT decision_number)       AS n_decisions,
        MIN(TRY_TO_DATE(decision_date))       AS first_decision,
        MAX(TRY_TO_DATE(decision_date))       AS last_decision
-FROM DEV.MC_AMCU_DECISIONS_V20261029
+FROM DEV.MC_V_AMCU_DECISIONS_LATEST
 WHERE REGEXP_LIKE(TRIM(code), '^([0-9]{8}|[0-9]{10})$')
 GROUP BY TRIM(code);
 
