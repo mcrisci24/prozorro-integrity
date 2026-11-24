@@ -30,6 +30,14 @@ their figures above.
 **Archived versions:** `deliverables/archive/2026-11-24_before_correction/` (pitch, scorecard brief). The pitch was
 rebuilt in place on 24 Nov (`py -3.12 analysis/reports/build_pitch_docx.py`).
 
+## 24 November 2026: forecast phase II
+
+- **2022 publication delay (F5):** first reported as a median of 204 days; it was our parser, which skipped 37 of 265
+  register files. The true median is 6 days. F5 is corrected in place, with a note.
+- **Validation protocol (F6), amendment 1:** the evaluation population changed from the weighted sample to the full
+  population after fold A was seen, because the sample's estimates of the event rate were low on every date. This is a
+  change to measurement only; both results are kept.
+
 ## 24 November 2026: sanction forecast, defects found during development
 
 Kept for the record (`docs/forecast/F3_model_report.md`):

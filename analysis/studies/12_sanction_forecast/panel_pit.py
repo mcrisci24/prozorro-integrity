@@ -46,18 +46,20 @@ CONFIG_HASH = hashlib.sha256(json.dumps(CONFIG, sort_keys=True).encode()).hexdig
 OUT = GOLD / "forecast"
 
 
-def panel_sql() -> str:
+def panel_sql(origin: str | None = None, lb: str = P.LB, con: str = P.CON, off: str = P.OFF) -> str:
+    """Research panel by default. With `origin`, one prediction date and the whole eligible population (scoring);
+    lb / con / off can point at the live tables."""
     m12 = "b.d >= DATEADD(month, -12, p.t)"
     priced = "b.nb >= 2 AND b.na = b.nb"
     W = P.WINDOW
     return f"""
-WITH o AS ({P.origins_sql(False)}),
+WITH o AS ({P.origins_sql(False) if origin is None else f"SELECT '{origin}'::DATE AS t"}),
 lot AS (SELECT tid, lot_id, MIN(event_date)::DATE AS d, ANY_VALUE(buyer_id) AS buyer_id, ANY_VALUE(buyer_region) AS region,
                LEFT(ANY_VALUE(cpv), 2) AS cpv2, ANY_VALUE(n_bidders) AS nb, ANY_VALUE(winner) AS winner,
                MIN(amount) AS mn, COUNT(amount) AS na, MAX(award_amount) AS aw
-        FROM {P.LB} GROUP BY 1, 2),
-bid AS (SELECT b.tid, b.lot_id, b.edrpou, b.amount, l.d, l.buyer_id, l.region, l.cpv2, l.nb, l.winner, l.mn, l.na, l.aw
-        FROM {P.LB} b JOIN lot l ON l.tid = b.tid AND l.lot_id = b.lot_id
+        FROM {lb} GROUP BY 1, 2),
+bid AS (SELECT b.tid, b.lot_id, b.edrpou, b.bidder_name, b.amount, l.d, l.buyer_id, l.region, l.cpv2, l.nb, l.winner, l.mn, l.na, l.aw
+        FROM {lb} b JOIN lot l ON l.tid = b.tid AND l.lot_id = b.lot_id
         WHERE REGEXP_LIKE(b.edrpou, '^[0-9]{{8}}([0-9]{{2}})?$')),
 pit AS (SELECT code, dd, MIN(first_seen) AS first_seen, BOOLOR_AGG(left_censored) AS left_censored FROM {PIT_TABLE} GROUP BY 1, 2),
 sanc AS (SELECT TRIM(d.code) AS code, TRY_TO_DATE(d.decision_date) AS dd,
@@ -83,7 +85,7 @@ p AS (SELECT * FROM (SELECT pop.t, pop.edrpou,
              IFF(e.code IS NOT NULL, 1.0, IFF(MOD(ABS(HASH(pop.edrpou)), 100) < {P.SAMPLE_PCT}, {100 / P.SAMPLE_PCT}, 0.0)) AS w_old
       FROM pop LEFT JOIN own_pub ON own_pub.t = pop.t AND own_pub.edrpou = pop.edrpou
       LEFT JOIN cob_pub ON cob_pub.t = pop.t AND cob_pub.edrpou = pop.edrpou
-      LEFT JOIN ever e ON e.code = pop.edrpou) WHERE w_pit > 0 OR w_old > 0),
+      LEFT JOIN ever e ON e.code = pop.edrpou) WHERE {'TRUE' if origin else 'w_pit > 0 OR w_old > 0'}),
 fb AS (SELECT p.t, p.edrpou,
          COUNT_IF(b.d >= DATEADD(month, -3, p.t)) AS bids_3m, COUNT_IF(b.d >= DATEADD(month, -6, p.t)) AS bids_6m,
          COUNT_IF({m12}) AS bids_12m, COUNT(*) AS bids_24m, COUNT_IF(b.d < DATEADD(month, -12, p.t)) AS bids_prev12m,
@@ -98,7 +100,7 @@ fb AS (SELECT p.t, p.edrpou,
          COUNT_IF({m12} AND {priced} AND b.amount = b.mn AND b.winner <> b.edrpou) AS cheapest_lost_12m,
          COUNT_IF({m12} AND {priced} AND b.winner = b.edrpou AND b.amount > b.mn) AS won_not_cheapest_12m,
          AVG(IFF({m12} AND {priced} AND b.mn > 0, LEAST(b.amount / b.mn - 1, 1), NULL)) AS mean_premium_12m,
-         MODE(b.cpv2) AS cpv2, MODE(b.region) AS region, MAX(b.d) AS last_bid
+         MODE(b.cpv2) AS cpv2, MODE(b.region) AS region, MAX(b.d) AS last_bid, MAX_BY(b.bidder_name, b.d) AS name
        FROM p JOIN bid b ON b.edrpou = p.edrpou AND b.d < p.t AND b.d >= DATEADD(month, -24, p.t) GROUP BY 1, 2),
 fst AS (SELECT p.t, p.edrpou, MIN(b.d) AS first_bid FROM p JOIN bid b ON b.edrpou = p.edrpou AND b.d < p.t GROUP BY 1, 2),
 fbuy AS (SELECT p.t, p.edrpou, b.buyer_id, COUNT(*) AS n, COUNT_IF(b.winner = b.edrpou) AS w
@@ -107,7 +109,7 @@ conc AS (SELECT t, edrpou, MAX(n) / SUM(n) AS top_buyer_share, SUM(n * n) / POWE
                 MAX(w) / NULLIF(SUM(w), 0) AS top_buyer_win_share FROM fbuy GROUP BY 1, 2),
 foff AS (SELECT p.t, p.edrpou, f.officer_key, COUNT(*) AS w
          FROM p JOIN bid b ON b.edrpou = p.edrpou AND b.winner = b.edrpou AND b.d < p.t AND {m12}
-         JOIN {P.OFF} f ON f.tid = b.tid AND f.is_person AND f.officer_key <> '' GROUP BY 1, 2, 3),
+         JOIN {off} f ON f.tid = b.tid AND f.is_person AND f.officer_key <> '' GROUP BY 1, 2, 3),
 offc AS (SELECT t, edrpou, MAX(w) / SUM(w) AS top_officer_win_share, COUNT(*) AS officers_won FROM foff GROUP BY 1, 2),
 co_raw AS (SELECT p.t, p.edrpou, c.edrpou AS e2, COUNT(*) AS n
            FROM p JOIN bid b ON b.edrpou = p.edrpou AND b.d < p.t AND {m12}
@@ -117,7 +119,7 @@ co AS (SELECT r.t, r.edrpou, COUNT(*) AS cobidders_12m, MAX(r.n) / SUM(r.n) AS t
               COUNT_IF(sd.first_dd < DATEADD(day, -{P.PUB_LAG}, r.t)) AS cobidders_sanctioned_dd,
               COUNT_IF(sp.first_seen < r.t) AS cobidders_sanctioned_pub
        FROM co_raw r LEFT JOIN fsanc_dd sd ON sd.code = r.e2 LEFT JOIN fsanc_pub sp ON sp.code = r.e2 GROUP BY 1, 2),
-cd AS (SELECT c.edrpou, c.phone9, c.email, t0.d FROM {P.CON} c
+cd AS (SELECT c.edrpou, c.phone9, c.email, t0.d FROM {con} c
        JOIN (SELECT tid, MIN(d) AS d FROM lot GROUP BY 1) t0 ON t0.tid = c.tid),
 ck AS (SELECT o.t, cd.phone9 AS k, cd.edrpou FROM o JOIN cd ON cd.d < o.t AND cd.d >= DATEADD(month, -{W}, o.t)
          WHERE cd.phone9 IS NOT NULL
@@ -147,7 +149,7 @@ edr AS (SELECT edrpou, MIN(TRY_TO_DATE(reg_date::STRING)) AS reg FROM {P.ENT} GR
 SELECT p.t, p.edrpou, p.stratum, p.w_pit, p.w_old,
        fb.bids_3m, fb.bids_6m, fb.bids_12m, fb.bids_24m, fb.bids_prev12m, fb.wins_12m, fb.comp_12m, fb.cwins_12m, fb.par_12m,
        fb.single_wins_12m, fb.value_won_12m, fb.value_won_prev12m, fb.buyers_12m, fb.priced_12m, fb.cheapest_lost_12m,
-       fb.won_not_cheapest_12m, fb.mean_premium_12m, fb.cpv2, fb.region, fb.last_bid, fst.first_bid,
+       fb.won_not_cheapest_12m, fb.mean_premium_12m, fb.cpv2, fb.region, fb.last_bid, fb.name, fst.first_bid,
        conc.top_buyer_share, conc.buyer_hhi, conc.top_buyer_win_share, offc.top_officer_win_share, offc.officers_won,
        co.cobidders_12m, co.top_cobidder_share, co.repeat_cobidders_12m, co.cobidders_sanctioned_dd, co.cobidders_sanctioned_pub,
        ct.contact_links, ct.uses_service_contact, ps.prior_decisions_dd, ps.days_since_decision_dd,
@@ -190,8 +192,9 @@ def check(df: pd.DataFrame) -> None:
         errs.append("a feature bid on or after t")
     if (df.next_dd < df.t).any():
         errs.append("an outcome before t")
-    if (df.next_seen < df.next_dd).sum() > 0.001 * df.next_seen.notna().sum():
-        errs.append("outcomes listed before their decision date (more than 0.1%)")
+    neg = int((df.next_seen < df.next_dd).sum())      # register date errors: 2 entries in the whole register
+    if neg > max(5, 0.001 * df.next_seen.notna().sum()):
+        errs.append(f"outcomes listed before their decision date ({neg} rows)")
     if ((df.w_pit <= 0) & (df.w_old <= 0)).any():
         errs.append("a row in neither sample")
     if (df.prior_decisions_pub > df.prior_decisions_dd + 50).any():
@@ -225,3 +228,33 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
+
+def build_eval(dates: list[str]) -> pd.DataFrame:
+    """Full (unsampled) eligible population on each evaluation date, dated tables, cached per date.
+
+    The weighted point-in-time sample is design-unbiased, but its low-risk stratum is a fixed 25% of companies, so
+    its sampling error is correlated across dates. Evaluating on the whole population removes that noise."""
+    import snowflake.connector
+    cache = OUT / "eval_population"
+    cache.mkdir(exist_ok=True)
+    frames = []
+    conn = None
+    for d in dates:
+        f = cache / f"eval_{CONFIG_HASH}_{d}.parquet"
+        if not f.exists():
+            conn = conn or snowflake.connector.connect(connection_name="prozorro", application="mark_sanction_forecast",
+                                                       session_parameters={"QUERY_TAG": "sanction forecast eval population (read-only)"})
+            cur = conn.cursor()
+            t0 = time.time()
+            cur.execute(panel_sql(origin=d))
+            x = cur.fetch_pandas_all()
+            x.columns = [c.lower() for c in x.columns]
+            x["w_pit"], x["w_old"] = 1.0, 1.0
+            x = tidy(x)
+            x.to_parquet(f, index=False)
+            print(f"eval population {d}: {len(x)} rows, query {cur.sfqid}, {time.time() - t0:.0f}s", flush=True)
+        frames.append(pd.read_parquet(f))
+    if conn:
+        conn.close()
+    return pd.concat(frames, ignore_index=True)

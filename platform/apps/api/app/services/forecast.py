@@ -114,6 +114,7 @@ def gates(s: dict, today: dt.date | None = None) -> dict:
         state = "expired" if end <= today else ("not validated" if h == 24 and not rv.get("h24_validated") else "open")
         hz[str(h)] = {"window": [pdate.isoformat(), end.isoformat()], "state": state}
     age = (today - pdate).days
+    fresh = s.get("freshness") or {}
     return {
         "ranking": {"state": "pass" if rv.get("ranking_pass") else "experimental",
                     "detail": rv.get("ranking_detail") or "out-of-time AUC 0.72 before the leakage correction; revalidation pending"},
@@ -121,7 +122,9 @@ def gates(s: dict, today: dt.date | None = None) -> dict:
                         "detail": rv.get("calibration_detail") or "predicted / observed 0.27-2.33 across test periods"},
         "horizons": hz,
         "eligibility": {"rule": "at least one lot bid in the 12 months before the prediction date"},
-        "freshness": {"prediction_date": pdate.isoformat(), "age_days": age, "state": "stale" if age > STALE_DAYS else "current"},
+        "freshness": {"prediction_date": pdate.isoformat(), "age_days": age,
+                      "state": "stale" if age > STALE_DAYS or fresh.get("state") == "stale" else "current",
+                      "sources": s.get("data")},
     }
 
 
@@ -135,7 +138,9 @@ def company(code: str, viewer: Viewer) -> dict | None:
         return None
     r = row.iloc[0].to_dict()
     g = gates(s)
-    decision_grade = g["calibration"]["state"] == "pass" and g["ranking"]["state"] == "pass" and g["freshness"]["state"] == "current"
+    # decision grade needs the prospective test as well as retrospective ranking and calibration (F6)
+    decision_grade = (g["calibration"]["state"] == "pass" and g["ranking"]["state"] == "pass"
+                      and g["freshness"]["state"] == "current" and bool((s.get("revalidation") or {}).get("prospective_pass")))
     # probabilities only for windows that are still open; an ended window is history, never a current forecast
     probs = {str(h): (float(r[f"p{h}"]) if g["horizons"][str(h)]["state"] != "expired" else None) for h in HORIZONS}
     return {
@@ -218,9 +223,10 @@ def _tree(node: dict, x: np.ndarray) -> float:
 def curve(model: dict, x: np.ndarray) -> dict:
     """The served model (a LightGBM discrete-time hazard, as plain JSON trees) for one company."""
     hz = []
+    off = model.get("interval_offsets") or [0.0, 0.0, 0.0, 0.0]   # log-odds baseline (enforcement-rate model), if any
     for k in range(4):
         xk = np.append(x, k)
-        raw = sum(_tree(t, xk) for t in model["trees"])
+        raw = sum(_tree(t, xk) for t in model["trees"]) + off[k]
         hz.append(1 / (1 + np.exp(-raw)))
     hz = np.clip(np.array(hz), 1e-12, 1 - 1e-12)
     odds = hz / (1 - hz) * model["factor"]

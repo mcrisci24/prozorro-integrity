@@ -86,3 +86,19 @@ product labels the output experimental. Windows that have ended show as history,
   of a company and co-defendants.
 - **Overlapping cohorts** are never pooled as if independent.
 - **Event counts** and the share of rows with complete follow-up are reported with every metric.
+
+## Amendment 1 (24 November 2026, after fold A of E0-E5 was seen)
+
+**Change:** evaluation population. The test rows were the weighted point-in-time sample. They are now the **full
+eligible population** of every test date (no sampling; `panel_pit.build_eval`, dated tables). Results on the
+sampled evaluation are kept (`experiments.json`) and reported beside the full-population ones
+(`experiments_fullpop.json`).
+
+**Why:** the weighting check run with the experiments compares the 12-month event rate estimated by the two
+samples on the same dates. From 2023 the point-in-time sample's estimate is 5-20% lower on every date
+(2025-01: 9.9 against 12.3 per 1,000). Both designs are unbiased in expectation, but the point-in-time sample's
+low-risk stratum is a fixed 25% of companies, so its sampling error is the same in sign across dates. That error
+would bias every calibration ratio in the same direction. The full population has no such error.
+
+**Unchanged:** models, features, specifications, gates and thresholds, the selection rule, and the use of folds A
+and B only for choices. Training still uses the point-in-time sample; only the measurement changes.
