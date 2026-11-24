@@ -787,3 +787,18 @@ stop in 2024.
 
 **Indicator names:** from github.com/ProzorroUKR/prozorro-risks. mof.gov.ua returns 403 here, like
 data.gov.ua; Ukrainian government hosts look blocked from this machine.
+
+## 2026-11-24: catch-up survives connection drops
+
+- **What happened:** Mark's internet dropped at 11:55, and run 2 failed (DNS). The saved position
+  stayed at 5 May, so nothing was half-loaded. But the old code would have thrown away the 28,318
+  tenders run 2 had already downloaded (5-20 May).
+- **refresh_live now:**
+  - records the feed position after every page (`pending/manifest.json`);
+  - on a network error stops cleanly and commits what it has;
+  - at the next start, `recover()` loads leftovers first (`salvage()` trims any broken tail) and
+    resumes from the manifest.
+  Run 2's files were recovered this way, with a manifest made from the last saved tender minus one
+  hour.
+- **The catch-up loop** (scratchpad `catchup.sh`) now retries a failed or early-stopped run after
+  5 minutes, at most 8 times in a row and 16 good runs in all. Progress: `data/logs/catchup.log`.

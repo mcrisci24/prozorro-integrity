@@ -47,6 +47,7 @@ from lib.paths import BRONZE, BRONZE_EDR, SILVER  # noqa: E402
 import argparse
 import datetime as dt
 import gzip
+import http.client
 import json
 import os
 import shutil
@@ -79,6 +80,8 @@ STATE = STATE_DIR / "state.json"
 LOG = STATE_DIR / "refresh_log.jsonl"
 EDR_LOG = BRONZE_EDR / "refresh_log.jsonl"
 PENDING = STATE_DIR / "pending"           # this run's buffered tenders, until the commit
+MANIFEST = PENDING / "manifest.json"      # the feed position the buffered files reach (last completed page)
+NET_ERRORS = (OSError, http.client.HTTPException, json.JSONDecodeError)   # URLError and timeouts are OSErrors
 CHUNK = 5000                              # tenders per gzip file; one COPY loads them in parallel
 LOCK_STALE_H = 6                          # a lock older than this is from a crashed run
 START = dt.datetime(2026, 4, 17, tzinfo=dt.timezone.utc)
@@ -149,47 +152,94 @@ def commit(cur, files: list[str], log: dict) -> None:
         FILE_FORMAT = (TYPE = JSON) PURGE = TRUE""", log, f"copy {FEED}")
 
 
+def salvage(path: _Path) -> int:
+    """Keep every complete line of a buffer file. A run killed mid-write can leave a broken tail,
+    which would make the whole COPY fail. Returns the number of tenders kept."""
+    n = 0
+    try:
+        with gzip.open(path, "rt", encoding="utf-8") as g:
+            for _ in g:
+                n += 1
+        return n
+    except (EOFError, OSError):
+        pass
+    tmp, n = path.with_name(path.name + ".tmp"), 0
+    with gzip.open(path, "rt", encoding="utf-8") as src, gzip.open(tmp, "wt", encoding="utf-8") as dst:
+        try:
+            for line in src:
+                json.loads(line)
+                dst.write(line)
+                n += 1
+        except (EOFError, OSError, ValueError):
+            pass
+    tmp.replace(path)
+    return n
+
+
+def recover(cur, state: dict, log: dict) -> None:
+    """Load what an interrupted run had already downloaded, then resume from the feed position its
+    manifest records (the last page it completed). Leftovers without a manifest are discarded."""
+    if not PENDING.exists():
+        return
+    files = sorted(PENDING.glob("feed_*.json.gz"))
+    man = json.loads(MANIFEST.read_text(encoding="utf-8")) if MANIFEST.exists() else None
+    if files and man:
+        kept = sum(salvage(f) for f in files)
+        commit(cur, [str(f) for f in files], log)
+        state.update(offset=man["offset"], feed_reached=man["reached"])
+        save_state(state)
+        log["recovered"] = {"files": len(files), "tenders": kept, "through": man["reached"]}
+    shutil.rmtree(PENDING, ignore_errors=True)
+
+
 def sync(cur, state: dict, max_tenders: int, max_minutes: float, log: dict, threads: int = 16) -> None:
     q(cur, f"""CREATE TABLE IF NOT EXISTS {FEED} (ID STRING, DATE_MODIFIED TIMESTAMP_NTZ,
                DATA VARIANT, FETCHED_AT TIMESTAMP_NTZ)""", log, f"ensure {FEED}")
+    recover(cur, state, log)                       # an earlier run's downloads are loaded, not refetched
     offset = state.get("offset") or str(START.timestamp())
     reached = state.get("feed_reached")
     methods = set(LB.METHODS)
-    shutil.rmtree(PENDING, ignore_errors=True)     # leftovers of a crashed run: refetched below
-    PENDING.mkdir(parents=True)
+    PENDING.mkdir(parents=True, exist_ok=True)
     files, out, in_file = [], None, 0
     t0, seen, fetched = time.perf_counter(), 0, 0
     try:
         with ThreadPoolExecutor(threads) as ex:
             while fetched < max_tenders and (time.perf_counter() - t0) / 60 < max_minutes:
-                page = get(f"{API}/tenders?offset={offset}&limit=1000"
-                           "&opt_fields=status,procurementMethodType")
-                items = page.get("data") or []
-                if not items:
+                try:
+                    page = get(f"{API}/tenders?offset={offset}&limit=1000"
+                               "&opt_fields=status,procurementMethodType")
+                    items = page.get("data") or []
+                    if not items:
+                        break
+                    seen += len(items)
+                    want = [x["id"] for x in items
+                            if x.get("procurementMethodType") in methods and x.get("status") in KEEP_STATUS]
+                    for d in ex.map(lambda i: (get(f"{API}/tenders/{i}") or {}).get("data"), want):
+                        if not d:
+                            continue
+                        if out is None or in_file >= CHUNK:
+                            if out is not None:
+                                out.close()
+                            p = PENDING / f"feed_{int(time.time() * 1000)}_{len(files):03d}.json.gz"
+                            out, in_file = gzip.open(p, "wt", encoding="utf-8"), 0
+                            files.append(str(p))
+                        out.write(json.dumps(d, ensure_ascii=False) + "\n")
+                        in_file += 1
+                        fetched += 1
+                except NET_ERRORS as e:
+                    # The connection dropped. Keep everything downloaded so far: what precedes the last
+                    # completed page is committed below, and that page is fetched again next time.
+                    log["stopped_early"] = f"{type(e).__name__}: {str(e)[:200]}"
                     break
-                seen += len(items)
-                want = [x["id"] for x in items
-                        if x.get("procurementMethodType") in methods and x.get("status") in KEEP_STATUS]
-                for d in ex.map(lambda i: (get(f"{API}/tenders/{i}") or {}).get("data"), want):
-                    if not d:
-                        continue
-                    if out is None or in_file >= CHUNK:
-                        if out is not None:
-                            out.close()
-                        p = PENDING / f"feed_{int(time.time() * 1000)}_{len(files):03d}.json.gz"
-                        out, in_file = gzip.open(p, "wt", encoding="utf-8"), 0
-                        files.append(str(p))
-                    out.write(json.dumps(d, ensure_ascii=False) + "\n")
-                    in_file += 1
-                    fetched += 1
                 offset, reached = page["next_page"]["offset"], items[-1]["dateModified"]
+                MANIFEST.write_text(json.dumps({"offset": offset, "reached": reached}), encoding="utf-8")
                 if len(items) < 1000:      # a short page is the end of the feed for now
                     break
     finally:
         if out is not None:
             out.close()
     log.update(feed_items_seen=seen, tenders_fetched=fetched, fetch_s=round(time.perf_counter() - t0))
-    commit(cur, files, log)
+    commit(cur, files, log)        # if this fails too, the files and manifest stay for recover()
     state.update(offset=offset, feed_reached=reached)
     save_state(state)              # only now: everything up to this offset is in the warehouse
     shutil.rmtree(PENDING, ignore_errors=True)
