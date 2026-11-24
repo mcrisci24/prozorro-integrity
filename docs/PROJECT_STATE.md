@@ -739,3 +739,11 @@ Remove:
 **Also today:** `docs/audit/P10_cartelnet_review.md`, a review of cartelnet.org (built on Matt's
 cartel-screening pipeline; no author credited; its "locked test" claim conflicts with Matt's own
 DEVIATIONS.md).
+- **Platform tests after the switch: 71/73.**
+  - `test_quiet_markets_default` is the known tie (P8).
+  - `test_xray_queue_totals` now counts 2,865 of 12,827 lots against the baseline's 2,864 of
+    12,825. The 300 tenders loaded by the smoke run add 48 priced lots to that window, most
+    replacing rows already there (query `01c8a089-0104-36ab-001b-805b02036942`). That is a data
+    change, not a code one.
+  - The 17 Nov Streamlit baseline is now stale for every live-data check. **Recapture it once the
+    catch-up finishes** (`platform/baseline/capture_streamlit_baseline.py`), then rerun the tests.
