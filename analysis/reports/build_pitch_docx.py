@@ -117,7 +117,7 @@ def build():
 
     para(doc, "Integrity Console", size=20, bold=True, after=0)
     para(doc, "Elevator pitch and idea pitch", size=14, after=2)
-    para(doc, "Mark Crisci  |  19 November 2026  |  Draft for investor and client conversations", size=9.5,
+    para(doc, "Mark Crisci  |  24 November 2026  |  Draft for investor and client conversations", size=9.5,
          italic=True, after=10)
 
     para(doc, "Integrity Console turns Ukraine's open procurement data into a short list of tenders worth a "
@@ -126,13 +126,14 @@ def build():
 
     # ------------------------------------------------------------------ elevator pitch
     heading(doc, "1. Elevator pitch")
-    sub(doc, "30 seconds (about 80 words)")
+    sub(doc, "30 seconds (about 95 words)")
     quote(doc, "Ukraine needs an estimated 524 billion dollars to rebuild over the next decade, and much of that "
                "money will move through public tenders. The data is open, but nobody can read millions of bids. "
                "Integrity Console joins Ukraine's procurement records with the business register, "
                "competition-authority decisions and state-audit findings, and turns them into a short list of "
-               "tenders worth a closer look, each with its evidence. It is built, it runs on real data, and every "
-               "signal is tested against independent enforcement records.")
+               "tenders worth a closer look, each with its evidence. One check alone points auditors to an "
+               "estimated 3 to 15 million dollars a year of overpayment nobody has audited. It is built, it runs on "
+               "real data, and every signal is tested against independent enforcement records.")
     sub(doc, "60 seconds (adds the proof and the ask)")
     quote(doc, "Ukraine needs an estimated 524 billion dollars to rebuild over the next decade, and much of it will "
                "move through public tenders. The data is open, but reading it is the bottleneck: auditors and "
@@ -259,14 +260,16 @@ def build():
                                    "rules generally allow reuse with attribution. To confirm in writing before selling.")
     bullet(doc, "Personal data: ", "names of officers and founders are shown only to plans and roles allowed to see "
                                   "them; a legal review under Ukraine's personal-data law comes before launch.")
-    bullet(doc, "Data freshness: ", "the newest tender in this build is from 17 April 2026; the refresh must be "
-                                   "brought current before pilots.")
+    bullet(doc, "Data freshness: ", "a nightly refresh from Prozorro's public feed has run since 24 November 2026 "
+                                   "and is loading the backlog from April. The competition-authority and "
+                                   "company-register refreshes are scheduled too, but are blocked for now: the "
+                                   "government portal they come from is refusing downloads.")
     bullet(doc, "Coverage: ", "classified defense purchases are not published, so defense results cover only what is.")
     bullet(doc, "Labels: ", "enforcement records are selective. A flag is a reason to look closer, not proof; "
                            "unaudited is not clean; some flags will be wrong.")
 
     sub(doc, "Next 90 days, and the ask")
-    bullet(doc, "", "Host a pilot environment and bring the data current.")
+    bullet(doc, "", "Host a pilot environment; the nightly data refresh is already built and running.")
     bullet(doc, "", "Settle data licensing and the personal-data review.")
     bullet(doc, "", "Finish the production basics: database migrations, email verification, password reset.")
     bullet(doc, "", "Run pilots with two or three organizations.")
