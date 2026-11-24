@@ -12,6 +12,7 @@ No probability is served unless the status says validated (the product never sho
 """
 from __future__ import annotations
 
+import datetime as dt
 import json
 import threading
 
@@ -90,6 +91,40 @@ def search(q: str, viewer: Viewer, limit: int = 20) -> dict:
             "total": int(len(hit))}
 
 
+STALE_DAYS = 45
+EVIDENCE = {
+    "level": "experimental",
+    "reason": ("Validated before the leakage review (docs/forecast/F4): the 2025 test was re-evaluated, the fresh check "
+               "overlaps it, the training sample used later findings and decisions counted before they were public. "
+               "Point-in-time revalidation (F6-F7) is under way. Research use only; not for decisions about a company."),
+}
+
+
+def gates(s: dict, today: dt.date | None = None) -> dict:
+    """Separate gates for ranking, probability calibration, each horizon, eligibility and data freshness.
+
+    The status file may carry a 'revalidation' block (written by the point-in-time revalidation); without one the
+    ranking and calibration gates stay experimental / failed whatever the old gate said."""
+    today = today or dt.date.today()
+    pdate = dt.date.fromisoformat(s["prediction_date"])
+    rv = s.get("revalidation") or {}
+    hz = {}
+    for h in HORIZONS:
+        end = (pd.Timestamp(pdate) + pd.DateOffset(months=h)).date()
+        state = "expired" if end <= today else ("not validated" if h == 24 and not rv.get("h24_validated") else "open")
+        hz[str(h)] = {"window": [pdate.isoformat(), end.isoformat()], "state": state}
+    age = (today - pdate).days
+    return {
+        "ranking": {"state": "pass" if rv.get("ranking_pass") else "experimental",
+                    "detail": rv.get("ranking_detail") or "out-of-time AUC 0.72 before the leakage correction; revalidation pending"},
+        "calibration": {"state": "pass" if rv.get("calibration_pass") else "fail",
+                        "detail": rv.get("calibration_detail") or "predicted / observed 0.27-2.33 across test periods"},
+        "horizons": hz,
+        "eligibility": {"rule": "at least one lot bid in the 12 months before the prediction date"},
+        "freshness": {"prediction_date": pdate.isoformat(), "age_days": age, "state": "stale" if age > STALE_DAYS else "current"},
+    }
+
+
 def company(code: str, viewer: Viewer) -> dict | None:
     s = status()
     if not s.get("validated"):
@@ -99,16 +134,24 @@ def company(code: str, viewer: Viewer) -> dict | None:
     if row.empty:
         return None
     r = row.iloc[0].to_dict()
-    probs = {str(h): float(r[f"p{h}"]) for h in HORIZONS}
+    g = gates(s)
+    decision_grade = g["calibration"]["state"] == "pass" and g["ranking"]["state"] == "pass" and g["freshness"]["state"] == "current"
+    # probabilities only for windows that are still open; an ended window is history, never a current forecast
+    probs = {str(h): (float(r[f"p{h}"]) if g["horizons"][str(h)]["state"] != "expired" else None) for h in HORIZONS}
     return {
-        "validated": True, "edrpou": code, "name": _name(r, viewer),
+        "validated": True, "decision_grade": decision_grade, "evidence": EVIDENCE if not decision_grade else {"level": "validated"},
+        "gates": g, "edrpou": code, "name": _name(r, viewer),
+        "outcome": "named as liable in an AMCU decision on anticompetitive concerted actions in tenders (a finding that "
+                   "can be appealed; not a fine, not a court judgment, not a probability of corruption)",
         "prediction_date": s["prediction_date"], "model_version": s["version"], "model": s["model"],
         "probabilities": probs,
-        "curve": [{"months": 0, "p": 0.0}] + [{"months": h, "p": probs[str(h)]} for h in HORIZONS],
+        "curve": [{"months": 0, "p": 0.0}] + [{"months": h, "p": float(r[f"p{h}"]),
+                                              "expired": g["horizons"][str(h)]["state"] == "expired"} for h in HORIZONS],
         "baseline": s.get("baseline_rates"),
         "factors": json.loads(r["factors"]),
         "peers": {"industry": r.get("cpv2"), "industry_percentile": float(r["pct_industry"]),
-                  "size_band": r.get("size_band"), "size_percentile": float(r["pct_size"])},
+                  "size_band": r.get("size_band"), "size_percentile": float(r["pct_size"]),
+                  "overall_percentile": float(r["pct_all"]) if "pct_all" in r else None},
         "history": {k: (None if pd.isna(r.get(k)) else float(r.get(k))) for k in
                     ("bids_12m", "wins_12m", "value_won_12m", "buyers_12m", "prior_decisions", "cobidders_sanctioned",
                      "dasu_concluded", "dasu_violations")},

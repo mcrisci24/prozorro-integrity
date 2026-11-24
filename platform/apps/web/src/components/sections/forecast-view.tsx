@@ -27,17 +27,22 @@ type Status = {
   };
 };
 type Factor = { feature: string; label: string; value: number | string | null; effect: "raises" | "lowers"; log_odds: number };
+type Gate = { state: string; detail?: string };
 type Company = {
   validated: boolean;
+  decision_grade: boolean;
+  evidence: { level: string; reason?: string };
+  gates: { ranking: Gate; calibration: Gate; horizons: Record<string, { window: [string, string]; state: string }>; freshness: { prediction_date: string; age_days: number; state: string } };
+  outcome: string;
   edrpou: string;
   name: string;
   prediction_date: string;
   model_version: string;
-  probabilities: Record<"3" | "6" | "12" | "24", number>;
+  probabilities: Record<"3" | "6" | "12" | "24", number | null>;
   curve: { months: number; p: number }[];
   baseline: Record<string, number>;
   factors: Factor[];
-  peers: { industry: string; industry_percentile: number; size_band: string; size_percentile: number };
+  peers: { industry: string; industry_percentile: number; size_band: string; size_percentile: number; overall_percentile: number | null };
   history: Record<string, number | null>;
   completeness: Record<string, boolean>;
   uncertainty: string;
@@ -114,7 +119,7 @@ function ValidationStrip({ s }: { s: Status }) {
   const v = s.validation!;
   return (
     <Stagger className="grid grid-cols-1 gap-3 md:grid-cols-3">
-      <Kpi value={num(v.final_test_12m.roc_auc, locale, 2)} label={t("ранжування на тесті 2025 р. (ROC AUC, 12 міс.)", "ranking on the 2025 test (ROC AUC, 12 months)")} sub={t("0,5 = випадково; лише розмір компанії: 0,67", "0.5 = chance; company size alone: 0.67")} source="research" />
+      <Kpi value={num(v.final_test_12m.roc_auc, locale, 2)} label={t("ранжування на тесті 2025 р. до виправлення витоків (ROC AUC, 12 міс.)", "ranking on the 2025 test before the leakage correction (ROC AUC, 12 months)")} sub={t("тест переоцінювали; перевалідація триває", "the test was re-evaluated; revalidation under way")} source="research" />
       <Kpi value={`${num(v.final_test_12m.top1pct.lift, locale, 1)}×`} label={t("частота рішень у верхньому 1% проти середньої", "decision rate in the top 1% against the average")} sub={t("тест 2025 р., 12 місяців", "2025 test, 12 months")} source="research" />
       <Kpi value={`${num(v.calibration_range_seen[0], locale, 2)}–${num(v.calibration_range_seen[1], locale, 2)}`} label={t("прогноз / факт у різні періоди", "predicted / observed across test periods")} sub={t("рівень залежить від активності АМКУ; ранг надійніший", "the level follows AMCU's activity; the rank is firmer")} source="research" />
     </Stagger>
@@ -151,10 +156,37 @@ function CompanyForecast({ c }: { c: Company }) {
         </div>
         <Badge tone="info">{t("ймовірність дій АМКУ, не вини", "probability of AMCU action, not of guilt")}</Badge>
       </div>
+      {!c.decision_grade && (
+        <div role="note" className="rounded-2xl border border-warn/40 bg-warn/10 px-4 py-3 text-[13.5px] text-ink2">
+          <b>{t("Експериментальний результат для досліджень.", "Experimental research output.")}</b>{" "}
+          {t("Не для рішень щодо компанії: і ймовірності, і ранги ще не пройшли перевалідацію з виправленими витоками.",
+            "Not for decisions about a company: probabilities and ranks have not yet passed the leakage-corrected revalidation.")}{" "}
+          {t("Що прогнозується:", "What is predicted:")} {c.outcome}.
+        </div>
+      )}
+      <div className="flex flex-wrap gap-2 text-[12.5px]">
+        <Badge tone={c.gates.ranking.state === "pass" ? "good" : "warn"}>{t("ранжування", "ranking")}: {c.gates.ranking.state}</Badge>
+        <Badge tone={c.gates.calibration.state === "pass" ? "good" : "crit"}>{t("калібрування", "calibration")}: {c.gates.calibration.state}</Badge>
+        <Badge tone={c.gates.freshness.state === "current" ? "good" : "warn"}>{t("свіжість", "freshness")}: {c.gates.freshness.state} ({c.gates.freshness.age_days} {t("дн.", "days")})</Badge>
+        {c.peers.overall_percentile !== null && (
+          <Badge tone="neutral">{t("вища за", "higher than")} {num(c.peers.overall_percentile * 100, locale, 0)}% {t("компаній", "of companies")}</Badge>
+        )}
+      </div>
       <Stagger className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        {H.map((h) => (
-          <Kpi key={h} value={pct(c.probabilities[h], locale)} label={t(`протягом ${h} міс.`, `within ${h} months`)} sub={`${t("середнє", "average")} ${pct(c.baseline[h], locale)}`} source="research" />
-        ))}
+        {H.map((h) => {
+          const g = c.gates.horizons[h];
+          const p = c.probabilities[h];
+          return (
+            <Kpi
+              key={h}
+              value={p === null ? t("завершено", "ended") : pct(p, locale)}
+              label={t(`до ${date(g.window[1], locale)} (${h} міс.)`, `to ${date(g.window[1], locale)} (${h} months)`)}
+              sub={p === null ? t("вікно минуло: історичний прогноз, не поточний", "window has passed: a historical forecast, not a current one")
+                : `${g.state === "not validated" ? t("не валідовано · ", "not validated · ") : t("експериментально · ", "experimental · ")}${t("середнє", "average")} ${pct(c.baseline[h], locale)}`}
+              source="research"
+            />
+          );
+        })}
       </Stagger>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Panel title={t("Накопичений ризик", "Cumulative risk")} subtitle={c.uncertainty}>

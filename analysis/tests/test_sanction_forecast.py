@@ -193,3 +193,62 @@ def test_cluster_bootstrap_keeps_clusters_together():
     w = np.ones(4)
     vals = S.cluster_bootstrap(lambda ww: (ww[0] == ww[1]) and (ww[2] == ww[3]), clusters, w, n=50)
     assert vals.all()
+
+
+# ------------------------------------------------------------------ phase II: point-in-time design (panel_pit, experiments)
+import panel_pit as PP  # noqa: E402
+import experiments as EX  # noqa: E402
+import intensity as IN  # noqa: E402
+
+
+def _w_pit_expr(sql: str) -> str:
+    i = sql.index("AS stratum,")
+    return sql[i: sql.index("AS w_pit", i)]
+
+
+def test_point_in_time_sample_uses_no_future_information():
+    sql = PP.panel_sql()
+    expr = _w_pit_expr(sql)
+    assert "ever" not in expr and "e.code" not in expr          # the ever-named list only feeds w_old
+    assert "own_pub" in expr and "cob_pub" in expr and "bids_12m_all" in expr
+    assert "s.first_seen < p.t" in sql                           # own and co-bidder findings must be public at t
+
+
+def test_publication_aware_history_features():
+    sql = PP.panel_sql()
+    assert "s.seen < p.t AND s.dd < p.t" in sql                  # prior findings counted once listed
+    assert "sp.first_seen < r.t" in sql                          # co-bidders' findings counted once listed
+
+
+def test_no_appeal_or_review_status_in_features_or_labels():
+    sql = PP.panel_sql().lower()
+    for bad in ("court_", "status_last", "review_"):
+        assert bad not in sql
+
+
+def test_finding_listed_after_the_cutoff_is_not_a_training_event():
+    df = pd.DataFrame({"t": pd.to_datetime(["2022-07-01", "2022-07-01"]),
+                       "next_dd": pd.to_datetime(["2022-09-01", "2022-09-01"]),
+                       "next_seen": pd.to_datetime(["2022-09-05", "2023-05-15"])})
+    tm, ev = EX.labels(df, pd.Timestamp("2023-01-01"), pd.Timestamp("2023-01-01"), "pub")
+    assert ev.tolist() == [1, 0] and tm[1] == pytest.approx(6.0)
+    tm, ev = EX.labels(df, pd.Timestamp("2023-01-01"), pd.Timestamp("2023-01-01"), "dd")
+    assert ev.tolist() == [1, 1]                                 # the old rule counted it
+
+
+def test_row_recalibration_keeps_curves_monotone():
+    rng = np.random.default_rng(5)
+    Fm = S.cumulative(rng.uniform(0, 0.2, size=(200, 4)))
+    G = EX.recal_rows(Fm, rng.uniform(0.3, 3, 200))
+    assert (np.diff(G, axis=1) >= -1e-12).all()
+
+
+def test_intensity_series_uses_only_mature_listed_months():
+    ev = pd.DataFrame({"code": ["a", "b", "c"], "dd": pd.to_datetime(["2023-01-10", "2023-02-10", "2023-03-10"]),
+                       "seen": pd.to_datetime(["2023-01-15", "2023-06-01", "2023-03-12"])})
+    ev["m"] = ev.dd.dt.to_period("M")
+    expo = pd.Series(100.0, index=pd.period_range("2021-01", "2024-12", freq="M"))
+    s = IN.series_at(ev, expo, pd.Timestamp("2023-05-01"))
+    assert pd.Period("2023-03", "M") not in s.index              # month end + 60 days is after the cutoff
+    assert s.loc[pd.Period("2023-02", "M"), "n"] == 0            # decided in Feb but listed in June: unknown at May 1
+    assert s.loc[pd.Period("2023-01", "M"), "n"] == 1

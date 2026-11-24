@@ -73,6 +73,12 @@ The final fold was evaluated in runs 1 and 2 before run 3, so its result is less
 the fresh fold was evaluated only in run 3. Both defects were found from diagnostics (implausible calibration,
 in-sample hazards), not from the final-fold score.
 
+**Independence, reviewed in F4 (24 Nov):** the 2025 fold is a re-evaluated holdout, not untouched; run 1's gate
+outcome and run 2's full 2025 metrics were known when the fixes and the stronger-ridge Cox candidate were added.
+The fresh check is not independent: 85% of its companies and 242 of its 267 event decisions are shared with the
+2025 cohort, over an overlapping window. Two data-level look-aheads (outcome-dependent sampling; decision dates
+instead of publication dates) affect every fold. See `F4_test_independence_review.md`.
+
 ## Dependence and selection
 
 - Repeated dates of one company and co-defendants named in one decision are resampled together.

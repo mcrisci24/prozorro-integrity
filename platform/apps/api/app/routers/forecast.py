@@ -34,8 +34,10 @@ def get_company(code: str, c: Ctx = Depends(metered("forecast"))):
 
 
 @router.post("/company/{code}/scenario")
-def post_scenario(code: str, changes: dict = Body(..., embed=True), c: Ctx = Depends(require("analyst"))):
-    """Analysts and above only: how the estimate moves when selected inputs change (association, not cause)."""
+def post_scenario(code: str, changes: dict = Body(..., embed=True), c: Ctx = Depends(require("analyst")),
+                  _m: Ctx = Depends(metered("forecast_scenario"))):
+    """Analysts and above only, logged and rate-limited per organization (metered usage events): how the estimate
+    moves when selected inputs change. An association in past data, not cause, and not guidance on avoiding scrutiny."""
     try:
         out = svc.scenario(code, changes, c.viewer)
     except svc.NotValidated as e:

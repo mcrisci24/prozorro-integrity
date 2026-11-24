@@ -72,3 +72,31 @@ def test_served_trees_reproduce_the_scored_file():
     for _, r in sc.sample(25, random_state=1).iterrows():
         c = svc.curve(model, r[[f"x_{j}" for j in range(len(names))]].to_numpy(float))
         assert [c[k] for k in ("3", "6", "12", "24")] == pytest.approx([r.p3, r.p6, r.p12, r.p24], abs=1e-6)
+
+
+def test_gates_expire_windows_and_keep_unrevalidated_output_experimental():
+    import datetime as dt
+    s = {"prediction_date": "2026-04-01"}
+    g = svc.gates(s, today=dt.date(2026, 11, 24))
+    assert g["horizons"]["3"]["state"] == "expired" and g["horizons"]["6"]["state"] == "expired"
+    assert g["horizons"]["12"]["state"] == "open" and g["horizons"]["24"]["state"] == "not validated"
+    assert g["ranking"]["state"] == "experimental" and g["calibration"]["state"] == "fail"
+    assert g["freshness"]["state"] == "stale"
+    g2 = svc.gates({**s, "revalidation": {"ranking_pass": True, "calibration_pass": True, "h24_validated": True}},
+                   today=dt.date(2026, 4, 10))
+    assert g2["ranking"]["state"] == "pass" and g2["freshness"]["state"] == "current" and g2["horizons"]["24"]["state"] == "open"
+
+
+@pytest.mark.skipif(not BUILT.exists(), reason="forecast not built")
+def test_company_hides_expired_windows_and_is_not_decision_grade():
+    st = json.loads(BUILT.read_text(encoding="utf-8"))
+    if not st.get("validated"):
+        pytest.skip("forecast not validated")
+    sc = pd.read_parquet(BUILT.parent / st["scores_file"])
+
+    class V:
+        personal_data = False
+        en = True
+    out = svc.company(sc.edrpou.iloc[0], V())
+    assert out["decision_grade"] is False and out["evidence"]["level"] == "experimental"
+    assert out["probabilities"]["3"] is None and out["probabilities"]["6"] is None   # windows ended by Nov 2026
