@@ -1,5 +1,6 @@
 import {
   Briefcase,
+  CalendarClock,
   ChartNoAxesCombined,
   FileSearch,
   Gauge,
@@ -30,6 +31,7 @@ export const NAV: NavGroup[] = [
     items: [
       { href: "/xray", n: 10, uk: "Рентген тендера", en: "Tender X-ray", icon: ScanSearch, flagship: true },
       { href: "/registers", n: 5, uk: "Реєстри", en: "Registers", icon: FileSearch },
+      { href: "/forecast", uk: "Прогноз санкцій", en: "Sanction forecast", icon: CalendarClock },
     ],
   },
   {

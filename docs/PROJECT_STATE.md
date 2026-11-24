@@ -802,3 +802,37 @@ data.gov.ua; Ukrainian government hosts look blocked from this machine.
   hour.
 - **The catch-up loop** (scratchpad `catchup.sh`) now retries a failed or early-stopped run after
   5 minutes, at most 8 times in a row and 16 good runs in all. Progress: `data/logs/catchup.log`.
+
+## 2026-11-24: validation audit finished; sanction forecast built and validated; deck redesigned
+
+**Gate artifacts:** `docs/audit/P11_validation_audit_findings.md` (part 2), `data/gold/validation_audit.json`,
+`docs/forecast/F1-F3`, `data/gold/forecast/` (model_report.json, forecast_status.json, scores, model),
+`docs/CORRECTIONS.md`, `docs/strategy/assessment_2026-11-24.md`, `deliverables/Integrity_Console_Overview_Nov2026.pptx`.
+
+**Validation audit (`reproduced`, dated tables):** cheapest bid lost 295/4,604 (6.4%) vs 3/4,518; ratio 96.5
+[31-301] (114 was the live-table, violation-denominator figure). Audit status: 0 row-level disagreements. Linked
+bidders forward 9.8% vs 3.3%. Buyer favoritism not robust out of time; officer favoritism on 28 audits. Among
+audited tenders only cheapest-bid-lost adds value. Money: ₴4.71bn/yr price gap, 10.8% confirmed share (3.1-20.8%),
+scenario ₴97-510M/yr; recovery not measured (26% is remediation).
+
+**Sanction forecast:** LightGBM discrete-time hazard on a point-in-time company panel (22 quarterly dates,
+12-month windows). Final 2025: 12-month AUC 0.724 [0.706-0.742], +0.04-0.07 over size, calibration 1.00, slope
+0.95: gate passed (run 3; runs 1-2 had defects, kept). Fresh Oct 2025 / Jan 2026: 6-month AUC 0.783. Calibration
+varies 0.27-2.33 across periods, so the product leads with rank. Scored 41,721 companies as of 1 Apr 2026. API
+`/api/v1/forecast/*`, page Investigate → Sanction forecast. Tests: 21 forecast + 43 API unit tests pass; web
+typecheck passes.
+
+**Corrections applied:** pitch builder (docx rebuilt to `_corrected.docx`: the original was open in Word),
+scorecard brief rebuilt, X-ray tiles and DASU states (dashboard, API, contract, web), market segments, C21-C23
+notes. Old docx in `deliverables/archive/2026-11-24_before_correction/`.
+
+**Still open:**
+1. Video script (Claude Doc) corrected in place (rev 45); its scene 5 figures still to fill.
+2. Rebuild the pitch in place once Word is closed: `py -3.12 analysis/reports/build_pitch_docx.py`, then delete
+   `deliverables/Integrity_Console_Elevator_and_Idea_Pitch_corrected.docx`.
+3. Catch-up loop: feed reached 2026-07-10 (run 7 started 15:01). When it finishes: newest tender date, run the
+   Prozorro scheduled task once, recapture the Streamlit regression baseline.
+4. Forecast refresh to a later prediction date needs a new dated bid table (F3, "Refresh").
+5. Validation roadmap studies 1-2 (random audit sample, timed trial) need a partner.
+
+**Next command:** `py -3.12 analysis/reports/build_pitch_docx.py` (after closing Word).

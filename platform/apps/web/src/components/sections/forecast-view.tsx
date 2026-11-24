@@ -1,0 +1,250 @@
+"use client";
+
+import { useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useState } from "react";
+import { axis, base, EChart, type Tokens } from "@/components/charts/echart";
+import { DataTable } from "@/components/data/data-table";
+import { Reveal, Stagger } from "@/components/motion/reveal";
+import { Badge, Button, ErrorState, Field, Input, Kpi, Loading, PageHeader, Panel, Why } from "@/components/ui/primitives";
+import { useApi, useApiMutation, useMe } from "@/lib/api";
+import { date, num, uahShort, type Loc } from "@/lib/format";
+import { usePrefs } from "@/lib/prefs";
+
+type Status = {
+  available: boolean;
+  validated: boolean;
+  message?: string;
+  version?: string;
+  model?: string;
+  prediction_date?: string;
+  uncertainty?: string;
+  meaning?: string;
+  data?: Record<string, string>;
+  validation?: {
+    final_test_12m: { roc_auc: number; pr_auc: number; base_rate: number; calibration_in_the_large: number; top1pct: { precision: number; lift: number } };
+    rolling_12m_auc: Record<string, number>;
+    calibration_range_seen: [number, number];
+  };
+};
+type Factor = { feature: string; label: string; value: number | string | null; effect: "raises" | "lowers"; log_odds: number };
+type Company = {
+  validated: boolean;
+  edrpou: string;
+  name: string;
+  prediction_date: string;
+  model_version: string;
+  probabilities: Record<"3" | "6" | "12" | "24", number>;
+  curve: { months: number; p: number }[];
+  baseline: Record<string, number>;
+  factors: Factor[];
+  peers: { industry: string; industry_percentile: number; size_band: string; size_percentile: number };
+  history: Record<string, number | null>;
+  completeness: Record<string, boolean>;
+  uncertainty: string;
+  meaning: string;
+  data: Record<string, string>;
+};
+type Hit = { edrpou: string; name: string; p12: number };
+type Scenario = { before: Record<string, number>; after: Record<string, number>; note: string };
+
+const H = ["3", "6", "12", "24"] as const;
+const pct = (p: number, loc: Loc) => `${num(p * 100, loc, p < 0.01 ? 2 : 1)}%`;
+
+export function ForecastView() {
+  const { t, locale } = usePrefs();
+  const router = useRouter();
+  const sp = useSearchParams();
+  const code = sp.get("code") ?? "";
+  const [q, setQ] = useState(code);
+  const st = useApi<Status>("/forecast/status");
+  const hits = useApi<{ rows: Hit[] }>(q.length >= 2 && !/^\d{8,10}$/.test(q) ? "/forecast/search" : null, { q });
+  const co = useApi<Company>(code ? `/forecast/company/${code}` : null);
+  const go = (c: string) => router.push(`/forecast?code=${encodeURIComponent(c)}`);
+
+  const s = st.data;
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow={t("Розслідування · прогноз", "Investigate · forecast")}
+        title={t("Прогноз санкцій АМКУ для компанії", "Sanction forecast for a company")}
+        lede={t(
+          "Імовірність, що АМКУ назве компанію в рішенні про антиконкурентні узгоджені дії протягом 3, 6, 12 або 24 місяців, за публічними даними на дату прогнозу. Це не ймовірність вини чи корупції.",
+          "The probability that the Antimonopoly Committee names a company in a decision on anticompetitive concerted actions within 3, 6, 12 or 24 months, from public records as of the prediction date. Not a probability of guilt or corruption.",
+        )}
+      />
+      {st.error && <ErrorState error={st.error} />}
+      {s && !s.validated && (
+        <Panel title={t("Прогноз не показується", "No forecast is shown")}>
+          <Why>{s.message ?? t("Модель не пройшла перевірку.", "The model did not pass validation.")}</Why>
+        </Panel>
+      )}
+      {s?.validated && (
+        <>
+          <ValidationStrip s={s} />
+          <Panel>
+            <Field label={t("ЄДРПОУ або назва", "EDRPOU or name")}>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <Input value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && /^\d{8,10}$/.test(q) && go(q)} placeholder="ЄДРПОУ / назва" className="h-10" />
+                <Button variant="primary" onClick={() => /^\d{8,10}$/.test(q) && go(q)}>{t("Показати", "Show")}</Button>
+              </div>
+            </Field>
+            {!!hits.data?.rows.length && (
+              <DataTable
+                className="mt-3"
+                rows={hits.data.rows}
+                cols={[
+                  { key: "name", label: t("Компанія", "Company"), href: (x) => `/forecast?code=${x.edrpou}` },
+                  { key: "edrpou", label: "ЄДРПОУ" },
+                  { key: "p12", label: t("12 міс.", "12 months"), align: "right", render: (x) => pct(x.p12, locale) },
+                ]}
+              />
+            )}
+          </Panel>
+        </>
+      )}
+      {co.error && <ErrorState error={co.error} />}
+      {co.isFetching && !co.data && <Loading label={t("Рахуємо…", "Loading the forecast…")} />}
+      {co.data?.validated && <CompanyForecast c={co.data} />}
+    </div>
+  );
+}
+
+function ValidationStrip({ s }: { s: Status }) {
+  const { t, locale } = usePrefs();
+  const v = s.validation!;
+  return (
+    <Stagger className="grid grid-cols-1 gap-3 md:grid-cols-3">
+      <Kpi value={num(v.final_test_12m.roc_auc, locale, 2)} label={t("ранжування на тесті 2025 р. (ROC AUC, 12 міс.)", "ranking on the 2025 test (ROC AUC, 12 months)")} sub={t("0,5 = випадково; лише розмір компанії: 0,67", "0.5 = chance; company size alone: 0.67")} source="research" />
+      <Kpi value={`${num(v.final_test_12m.top1pct.lift, locale, 1)}×`} label={t("частота рішень у верхньому 1% проти середньої", "decision rate in the top 1% against the average")} sub={t("тест 2025 р., 12 місяців", "2025 test, 12 months")} source="research" />
+      <Kpi value={`${num(v.calibration_range_seen[0], locale, 2)}–${num(v.calibration_range_seen[1], locale, 2)}`} label={t("прогноз / факт у різні періоди", "predicted / observed across test periods")} sub={t("рівень залежить від активності АМКУ; ранг надійніший", "the level follows AMCU's activity; the rank is firmer")} source="research" />
+    </Stagger>
+  );
+}
+
+function CompanyForecast({ c }: { c: Company }) {
+  const { t, locale } = usePrefs();
+  const me = useMe();
+  const analyst = ["analyst", "admin", "owner"].includes(me.data?.org?.role ?? me.data?.role ?? "");
+  const curve = useCallback(
+    (tk: Tokens) => ({
+      ...base(tk),
+      grid: { left: 8, right: 16, top: 40, bottom: 8, containLabel: true },
+      xAxis: { type: "value", min: 0, max: 24, interval: 3, name: t("місяців після дати прогнозу", "months after the prediction date"), nameLocation: "middle", nameGap: 28, ...axis(tk) },
+      yAxis: { type: "value", ...axis(tk), axisLabel: { formatter: (x: number) => `${num(x * 100, locale, 1)}%`, color: tk.muted } },
+      tooltip: { ...(base(tk).tooltip as object), trigger: "axis", valueFormatter: (x: number) => pct(x, locale) },
+      series: [
+        { name: t("ця компанія", "this company"), type: "line", step: false, symbolSize: 8, data: c.curve.map((p) => [p.months, p.p]), lineStyle: { width: 2, color: tk.crit }, itemStyle: { color: tk.crit } },
+        { name: t("середнє серед усіх", "average of all companies"), type: "line", symbolSize: 6, data: [[0, 0], ...H.map((h) => [Number(h), c.baseline[h]])], lineStyle: { width: 2, type: "dashed", color: tk.muted }, itemStyle: { color: tk.muted } },
+      ],
+      legend: { top: 0, left: 0, textStyle: { color: tk.ink2 } },
+    }),
+    [c, t, locale],
+  );
+  return (
+    <Reveal className="space-y-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="font-serif text-[26px] font-semibold text-ink">{c.name || c.edrpou}</h2>
+          <div className="text-[13px] text-muted">
+            ЄДРПОУ {c.edrpou} · {t("дата прогнозу", "prediction date")} {date(c.prediction_date, locale)} · {t("модель", "model")} {c.model_version}
+          </div>
+        </div>
+        <Badge tone="info">{t("ймовірність дій АМКУ, не вини", "probability of AMCU action, not of guilt")}</Badge>
+      </div>
+      <Stagger className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        {H.map((h) => (
+          <Kpi key={h} value={pct(c.probabilities[h], locale)} label={t(`протягом ${h} міс.`, `within ${h} months`)} sub={`${t("середнє", "average")} ${pct(c.baseline[h], locale)}`} source="research" />
+        ))}
+      </Stagger>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <Panel title={t("Накопичений ризик", "Cumulative risk")} subtitle={c.uncertainty}>
+          <EChart option={curve} height={280} label={t("Накопичений ризик", "Cumulative risk")} table={{ columns: [t("місяців", "months"), t("ймовірність", "probability")], rows: c.curve.map((p) => [p.months, pct(p.p, locale)]) }} />
+        </Panel>
+        <Panel title={t("Що вплинуло на оцінку", "What moved the estimate")} subtitle={t("внесок у ризик 6–12 міс. (log-odds); асоціації в минулих даних, не причини", "contribution to the 6-12 month hazard (log-odds); associations in past data, not causes")}>
+          <DataTable
+            rows={c.factors}
+            cols={[
+              { key: "label", label: t("Ознака", "Factor") },
+              { key: "value", label: t("Значення", "Value"), render: (x) => (x.value === null ? "–" : typeof x.value === "number" ? num(x.value, locale, Number.isInteger(x.value) || Math.abs(x.value) >= 100 ? 0 : 2) : x.value) },
+              { key: "effect", label: t("Вплив", "Effect"), render: (x) => <Badge tone={x.effect === "raises" ? "warn" : "good"}>{x.effect === "raises" ? t("підвищує", "raises") : t("знижує", "lowers")}</Badge> },
+            ]}
+          />
+        </Panel>
+      </div>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <Panel title={t("Порівняння з подібними", "Against peers")}>
+          <p className="text-[14px] text-ink2">
+            {t("Вища за", "Higher than")} <b>{num(c.peers.industry_percentile * 100, locale, 0)}%</b> {t("компаній галузі CPV", "of companies in CPV division")} {c.peers.industry}
+            {"; "}
+            {t("вища за", "higher than")} <b>{num(c.peers.size_percentile * 100, locale, 0)}%</b> {t("компаній того ж розміру", "of companies of the same size")} ({c.peers.size_band}).
+          </p>
+        </Panel>
+        <Panel title={t("Історія (12 міс. до дати прогнозу)", "History (12 months before the prediction date)")}>
+          <ul className="space-y-1 text-[13.5px] text-ink2">
+            <li>{t("ставок на лоти", "lot bids")}: {num(c.history.bids_12m ?? 0, locale)} · {t("перемог", "wins")}: {num(c.history.wins_12m ?? 0, locale)}</li>
+            <li>{t("виграно", "value won")}: {uahShort(c.history.value_won_12m ?? 0, locale)} · {t("замовників", "buyers")}: {num(c.history.buyers_12m ?? 0, locale)}</li>
+            <li>{t("попередніх рішень АМКУ", "earlier AMCU decisions")}: {num(c.history.prior_decisions ?? 0, locale)} · {t("суперників з рішеннями АМКУ", "rivals named by AMCU")}: {num(c.history.cobidders_sanctioned ?? 0, locale)}</li>
+            <li>{t("висновків ДАСУ (12 міс.)", "state-audit conclusions (12 months)")}: {num(c.history.dasu_concluded ?? 0, locale)} · {t("з порушенням", "with a violation")}: {num(c.history.dasu_violations ?? 0, locale)}</li>
+          </ul>
+        </Panel>
+        <Panel title={t("Повнота і свіжість даних", "Data completeness and freshness")}>
+          <ul className="space-y-1 text-[13px] text-ink2">
+            {Object.entries(c.completeness).map(([k, v]) => (
+              <li key={k}>{v ? "✓" : "–"} {k}</li>
+            ))}
+            <li className="pt-1 text-muted">{t("ставки до", "bids to")} {c.data.bids_to} · {t("рішення АМКУ до", "AMCU decisions to")} {c.data.amcu_decisions_to}</li>
+          </ul>
+        </Panel>
+      </div>
+      <Why>{c.meaning}</Why>
+      {analyst && <ScenarioPanel c={c} />}
+    </Reveal>
+  );
+}
+
+function ScenarioPanel({ c }: { c: Company }) {
+  const { t, locale } = usePrefs();
+  const [vals, setVals] = useState<Record<string, string>>({
+    prior_decisions: String(c.history.prior_decisions ?? 0),
+    cobidders_sanctioned: String(c.history.cobidders_sanctioned ?? 0),
+    value_won_12m: String(Math.round(c.history.value_won_12m ?? 0)),
+    buyers_12m: String(c.history.buyers_12m ?? 0),
+  });
+  const m = useApiMutation<{ changes: Record<string, number> }, Scenario>("POST", () => `/forecast/company/${c.edrpou}/scenario`);
+  const labels: Record<string, [string, string]> = {
+    prior_decisions: ["попередніх рішень АМКУ", "earlier AMCU decisions"],
+    cobidders_sanctioned: ["суперників з рішеннями АМКУ", "rivals named by AMCU"],
+    value_won_12m: ["виграно за 12 міс., ₴", "value won in 12 months, UAH"],
+    buyers_12m: ["замовників за 12 міс.", "buyers in 12 months"],
+  };
+  return (
+    <Panel
+      title={t("Сценарій (лише для аналітиків)", "Scenario (analysts only)")}
+      subtitle={t("Як змінюється оцінка, якщо змінити вибрані дані. Асоціація в минулих даних, не наслідок дій і не порада, як уникнути перевірки.", "How the estimate moves when selected inputs change. An association in past data, not the effect of any action, and not advice on avoiding scrutiny.")}
+    >
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
+        {Object.keys(labels).map((k) => (
+          <Field key={k} label={t(labels[k][0], labels[k][1])}>
+            <Input value={vals[k]} onChange={(e) => setVals({ ...vals, [k]: e.target.value })} className="h-9" />
+          </Field>
+        ))}
+      </div>
+      <Button className="mt-3" variant="primary" onClick={() => m.mutate({ changes: Object.fromEntries(Object.entries(vals).map(([k, v]) => [k, Number(v) || 0])) })}>
+        {t("Перерахувати", "Recalculate")}
+      </Button>
+      {m.error && <ErrorState error={m.error} className="mt-3" />}
+      {m.data && (
+        <table className="mt-3 text-[13.5px]">
+          <thead>
+            <tr className="text-muted"><th className="pr-6 text-left">{t("горизонт", "horizon")}</th><th className="pr-6 text-right">{t("зараз", "now")}</th><th className="text-right">{t("сценарій", "scenario")}</th></tr>
+          </thead>
+          <tbody>
+            {H.map((h) => (
+              <tr key={h}><td className="pr-6">{h} {t("міс.", "months")}</td><td className="pr-6 text-right">{pct(m.data.before[h], locale)}</td><td className="text-right">{pct(m.data.after[h], locale)}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </Panel>
+  );
+}
