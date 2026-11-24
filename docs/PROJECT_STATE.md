@@ -747,3 +747,22 @@ DEVIATIONS.md).
     change, not a code one.
   - The 17 Nov Streamlit baseline is now stale for every live-data check. **Recapture it once the
     catch-up finishes** (`platform/baseline/capture_streamlit_baseline.py`), then rerun the tests.
+
+## 2026-11-24: free alternatives compared (from public descriptions; none could be tested from here)
+
+**Compared:**
+
+- Prozorro's own risk-indicator system (about 40 rule-based indicators, chosen by expert
+  consultation, flagged tenders sent to DASU);
+- ProACT (World Bank / GTI, 19 indicators, 46 countries);
+- ARACHNE (EU funds only, 100+ indicators);
+- the TI Ukraine / YouControl link tool;
+- BI Prozorro.
+
+**Finding:** they win on coverage, freshness, adoption and price. Ours is the only one I found that
+shows on each flag how well it held up against later enforcement. It also puts register links
+(owners, contacts, AMCU history, successors, officers) on one tender page with an evidence export.
+
+**Idea (not started):** score the state's own ~40 risk indicators against DASU and AMCU outcomes,
+the way C21/C22 did for "cheapest bid lost": which official indicators actually find violations.
+It would turn the main free competitor into an input.
