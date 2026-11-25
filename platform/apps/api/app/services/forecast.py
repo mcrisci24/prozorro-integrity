@@ -96,9 +96,9 @@ def search(q: str, viewer: Viewer, limit: int = 20) -> dict:
 STALE_DAYS = 45
 EVIDENCE = {
     "level": "experimental",
-    "reason": ("Validated before the leakage review (docs/forecast/F4): the 2025 test was re-evaluated, the fresh check "
-               "overlaps it, the training sample used later findings and decisions counted before they were public. "
-               "Point-in-time revalidation (F6-F7) is under way. Research use only; not for decisions about a company."),
+    "reason": ("After the point-in-time revalidation (docs/forecast/F7) the ranking held up on past data but has not yet "
+               "been tested prospectively, and the probability level failed calibration in every period, so probabilities "
+               "are withheld. Research use only; not for decisions about a company."),
 }
 
 
@@ -118,7 +118,7 @@ def gates(s: dict, today: dt.date | None = None) -> dict:
     age = (today - pdate).days
     fresh = s.get("freshness") or {}
     return {
-        "ranking": {"state": "pass" if rv.get("ranking_pass") else "experimental",
+        "ranking": {"state": ("pass" if rv.get("prospective_pass") else "retrospective pass") if rv.get("ranking_pass") else "experimental",
                     "detail": rv.get("ranking_detail") or "out-of-time AUC 0.72 before the leakage correction; revalidation pending"},
         "calibration": {"state": "pass" if rv.get("calibration_pass") else "fail",
                         "detail": rv.get("calibration_detail") or "predicted / observed 0.27-2.33 across test periods"},

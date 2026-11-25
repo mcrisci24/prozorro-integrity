@@ -55,14 +55,14 @@ version of this file, which put it mainly in fold A). Training rows of the point
 
 | Fold (cutoff) | Training events, decision-date rule | Listed only after the cutoff | Rows whose co-bidder history changes | Original sample: rows chosen by later findings |
 |---|---:|---:|---:|---:|
-| A (2023-01) | 702 | 33 (4.0%) | 0.44% | 12.5% |
+| A (2023-01) | 702 | 33 (4.0%) | 0.44% | 12.4% |
 | B (2024-01) | 1,754 | 43 (2.4%) | 0.41% | 11.1% |
 | final (2025-01) | 2,980 | 0 | 0.44% | 8.0% |
 | fresh (2025-10) | 4,624 | 56 (1.2%) | 0.57% | 4.5% |
 
 - Publication look-ahead exists in every fold but is small: at most 4% of training events, and under 0.6% of
   rows for any history feature (own prior findings: under 0.04%).
-- The future-informed sample is the larger issue, at 4.5-12.5% of training rows.
+- The future-informed sample is the larger issue, at 4.5-12.4% of training rows.
 - Appeal and review status are not used anywhere (tested). Court outcomes appear a median of 468 days after the
   decision, so using them would be strong look-ahead.
 

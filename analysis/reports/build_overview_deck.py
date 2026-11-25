@@ -146,6 +146,10 @@ def table(s, x, y, w, cols, rows, widths, size=12, row_h=0.36, head_fill=TEAL):
 def build() -> None:
     va = json.loads((GOLD / "validation_audit.json").read_text(encoding="utf-8"))
     fr = json.loads((GOLD / "forecast" / "model_report.json").read_text(encoding="utf-8"))
+    xp = json.loads((GOLD / "forecast" / "experiments_fullpop.json").read_text(encoding="utf-8"))
+    rv = json.loads((GOLD / "forecast" / "revalidation.json").read_text(encoding="utf-8"))
+    pit = json.loads((GOLD / "forecast" / "amcu_point_in_time.json").read_text(encoding="utf-8"))
+    leak = json.loads((GOLD / "forecast" / "leakage_by_fold.json").read_text(encoding="utf-8"))
     chosen = fr["gate_result"]["model"]
     fin = fr["folds"]["final"]["models"][chosen]["by_h"]["12"]
     fresh = fr["folds"]["fresh"]["models"][chosen]["by_h"]["6"]
@@ -270,20 +274,21 @@ def build() -> None:
 
     # 8 -------------------------------------------------------------------------------- forecast
     s = add(); bg(s, WHITE)
-    title(s, "New: forecasting regulatory action for any company")
-    picture(s, FIG / "forecast_crop.png", 0.7, 1.55, h=5.4)
+    title(s, "New: a forward-looking risk ranking")
+    picture(s, FIG / "forecast_crop.png", 0.7, 1.55, w=7.6)
     text(s, 8.55, 1.7, 4.1, 5.0, [
-        [("Built and validated", {"bold": True, "color": TEAL, "size": 19})],
-        "Probability that the competition authority names a company within 3, 6, 12 or 24 months.",
-        "Ranks companies well beyond size alone on years it never saw.",
-        [("Read the rank, not just the number: ", {"bold": True, "color": INK}),
-         ("the level follows how hard the regulator is enforcing.", {})],
+        [("Rebuilt without look-ahead", {"bold": True, "color": TEAL, "size": 19})],
+        "Ranks every company by its chance of an AMCU bid-rigging finding in the next 3 to 24 months, from what was public at the time.",
+        "The ranking held up on later years. The probability level did not: it moves with how hard AMCU enforces.",
+        [("So the product shows the rank and withholds the number ", {"bold": True, "color": INK}),
+         ("until a prospective test passes.", {})],
         [("Not a probability of guilt.", {"italic": True, "color": MUTED})]], size=15, space=10)
-    notes(s, f"Final test (2025 prediction dates, 12 months): ROC AUC {fin['roc_auc']:.2f}; the top 1% of companies "
-             f"were named {fin['top1pct']['lift']:.1f} times as often as average. Fresh check on dates never "
-             f"evaluated before (Oct 2025, Jan 2026, 6 months): ROC AUC {fresh['roc_auc']:.2f}. Calibration varied "
-             "across periods (predicted / observed 0.27 to 2.33), so the product leads with rank. The company "
-             "name is cropped from this screenshot. Appendix A4-A5.")
+    f12 = xp["folds"]["final"]["experiments"]
+    notes(s, f"Point-in-time revalidation (F7). 12-month ROC AUC on the 2025 cohort: frozen model {f12['E5a']['12']['roc_auc']:.2f}, "
+             f"size alone {f12['size']['12']['roc_auc']:.2f}; development folds about 0.70. Predicted / observed ranged from 0.23 to 2.44 across "
+             "folds and horizons, so calibration failed every gate; AMCU's monthly output swings by factors of two to six and the best "
+             "forecast of it misses by about two. The page therefore withholds probabilities and shows the experimental rank. The "
+             "first prospective readout is in March 2027. Appendix A4, A5, A11, A12.")
 
     # 9 -------------------------------------------------------------------------------- applications
     s = add(); bg(s, WHITE)
@@ -324,8 +329,8 @@ def build() -> None:
     s = add(); bg(s, DARK)
     title(s, "Where we are, and what comes next", dark=True)
     done = ["A working console on real data", "Signals tested against later findings, failures reported",
-            "A validated company forecast, ranked by risk"]
-    nxt = ["A pilot with an auditor or funder to measure time saved", "A random audit sample to measure true rates",
+            "A company risk ranking that held up on past data"]
+    nxt = ["A pilot with an auditor or funder to measure time saved", "A prospective test before any probability is shown",
            "A second country, starting where bids are public"]
     for col, (h_, items, c_) in enumerate([("Done", done, SEA), ("Next", nxt, GOLDC)]):
         x = 0.9 + col * 6.1
@@ -394,36 +399,35 @@ def build() -> None:
 
     s = app_slide("A4", "Sanction forecast: design")
     table(s, 0.7, 1.55, 11.9, ["Element", "Choice"], [
-        ["Event", "AMCU decision naming the company (decision date; publication and conduct dates not in the data)"],
+        ["Event", "named as liable in an AMCU bid-rigging decision; known from its first weekly register listing (median 4 days)"],
         ["Population", "companies with a lot bid in the 12 months before each quarterly date, 2021-2026 (22 dates)"],
-        ["Features", "12-month windows only: activity, prices, wins, buyers, officers, rivals, contacts, prior decisions (30-day lag), audits"],
+        ["Features", "12-month windows only: activity, prices, wins, buyers, officers, rivals, contacts, prior findings (from their first register listing), audits"],
         ["Excluded", "owners and status (2026 snapshot), precomputed pair tables, calendar time"],
-        ["Sampling", "case-cohort: all ever-sanctioned + fixed 20% of others, weight 5"],
-        ["Censoring", "outcomes after a training cutoff are censored, never negative; complete to 31 Aug 2026"],
+        ["Sampling", "point-in-time stratified sample for training; every eligible company for evaluation"],
+        ["Censoring", "a finding counts only once listed; after a training cutoff it is censored, never negative; test windows end by 31 Jul 2026 (60-day maturation)"],
         ["Models", "Kaplan-Meier, size-only and indicator logit hazards, ridge Cox, LightGBM discrete-time hazard"],
-        ["Validation", "rolling folds 2023 and 2024; final 2025; fresh Oct 2025 - Jan 2026; clustered bootstrap"],
-        ["Gate", "12-month AUC at least 0.70, beats size (CI above 0), calibration 0.67-1.5, slope 0.7-1.3"]],
+        ["Validation", "rolling folds 2023, 2024; 2025 re-evaluated; fresh dates overlap 2025; independent test = prospective log"],
+        ["Gates", "separate: ranking, calibration (two cohorts), horizon, freshness; decision grade needs a prospective pass"]],
         [2.0, 9.9], size=12, row_h=0.47)
 
-    s = app_slide("A5", "Sanction forecast: results and history")
-    fa = fr["folds"]
-    rowsF = []
-    for f_ in ("A", "B", "final"):
-        for n_ in ("size only (logit hazard)", "console indicators + size (logit hazard)", chosen):
-            m_ = fa[f_]["models"][n_]["by_h"]["12"]
-            rowsF.append([f_, n_.replace(" (logit hazard)", "").replace(" (LightGBM hazard)", " LightGBM"),
-                          f"{m_['roc_auc']:.3f}", f"{m_['pr_auc']:.3f}", f"{m_['calibration_in_the_large']:.2f}",
-                          f"{m_.get('top1pct', {}).get('lift', 0):.1f}x"])
-    table(s, 0.7, 1.5, 7.4, ["Fold", "Model (12 months)", "ROC AUC", "PR AUC", "Pred/obs", "Top 1%"], rowsF,
-          [0.8, 2.6, 1.0, 1.0, 1.0, 1.0], size=11, row_h=0.4)
-    text(s, 8.4, 1.5, 4.3, 5.4, [
-        [("Fresh check", {"bold": True, "color": INK})],
-        f"Oct 2025 and Jan 2026, 6 months: AUC {fresh['roc_auc']:.2f}; predicted/observed {fresh['calibration_in_the_large']:.2f} "
-        "(decisions of Jan-Feb 2026 largely missing from the source).",
-        [("Three runs, all kept", {"bold": True, "color": INK})],
-        "Run 1: month arithmetic dropped rows at cutoffs (defect). Run 2: features with a longer history at later "
-        "dates acted as a calendar clock and inflated linear models (AUC 0.74 to 0.68 once removed). Run 3: fixed "
-        "windows; passed the gate. The final fold had been seen in runs 1-2; the fresh check had not."], size=12, space=8)
+    s = app_slide("A5", "Sanction forecast: controlled revalidation (full populations)")
+    rowsX = []
+    for name, lab in (("E0", "original sample and data"), ("E3", "both corrections"), ("E5a", "both + enforcement-rate model (frozen)"),
+                      ("E4", "both, Cox"), ("size", "size only")):
+        cells = []
+        for f_, h_ in (("A", "12"), ("B", "12"), ("final", "12"), ("fresh", "6")):
+            m_ = xp["folds"][f_]["experiments"][name][h_]
+            cells.append(f"{m_['roc_auc']:.2f} · {m_['calibration_in_the_large']:.2f}")
+        rowsX.append([name, lab] + cells)
+    table(s, 0.7, 1.5, 11.9, ["Exp", "What changes", "A 2023 (12 m)", "B 2024 (12 m)", "2025 re-eval. (12 m)", "fresh (6 m)"], rowsX,
+          [0.8, 3.6, 1.9, 1.9, 1.9, 1.8], size=12, row_h=0.42)
+    text(s, 0.7, 4.3, 11.9, 2.6, [
+        "Cells: ROC AUC · predicted / observed. Every eligible company on every test date; intervals by bootstrap over companies "
+        "merged by shared decisions (about ±0.02-0.03 AUC).",
+        "Removing the leakage cost at most 0.015 AUC. No configuration is calibrated across years.",
+        [("Gates: ", {"bold": True, "color": INK}), (f"ranking passes on past data only; calibration fails at every horizon; 24 months not "
+                                                    "validated; prospective test pending.", {})],
+        "Runs 1-3 (earlier) and the 2025 re-evaluation are documented in F3, F4 and F7."], size=13, space=8)
 
     s = app_slide("A6", "Money: four different quantities")
     s6 = va["S6"]
@@ -475,10 +479,40 @@ def build() -> None:
         ["Money", "₴140-674M overpayment; 26% recovered", "₴97-510M scenario of price gap; recovery not measured"],
         ["Linked bidders as a predictor", "20.4% vs 1.1% (cross-sectional)", "9.8% vs 3.3% forward (3.0x)"],
         ["Favored-supplier evidence", "54.6% vs 37.7% (in-sample)", "out of time: not robust (buyers), 28 audits (officers)"],
-        ["Audit tile", "concluded, no violation shown as 'watch'", "own class: 'concluded, no violation found'"]],
-        [3.6, 4.1, 4.2], size=12, row_h=0.5)
-    text(s, 0.7, 5.3, 11.9, 1.0, "Full history: docs/CORRECTIONS.md. Earlier versions are archived, not overwritten.",
+        ["Audit tile", "concluded, no violation shown as 'watch'", "own class: 'concluded, no violation found'"],
+        ["Company forecast", "validated (run-3 gate passed)", "rank held up on past data; probabilities failed, withheld"],
+        ["2022 publication delay", "about 200 days", "6 days (our parser skipped 37 files)"]],
+        [3.6, 4.1, 4.2], size=12, row_h=0.42)
+    text(s, 0.7, 5.6, 11.9, 1.0, "Full history: docs/CORRECTIONS.md. Earlier versions are archived, not overwritten.",
          size=13, color=MUTED)
+
+    s = app_slide("A11", "Point-in-time data: when each finding became public")
+    ly = pit["lag_by_year"]
+    table(s, 0.7, 1.5, 5.6, ["Decision year", "Findings", "Median days to listing", "95th pct"],
+          [[y, f"{ly[y]['n']:,}", f"{ly[y]['median']:.0f}", f"{ly[y]['p95']:.0f}"] for y in ("2021", "2022", "2023", "2024", "2025", "2026")],
+          [1.4, 1.2, 1.8, 1.2], size=12, row_h=0.42)
+    table(s, 6.7, 1.5, 5.9, ["Fold", "Training events listed after cutoff", "Old sample rows chosen by later findings"],
+          [[f_, f"{leak[f_]['labels']['weighted_share_of_events_changed']:.1%}", f"{leak[f_]['old_sample_future_selected_share']:.1%}"]
+           for f_ in ("A", "B", "final", "fresh")], [1.2, 2.4, 2.3], size=12, row_h=0.42)
+    text(s, 0.7, 4.7, 11.9, 2.0, [
+        f"Rebuilt from all 265 weekly register files ({pit['rows']:,} entries, {pit['decisions']:,} decisions, {pit['companies']:,} companies); "
+        "99% of a month's findings are listed within 30 days of its end.",
+        "An apparent 200-day delay in 2022 was our parser skipping 37 files. Our collection has no files 21 Feb-1 Aug 2022.",
+        "Court outcomes arrive a median of 468 days after the decision and are never used as inputs."], size=13, space=8)
+
+    s = app_slide("A12", "Why the probability fails: AMCU's own output moves")
+    iv = xp["intensity"]["all_cutoffs_mean_abs_log_ratio"]
+    table(s, 0.7, 1.5, 5.8, ["Forecast of AMCU's monthly rate", "Typical error (factor)"],
+          [[k.replace("_", " "), f"{2.718281828 ** v:.1f}x"] for k, v in sorted(iv.items(), key=lambda kv: kv[1]) if v != float("inf")],
+          [3.8, 2.0], size=12, row_h=0.38)
+    e3 = [xp["folds"][f_]["experiments"]["E3"]["3"]["citl_by_date"] for f_ in ("A", "B", "final", "fresh")]
+    jan = {d: v for dd in e3 for d, v in dd.items() if d.endswith("-01-01")}
+    table(s, 6.9, 1.5, 5.7, ["January prediction date", "3-month predicted / observed"], [[d[:4], f"{v:.1f}"] for d, v in sorted(jan.items())],
+          [3.2, 2.5], size=12, row_h=0.38)
+    text(s, 0.7, 4.9, 11.9, 1.8, [
+        "Every January the forecast is too high: AMCU names few companies in the first quarter.",
+        "Even knowing the realized rate leaves predicted / observed between 0.7 and 1.9: findings come in bursts (one decision named 76 companies).",
+        "Next: show probabilities conditional on an enforcement scenario, and train on the full population."], size=13, space=8)
 
     prs.save(OUT)
     print("saved", OUT, len(prs.slides), "slides")

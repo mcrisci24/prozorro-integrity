@@ -852,3 +852,40 @@ Prozorro scheduled task once.
    original sample, *_dd and *_pub history features, next_seen).
 3. `py -3.12 analysis/studies/12_sanction_forecast/experiments.py` → `data/gold/forecast/experiments.json`,
    `intensity_eval.csv`. Then write F6 (protocol) and F7 (results), update deck slide 8 and A5, commit per stage.
+
+## 2026-11-24 (night): forecast phase II complete through revalidation and the first prospective snapshot
+
+**Result (F7, `docs/forecast/F7_revalidation_results.md`):**
+- **Ranking holds out of time:** 12-month AUC 0.70 on folds A and B; 0.72-0.73 on the re-evaluated 2025 cohort;
+  size alone 0.66-0.67.
+- **Probabilities fail calibration** at every horizon and in every period (predicted/observed 0.23-2.44). The cause
+  is AMCU's own output swinging 2-6x (a first-quarter trough every year, a threefold rise 2023-25), and the best
+  forecast of it misses by about 2x.
+- **Leakage corrections:** at most 0.015 AUC.
+- **The point-in-time training sample** under-counts low-risk events, so its levels are 10-20% low. The fix is
+  full-population training.
+**Frozen:** E5a (F6 rule on folds A and B; `docs/forecast/frozen_2026-11-24/`).
+**Gates:**
+- ranking: retrospective pass;
+- calibration: fail;
+- 24 months: not validated;
+- prospective: pending.
+The product withholds probabilities and shows the experimental rank.
+**First prospective snapshot:** `data/gold/forecast/prospective/2026-10-01/`.
+- Population: 41,104 companies (live tables to 19 Oct 2026).
+- Freshness: stale (54 days); drift is small (erratum file).
+- First 3-month readout: March 2027.
+**Tests:** 30 forecast, 46 API, web typecheck clean. Deck: 24 slides (v1 archived), slide 8 and appendix A4, A5, A10,
+A11, A12 updated.
+**Next, in order:**
+1. **Full-population training diagnostic** (E3/E5a trained on every eligible company):
+   - extend the `panel_pit.build_eval` cache to all 22 origins;
+   - train on it;
+   - compare calibration with the sampled training.
+   - Only a new frozen version may adopt it (F6).
+2. **Scenario-conditional probabilities:** probability given an assumed AMCU enforcement rate, shown with the
+   observed range.
+3. **Monthly:**
+   - `py -3.12 analysis/studies/12_sanction_forecast/prospective.py score` (after the live refresh);
+   - `prospective.py monitor`. Scheduling it as a Windows task needs Mark's approval.
+4. Recapture the Streamlit regression baseline after the catch-up.

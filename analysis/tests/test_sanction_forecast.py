@@ -252,3 +252,26 @@ def test_intensity_series_uses_only_mature_listed_months():
     assert pd.Period("2023-03", "M") not in s.index              # month end + 60 days is after the cutoff
     assert s.loc[pd.Period("2023-02", "M"), "n"] == 0            # decided in Feb but listed in June: unknown at May 1
     assert s.loc[pd.Period("2023-01", "M"), "n"] == 1
+
+
+# ------------------------------------------------------------------ prospective workflow
+import prospective as PR  # noqa: E402
+
+
+def test_prediction_date_is_the_first_of_the_month_all_sources_reach():
+    fr = {"bids": "2026-10-19", "contacts": "2026-10-19", "officers": "2026-09-30"}
+    assert PR.prediction_date(fr) == pd.Timestamp("2026-09-01")      # the lagging source decides
+
+
+def test_freshness_state_rules():
+    fr = {"register_snapshot": "2026-09-28", "dasu": "2026-05-18"}
+    st = PR.freshness_state(fr, pd.Timestamp("2026-10-01"), pd.Timestamp("2026-11-24"))
+    assert st["state"] == "stale" and st["prediction_date_age_days"] == 54 and st["dasu_lag_days"] == 136
+    st2 = PR.freshness_state({"register_snapshot": "2026-10-10", "dasu": "2026-09-20"}, pd.Timestamp("2026-10-01"), pd.Timestamp("2026-10-20"))
+    assert st2["state"] == "current"
+
+
+def test_scoring_population_drops_outcome_columns():
+    import inspect
+    src = inspect.getsource(PR.population)
+    assert 'drop(columns=["next_dd", "next_dk", "next_seen", "next_seen_src"])' in src   # outcomes are never inputs

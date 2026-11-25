@@ -82,8 +82,10 @@ def test_gates_expire_windows_and_keep_unrevalidated_output_experimental():
     assert g["horizons"]["12"]["state"] == "open" and g["horizons"]["24"]["state"] == "not validated"
     assert g["ranking"]["state"] == "experimental" and g["calibration"]["state"] == "fail"
     assert g["freshness"]["state"] == "stale"
-    g2 = svc.gates({**s, "revalidation": {"ranking_pass": True, "calibration_pass": True, "h24_validated": True}},
-                   today=dt.date(2026, 4, 10))
+    g1 = svc.gates({**s, "revalidation": {"ranking_pass": True}}, today=dt.date(2026, 4, 10))
+    assert g1["ranking"]["state"] == "retrospective pass"                       # past data only, not prospective
+    g2 = svc.gates({**s, "revalidation": {"ranking_pass": True, "calibration_pass": True, "h24_validated": True,
+                                          "prospective_pass": True}}, today=dt.date(2026, 4, 10))
     assert g2["ranking"]["state"] == "pass" and g2["freshness"]["state"] == "current" and g2["horizons"]["24"]["state"] == "open"
 
 

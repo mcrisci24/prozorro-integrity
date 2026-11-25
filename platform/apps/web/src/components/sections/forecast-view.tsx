@@ -25,6 +25,13 @@ type Status = {
     rolling_12m_auc: Record<string, number>;
     calibration_range_seen: [number, number];
   };
+  revalidation?: {
+    ranking_pass: boolean;
+    calibration_pass: boolean;
+    prospective_pass: boolean;
+    h24_validated: boolean;
+    per_horizon: Record<string, { cohorts: Record<string, { auc: number; auc_lo: number; size_auc: number; p_o: number }> }>;
+  };
 };
 type Factor = { feature: string; label: string; value: number | string | null; effect: "raises" | "lowers"; log_odds: number };
 type Gate = { state: string; detail?: string };
@@ -117,12 +124,35 @@ export function ForecastView() {
 
 function ValidationStrip({ s }: { s: Status }) {
   const { t, locale } = usePrefs();
-  const v = s.validation!;
+  const rv = s.revalidation;
+  if (!rv) return null;
+  const c12 = rv.per_horizon["12"]?.cohorts ?? {};
+  const r12 = c12["final"] ?? c12["B"];
+  const po = ["3", "6", "12"].flatMap((h) => Object.values(rv.per_horizon[h]?.cohorts ?? {}).map((x) => x.p_o));
+  const lo = Math.min(...po);
+  const hi = Math.max(...po);
   return (
     <Stagger className="grid grid-cols-1 gap-3 md:grid-cols-3">
-      <Kpi value={num(v.final_test_12m.roc_auc, locale, 2)} label={t("ранжування на тесті 2025 р. до виправлення витоків (ROC AUC, 12 міс.)", "ranking on the 2025 test before the leakage correction (ROC AUC, 12 months)")} sub={t("тест переоцінювали; перевалідація триває", "the test was re-evaluated; revalidation under way")} source="research" />
-      <Kpi value={`${num(v.final_test_12m.top1pct.lift, locale, 1)}×`} label={t("частота рішень у верхньому 1% проти середньої", "decision rate in the top 1% against the average")} sub={t("тест 2025 р., 12 місяців", "2025 test, 12 months")} source="research" />
-      <Kpi value={`${num(v.calibration_range_seen[0], locale, 2)}–${num(v.calibration_range_seen[1], locale, 2)}`} label={t("прогноз / факт у різні періоди", "predicted / observed across test periods")} sub={t("рівень залежить від активності АМКУ; ранг надійніший", "the level follows AMCU's activity; the rank is firmer")} source="research" />
+      <Kpi
+        value={r12 ? num(r12.auc, locale, 2) : "–"}
+        label={t("ранжування, когорта 2025 р. (ROC AUC, 12 міс.)", "ranking, 2025 cohort (ROC AUC, 12 months)")}
+        sub={t(`лише розмір: ${r12 ? num(r12.size_auc, locale, 2) : "–"}; когорту переоцінювали, перевірки наперед ще немає`,
+          `size alone: ${r12 ? num(r12.size_auc, locale, 2) : "–"}; cohort re-evaluated, no prospective test yet`)}
+        source="research"
+      />
+      <Kpi
+        value={rv.calibration_pass ? t("пройдено", "passed") : t("не пройдено", "failed")}
+        label={t("калібрування ймовірностей (дві когорти поспіль)", "probability calibration (two consecutive cohorts)")}
+        sub={t(`прогноз / факт ${num(lo, locale, 2)}–${num(hi, locale, 2)}; ймовірності приховано`,
+          `predicted / observed ${num(lo, locale, 2)}-${num(hi, locale, 2)}; probabilities withheld`)}
+        source="research"
+      />
+      <Kpi
+        value={rv.prospective_pass ? t("пройдено", "passed") : t("триває", "pending")}
+        label={t("незалежна перевірка наперед", "independent prospective test")}
+        sub={t("перший результат: березень 2027 р. (вікно 3 міс. + 60 днів)", "first readout: March 2027 (3-month window + 60 days)")}
+        source="research"
+      />
     </Stagger>
   );
 }
@@ -160,13 +190,13 @@ function CompanyForecast({ c }: { c: Company }) {
       {!c.decision_grade && (
         <div role="note" className="rounded-2xl border border-warn/40 bg-warn/10 px-4 py-3 text-[13.5px] text-ink2">
           <b>{t("Експериментальний результат для досліджень.", "Experimental research output.")}</b>{" "}
-          {t("Не для рішень щодо компанії: і ймовірності, і ранги ще не пройшли перевалідацію з виправленими витоками.",
-            "Not for decisions about a company: probabilities and ranks have not yet passed the leakage-corrected revalidation.")}{" "}
+          {t("Не для рішень щодо компанії: ранжування витримало перевірку на минулих даних, але ще не перевірене наперед; рівень ймовірності перевірку не пройшов, тому його приховано.",
+            "Not for decisions about a company: the ranking held up on past data but has not yet been tested prospectively; the probability level failed, so it is withheld.")}{" "}
           {t("Що прогнозується:", "What is predicted:")} {c.outcome}.
         </div>
       )}
       <div className="flex flex-wrap gap-2 text-[12.5px]">
-        <Badge tone={c.gates.ranking.state === "pass" ? "good" : "warn"}>{t("ранжування", "ranking")}: {c.gates.ranking.state}</Badge>
+        <Badge tone={c.gates.ranking.state === "pass" ? "good" : c.gates.ranking.state === "retrospective pass" ? "info" : "warn"}>{t("ранжування", "ranking")}: {c.gates.ranking.state}</Badge>
         <Badge tone={c.gates.calibration.state === "pass" ? "good" : "crit"}>{t("калібрування", "calibration")}: {c.gates.calibration.state}</Badge>
         <Badge tone={c.gates.freshness.state === "current" ? "good" : "warn"}>{t("свіжість", "freshness")}: {c.gates.freshness.state} ({c.gates.freshness.age_days} {t("дн.", "days")})</Badge>
         {c.peers.overall_percentile !== null && (

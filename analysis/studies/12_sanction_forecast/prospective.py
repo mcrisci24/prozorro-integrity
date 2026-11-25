@@ -189,9 +189,7 @@ def score(today: pd.Timestamp | None = None) -> dict:
     snap.mkdir(parents=True, exist_ok=False)
     sc.to_parquet(snap / "scores.parquet", index=False)
     # drift: production inputs against the last training date (weighted)
-    ref = F.features(EX.view(PP.tidy(pd.read_parquet(OUT / info["panel"])).query("t == t.max() and w_pit > 0"), "pub"))
-    drift = {c: float((np.nanmean(Xp[c]) - np.nanmean(ref[c])) / (np.nanstd(ref[c]) or 1)) for c in
-             ("log_bids_12m", "log_value_won_12m", "win_rate_12m", "log_cobidders_sanctioned", "age_years")}
+    drift = weighted_drift(Xp, info["panel"])
     manifest = {"prediction_date": str(pred.date()), "horizon_ends": ends, "built": str(today.date()), "config": cfg,
                 "model": info, "freshness": fr, "freshness_state": freshness_state(fr, pred, today),
                 "population": int(len(sc)), "insufficient_data": int(sc.insufficient_data.sum()),
@@ -201,6 +199,21 @@ def score(today: pd.Timestamp | None = None) -> dict:
     (snap / "manifest.json").write_text(json.dumps(manifest, indent=1, default=str, ensure_ascii=False), encoding="utf-8")
     api_files(sc, manifest, model, h0, cfg)
     return {"status": "written", "snapshot": str(snap), "population": len(sc), "prediction_date": str(pred.date())}
+
+
+def weighted_drift(Xp: pd.DataFrame, panel_file: str) -> dict:
+    """Standardized difference against the last training date, using the sample weights (the point-in-time sample
+    over-represents busy companies by design, so unweighted statistics would show drift that is not there)."""
+    ref_rows = PP.tidy(pd.read_parquet(OUT / panel_file)).query("t == t.max() and w_pit > 0")
+    ref, w = F.features(EX.view(ref_rows, "pub")), ref_rows.w_pit.to_numpy(float)
+    out = {}
+    for c in ("log_bids_12m", "log_value_won_12m", "win_rate_12m", "log_cobidders_sanctioned", "age_years"):
+        x = ref[c].to_numpy(float)
+        ok = np.isfinite(x)
+        mu = np.average(x[ok], weights=w[ok])
+        sd = np.sqrt(np.average((x[ok] - mu) ** 2, weights=w[ok])) or 1.0
+        out[c] = float((np.nanmean(Xp[c]) - mu) / sd)
+    return out
 
 
 def api_files(sc, manifest, model, h0, cfg):
