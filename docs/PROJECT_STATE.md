@@ -878,11 +878,8 @@ The product withholds probabilities and shows the experimental rank.
 **Tests:** 30 forecast, 46 API, web typecheck clean. Deck: 24 slides (v1 archived), slide 8 and appendix A4, A5, A10,
 A11, A12 updated.
 **Next, in order:**
-1. **Full-population training diagnostic** (E3/E5a trained on every eligible company):
-   - extend the `panel_pit.build_eval` cache to all 22 origins;
-   - train on it;
-   - compare calibration with the sampled training.
-   - Only a new frozen version may adopt it (F6).
+1. Done (commit 2309492, F7 section 7): full-population training removes the sampling-noise bias and calibrates fold B
+   (E5a: 0.90-1.09), but not across years. Adopt full-population training in the next frozen version.
 2. **Scenario-conditional probabilities:** probability given an assumed AMCU enforcement rate, shown with the
    observed range.
 3. **Monthly:**
