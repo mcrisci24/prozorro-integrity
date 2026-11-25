@@ -172,3 +172,33 @@ none was tuned to try.
    decision).
 4. **Let the prospective log accumulate.** The first independent 3-month readout comes in March 2027 (window to
    1 Jan 2027, plus 60 days), if snapshots continue monthly.
+
+## 7. Diagnostic: training on the full population (not a selection)
+
+`experiment_fulltrain.py` → `data/gold/forecast/experiments_fulltrain.json`.
+- **Setup:** every eligible company on all 22 dates (1,060,692 company-dates; 9 extra X-Small queries of about
+  20 s each). Same specification, labels, publication rule and evaluation rows as section 2.
+- **Status under F6:** it cannot replace the frozen E5a; only a new frozen version may adopt it.
+
+**ROC AUC · predicted / observed (12 months):**
+
+| Fold | E3, sample | E3, full population | E5a, sample (frozen) | E5a, full population |
+|---|---|---|---|---|
+| A (2023) | 0.703 · 0.34 | 0.700 · 0.30 | 0.701 · 0.41 | 0.705 · 0.42 |
+| B (2024) | 0.700 · 0.51 | 0.716 · 0.61 | 0.696 · 0.82 | 0.711 · **0.90** |
+| final (2025, re-eval.) | 0.718 · 0.91 | 0.723 · **1.02** | 0.732 · 1.78 | 0.732 · 2.02 |
+
+- **Full-population training removes the sampling-noise bias.**
+  - Predicted levels rise 10-20%, as section 2 predicted.
+  - AUC improves by 0.005-0.02 in B and in the 2025 cohort, and changes by -0.01 to +0.004 in A. Most changes
+    are within the intervals.
+- **Best single fold.** E5a trained on the full population is the best-calibrated configuration in any one
+  fold: B at 3/6/12/24 months gives 1.09/0.94/0.90/0.99, with slopes 0.90-0.99.
+- **But not across years.** It under-predicts 2023 by 2-3× and over-predicts 2025 by 1.5-2×. E3 on the full
+  population is close in 2025 (0.93/0.85/1.02) and far off in 2023.
+- **Conclusion:** the sampling noise was real and is fixable. The calibration failure across years is not
+  sampling: it is the change in AMCU's enforcement rate from year to year. **Recommendation for the next
+  frozen version:**
+  - train on the full population;
+  - keep withholding unconditional probabilities;
+  - add scenario-conditional ones (section 6).
