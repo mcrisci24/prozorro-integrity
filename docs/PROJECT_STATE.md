@@ -886,3 +886,23 @@ A11, A12 updated.
    - `py -3.12 analysis/studies/12_sanction_forecast/prospective.py score` (after the live refresh);
    - `prospective.py monitor`. Scheduling it as a Windows task needs Mark's approval.
 4. Recapture the Streamlit regression baseline after the catch-up.
+
+## 2026-11-24 (late night): phase III started; monthly forecast task registered
+
+**Task:** `\Integrity\Sanction forecast monthly`, day 5 at 07:00.
+- Registration script: `analysis/studies/12_sanction_forecast/ops/register_monthly_task.ps1`. Explicit python.exe
+  and working directory; StartWhenAvailable; IgnoreNew; 3-hour limit; restart hourly up to 12 times.
+- Job: `monthly.py` (lock, prerequisites, freshness, idempotent score, classification, monitor), logging to
+  `data/logs/forecast_monthly.jsonl`.
+- Tested:
+  - dry run;
+  - manual run (snapshot exists → skipped; monitor ran);
+  - normal run (deferred while the catch-up runs, exit 3);
+  - registered-task start (deferred, LastTaskResult 3).
+**Blocker (needs Mark):** the AMCU register and company registry cannot be refreshed from this machine
+(data.gov.ua returns 403; `\Integrity\AMCU refresh` and `EDR refresh` fail). Prospective outcomes cannot be scored
+until a newer register snapshot arrives (another network, a VPN or a manual download into
+data/bronze/amcu/snapshots + manifest).
+**Snapshots:**
+- 2026-10-01: "reconstructed as-of" (generated 54 days after its origin).
+- The first genuinely prospective origin is 2026-12-01, once the live data reach it.
