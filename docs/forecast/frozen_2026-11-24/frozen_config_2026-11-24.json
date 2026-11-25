@@ -1,0 +1,22 @@
+{
+ "experiment": "E5a",
+ "spec": "full (LightGBM hazard)",
+ "description": "E3 with a baseline hazard from a forecast of AMCU's monthly enforcement rate",
+ "population": "point-in-time sample",
+ "availability": "publication-aware",
+ "intensity_method": "poisson_trend",
+ "selection": {
+  "criterion": "mean |log p/o| over mature horizons, folds A and B",
+  "scores": {
+   "E3": 0.7374457716678957,
+   "E5b": 1.0346922173420814,
+   "E5a": 0.488519504881404,
+   "E4": 0.815050511080025
+  },
+  "chosen": "E5a"
+ },
+ "frozen_on": "2026-11-24",
+ "code_commit": "bd4b5b1",
+ "panel": "panel_pit_c3be4beec2.parquet",
+ "protocol": "docs/forecast/F6_validation_protocol.md (with amendment 1)"
+}

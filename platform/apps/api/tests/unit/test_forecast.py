@@ -100,3 +100,21 @@ def test_company_hides_expired_windows_and_is_not_decision_grade():
     out = svc.company(sc.edrpou.iloc[0], V())
     assert out["decision_grade"] is False and out["evidence"]["level"] == "experimental"
     assert out["probabilities"]["3"] is None and out["probabilities"]["6"] is None   # windows ended by Nov 2026
+
+
+@pytest.mark.skipif(not BUILT.exists(), reason="forecast not built")
+def test_probabilities_withheld_until_calibration_passes():
+    st = json.loads(BUILT.read_text(encoding="utf-8"))
+    if not st.get("validated") or (st.get("revalidation") or {}).get("calibration_pass"):
+        pytest.skip("only meaningful while calibration has not passed")
+    sc = pd.read_parquet(BUILT.parent / st["scores_file"])
+
+    class V:
+        personal_data = False
+        en = True
+    out = svc.company(sc.edrpou.iloc[0], V())
+    assert out["probabilities_withheld"]["withheld"] is True
+    assert all(v is None for v in out["probabilities"].values()) and out["curve"] is None
+    assert out["peers"]["overall_percentile"] is not None          # the experimental rank stays visible
+    with pytest.raises(svc.NotValidated):
+        svc.scenario(sc.edrpou.iloc[0], {"buyers_12m": 3}, V())

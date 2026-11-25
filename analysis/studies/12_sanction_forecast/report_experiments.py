@@ -131,5 +131,51 @@ def main():
     print(json.dumps(out, indent=1, default=float)[:6000])
 
 
-if __name__ == "__main__":
+if __name__ == "__main__" and "--decide" not in _sys.argv:
     main()
+
+
+DESCRIPTIONS = {"E3": "LightGBM discrete-time hazard, point-in-time sample, publication-aware, last-two-quarters recalibration",
+                "E5a": "E3 with a baseline hazard from a forecast of AMCU's monthly enforcement rate",
+                "E5b": "E3 with same-quarter recalibration",
+                "E4": "Cox proportional hazards (stronger ridge), point-in-time sample, publication-aware"}
+SPEC = {"E3": "full (LightGBM hazard)", "E5a": "full (LightGBM hazard)", "E5b": "full (LightGBM hazard)",
+        "E4": "full (Cox, stronger ridge)"}
+
+
+def write_decisions(res: dict) -> dict:
+    """frozen_config.json (F6 selection on folds A and B) and revalidation.json (F6 gates, retrospective)."""
+    import subprocess
+    sel = select(res)
+    c = sel["chosen"]
+    g = gates(res, c)
+    per_h = {}
+    for h in ("3", "6", "12", "24"):
+        rank = g.get("final", {}).get(h) or g.get("B", {}).get(h)            # most recent cohort with this horizon
+        pair = [g[f][h] for f in (("B", "final") if h in g.get("final", {}) else ("B",)) if h in g.get(f, {})]
+        if h in g.get("fresh", {}):
+            pair = [g["final"][h], g["fresh"][h]]                             # the two most recent cohorts
+        per_h[h] = {"ranking_retrospective": bool(rank and rank["ranking"]),
+                    "calibration_two_cohorts": bool(len(pair) == 2 and all(p["calibration"] for p in pair)),
+                    "cohorts": {f: g[f][h] for f in g if h in g[f]}}
+    commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
+    frozen = {"experiment": c, "spec": SPEC[c], "description": DESCRIPTIONS[c], "population": "point-in-time sample",
+              "availability": "publication-aware", "intensity_method": res["intensity"]["chosen"],
+              "selection": sel, "frozen_on": "2026-11-24", "code_commit": commit,
+              "panel": res["panel"], "protocol": "docs/forecast/F6_validation_protocol.md (with amendment 1)"}
+    rv = {"source": "docs/forecast/F7_revalidation_results.md", "evaluation": res.get("evaluation_population"),
+          "ranking_pass": all(per_h[h]["ranking_retrospective"] for h in ("3", "6", "12")),
+          "ranking_detail": "; ".join(f"{h} m AUC {per_h[h]['cohorts'].get('final', per_h[h]['cohorts'].get('B', {})).get('auc', float('nan')):.2f}"
+                                      for h in ("3", "6", "12")) + " (2025 cohort, re-evaluated; not prospective)",
+          "calibration_pass": all(per_h[h]["calibration_two_cohorts"] for h in ("3", "6", "12")),
+          "calibration_detail": "predicted / observed by cohort: " + "; ".join(
+              f"{h} m " + ", ".join(f"{f} {v['p_o']:.2f}" for f, v in per_h[h]["cohorts"].items()) for h in ("3", "6", "12", "24")),
+          "h24_validated": per_h["24"]["ranking_retrospective"] and per_h["24"]["calibration_two_cohorts"],
+          "prospective_pass": False, "per_horizon": per_h}
+    (OUT / "frozen_config.json").write_text(json.dumps(frozen, indent=1, default=float), encoding="utf-8")
+    (OUT / "revalidation.json").write_text(json.dumps(rv, indent=1, default=float), encoding="utf-8")
+    return {"frozen": frozen, "revalidation": {k: v for k, v in rv.items() if k != "per_horizon"}}
+
+
+if __name__ == "__main__" and len(_sys.argv) > 1 and _sys.argv[1] == "--decide":
+    print(json.dumps(write_decisions(json.loads((OUT / "experiments_fullpop.json").read_text(encoding="utf-8"))), indent=1, default=float))

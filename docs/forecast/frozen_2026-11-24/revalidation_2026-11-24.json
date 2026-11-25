@@ -1,0 +1,153 @@
+{
+ "source": "docs/forecast/F7_revalidation_results.md",
+ "evaluation": "full",
+ "ranking_pass": true,
+ "ranking_detail": "3 m AUC 0.72; 6 m AUC 0.72; 12 m AUC 0.73 (2025 cohort, re-evaluated; not prospective)",
+ "calibration_pass": false,
+ "calibration_detail": "predicted / observed by cohort: 3 m final 1.39, fresh 2.44, B 1.00; 6 m final 1.39, fresh 1.84, B 0.85; 12 m final 1.78, B 0.82; 24 m B 0.93",
+ "h24_validated": false,
+ "prospective_pass": false,
+ "per_horizon": {
+  "3": {
+   "ranking_retrospective": true,
+   "calibration_two_cohorts": false,
+   "cohorts": {
+    "final": {
+     "ranking": true,
+     "calibration": false,
+     "auc": 0.720099280612556,
+     "auc_lo": 0.689389471784351,
+     "size_auc": 0.6634207858989221,
+     "p_o": 1.3883000160491594,
+     "p_o_ci": [
+      1.2630524471205058,
+      1.6290752472776602
+     ],
+     "slope": 1.0293593366590574
+    },
+    "fresh": {
+     "ranking": true,
+     "calibration": false,
+     "auc": 0.808113332458926,
+     "auc_lo": 0.779919185458196,
+     "size_auc": 0.7318092194205617,
+     "p_o": 2.436894173898812,
+     "p_o_ci": [
+      1.9661206997744562,
+      3.065724360105658
+     ],
+     "slope": 1.150842499856249
+    },
+    "B": {
+     "ranking": false,
+     "calibration": true,
+     "auc": 0.6954283426677352,
+     "auc_lo": 0.6563568948228462,
+     "size_auc": 0.679272988464375,
+     "p_o": 0.9980953529326725,
+     "p_o_ci": [
+      0.8643421857160152,
+      1.1692187253085309
+     ],
+     "slope": 0.969744809243094
+    }
+   }
+  },
+  "6": {
+   "ranking_retrospective": true,
+   "calibration_two_cohorts": false,
+   "cohorts": {
+    "final": {
+     "ranking": true,
+     "calibration": false,
+     "auc": 0.7233046187603924,
+     "auc_lo": 0.694910395890016,
+     "size_auc": 0.6724427355387111,
+     "p_o": 1.3886970994943362,
+     "p_o_ci": [
+      1.2724204570856747,
+      1.5711278060156195
+     ],
+     "slope": 1.0290761270126418
+    },
+    "fresh": {
+     "ranking": true,
+     "calibration": false,
+     "auc": 0.7942757677127696,
+     "auc_lo": 0.772546589069716,
+     "size_auc": 0.6905323636194594,
+     "p_o": 1.8358502963629917,
+     "p_o_ci": [
+      1.6381384801504062,
+      2.0666483253649126
+     ],
+     "slope": 1.3751965554163808
+    },
+    "B": {
+     "ranking": false,
+     "calibration": false,
+     "auc": 0.6993380828577564,
+     "auc_lo": 0.6691476003325024,
+     "size_auc": 0.6761572861493368,
+     "p_o": 0.8481910078472416,
+     "p_o_ci": [
+      0.7432881632995303,
+      0.9696846448888071
+     ],
+     "slope": 0.9328183539126182
+    }
+   }
+  },
+  "12": {
+   "ranking_retrospective": true,
+   "calibration_two_cohorts": false,
+   "cohorts": {
+    "final": {
+     "ranking": true,
+     "calibration": false,
+     "auc": 0.7318335643335016,
+     "auc_lo": 0.7102332886309686,
+     "size_auc": 0.669607633348964,
+     "p_o": 1.7762205845452672,
+     "p_o_ci": [
+      1.6409438216650734,
+      1.9458241284235802
+     ],
+     "slope": 1.0906635301718834
+    },
+    "B": {
+     "ranking": false,
+     "calibration": false,
+     "auc": 0.6961619448956993,
+     "auc_lo": 0.6701352711219247,
+     "size_auc": 0.6574738914508347,
+     "p_o": 0.820711034112761,
+     "p_o_ci": [
+      0.7439969470899719,
+      0.9059657916692292
+     ],
+     "slope": 0.7880749134266886
+    }
+   }
+  },
+  "24": {
+   "ranking_retrospective": false,
+   "calibration_two_cohorts": false,
+   "cohorts": {
+    "B": {
+     "ranking": false,
+     "calibration": false,
+     "auc": 0.6965439678394179,
+     "auc_lo": 0.6817455787230527,
+     "size_auc": 0.6561510329108243,
+     "p_o": 0.9279305611802138,
+     "p_o_ci": [
+      0.8733803956598994,
+      1.0009278363744272
+     ],
+     "slope": 0.7799898444348872
+    }
+   }
+  }
+ }
+}

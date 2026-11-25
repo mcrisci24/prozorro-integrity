@@ -87,8 +87,10 @@ def search(q: str, viewer: Viewer, limit: int = 20) -> dict:
     else:
         hit = df[df.name.fillna("").str.contains(q, case=False, regex=False)]
     hit = hit.sort_values("p12", ascending=False).head(limit)
-    return {"rows": [{"edrpou": r.edrpou, "name": _name(r._asdict(), viewer), "p12": float(r.p12)} for r in hit.itertuples()],
-            "total": int(len(hit))}
+    hide = withheld(gates(status()))[0]
+    return {"rows": [{"edrpou": r.edrpou, "name": _name(r._asdict(), viewer), "p12": None if hide else float(r.p12),
+                      "rank_pct": float(getattr(r, "pct_all", float("nan")))} for r in hit.itertuples()],
+            "total": int(len(hit)), "probabilities_withheld": hide}
 
 
 STALE_DAYS = 45
@@ -128,6 +130,16 @@ def gates(s: dict, today: dt.date | None = None) -> dict:
     }
 
 
+def withheld(g: dict) -> tuple[bool, str]:
+    """F6: probabilities are shown only when calibration passed and the data are current; otherwise withheld."""
+    why = []
+    if g["calibration"]["state"] != "pass":
+        why.append("probability calibration did not pass revalidation (F7)")
+    if g["freshness"]["state"] != "current":
+        why.append(f"the prediction date is {g['freshness']['age_days']} days old")
+    return bool(why), "; ".join(why)
+
+
 def company(code: str, viewer: Viewer) -> dict | None:
     s = status()
     if not s.get("validated"):
@@ -142,7 +154,8 @@ def company(code: str, viewer: Viewer) -> dict | None:
     decision_grade = (g["calibration"]["state"] == "pass" and g["ranking"]["state"] == "pass"
                       and g["freshness"]["state"] == "current" and bool((s.get("revalidation") or {}).get("prospective_pass")))
     # probabilities only for windows that are still open; an ended window is history, never a current forecast
-    probs = {str(h): (float(r[f"p{h}"]) if g["horizons"][str(h)]["state"] != "expired" else None) for h in HORIZONS}
+    hide, why = withheld(g)
+    probs = {str(h): (None if hide or g["horizons"][str(h)]["state"] == "expired" else float(r[f"p{h}"])) for h in HORIZONS}
     return {
         "validated": True, "decision_grade": decision_grade, "evidence": EVIDENCE if not decision_grade else {"level": "validated"},
         "gates": g, "edrpou": code, "name": _name(r, viewer),
@@ -150,9 +163,10 @@ def company(code: str, viewer: Viewer) -> dict | None:
                    "can be appealed; not a fine, not a court judgment, not a probability of corruption)",
         "prediction_date": s["prediction_date"], "model_version": s["version"], "model": s["model"],
         "probabilities": probs,
-        "curve": [{"months": 0, "p": 0.0}] + [{"months": h, "p": float(r[f"p{h}"]),
-                                              "expired": g["horizons"][str(h)]["state"] == "expired"} for h in HORIZONS],
-        "baseline": s.get("baseline_rates"),
+        "probabilities_withheld": {"withheld": hide, "reason": why},
+        "curve": None if hide else [{"months": 0, "p": 0.0}] + [{"months": h, "p": float(r[f"p{h}"]),
+                                                                  "expired": g["horizons"][str(h)]["state"] == "expired"} for h in HORIZONS],
+        "baseline": None if hide else s.get("baseline_rates"),
         "factors": json.loads(r["factors"]),
         "peers": {"industry": r.get("cpv2"), "industry_percentile": float(r["pct_industry"]),
                   "size_band": r.get("size_band"), "size_percentile": float(r["pct_size"]),
@@ -176,6 +190,9 @@ def scenario(code: str, changes: dict, viewer: Viewer) -> dict | None:
     bad = sorted(set(changes) - set(SCENARIO_INPUTS))
     if bad:
         raise ValueError(f"only these inputs can be changed: {sorted(SCENARIO_INPUTS)}; not {bad}")
+    hide, why = withheld(gates(s))
+    if hide:
+        raise NotValidated(f"scenario probabilities are withheld: {why}")
     model = _load(s["model_file"], lambda p: json.loads(p.read_text(encoding="utf-8")))
     df = _scores()
     row = df[df.edrpou == code]

@@ -1,0 +1,58 @@
+{
+ "A": {
+  "labels": {
+   "events_dd": 702,
+   "events_pub": 669,
+   "label_changed_rows": 33,
+   "weighted_share_of_events_changed": 0.0397196261682243
+  },
+  "feature_rows_differing_weighted": {
+   "prior_decisions": 0.0001864261901031492,
+   "cobidders_sanctioned": 0.004357216379325732
+  },
+  "old_sample_future_selected_rows": 14103,
+  "old_sample_future_selected_share": 0.1245
+ },
+ "B": {
+  "labels": {
+   "events_dd": 1754,
+   "events_pub": 1711,
+   "label_changed_rows": 43,
+   "weighted_share_of_events_changed": 0.0242603550295858
+  },
+  "feature_rows_differing_weighted": {
+   "prior_decisions": 0.00020019218449711723,
+   "cobidders_sanctioned": 0.004147058098851821
+  },
+  "old_sample_future_selected_rows": 16214,
+  "old_sample_future_selected_share": 0.1106
+ },
+ "final": {
+  "labels": {
+   "events_dd": 2980,
+   "events_pub": 2980,
+   "label_changed_rows": 0,
+   "weighted_share_of_events_changed": 0.0
+  },
+  "feature_rows_differing_weighted": {
+   "prior_decisions": 0.0002523993402974106,
+   "cobidders_sanctioned": 0.004352651368462208
+  },
+  "old_sample_future_selected_rows": 14554,
+  "old_sample_future_selected_share": 0.0796
+ },
+ "fresh": {
+  "labels": {
+   "events_dd": 4624,
+   "events_pub": 4568,
+   "label_changed_rows": 56,
+   "weighted_share_of_events_changed": 0.011959315971834134
+  },
+  "feature_rows_differing_weighted": {
+   "prior_decisions": 0.0003304521920713002,
+   "cobidders_sanctioned": 0.00574793063733141
+  },
+  "old_sample_future_selected_rows": 9394,
+  "old_sample_future_selected_share": 0.0448
+ }
+}

@@ -39,8 +39,9 @@ type Company = {
   prediction_date: string;
   model_version: string;
   probabilities: Record<"3" | "6" | "12" | "24", number | null>;
-  curve: { months: number; p: number }[];
-  baseline: Record<string, number>;
+  probabilities_withheld: { withheld: boolean; reason: string };
+  curve: { months: number; p: number }[] | null;
+  baseline: Record<string, number> | null;
   factors: Factor[];
   peers: { industry: string; industry_percentile: number; size_band: string; size_percentile: number; overall_percentile: number | null };
   history: Record<string, number | null>;
@@ -49,7 +50,7 @@ type Company = {
   meaning: string;
   data: Record<string, string>;
 };
-type Hit = { edrpou: string; name: string; p12: number };
+type Hit = { edrpou: string; name: string; p12: number | null; rank_pct: number };
 type Scenario = { before: Record<string, number>; after: Record<string, number>; note: string };
 
 const H = ["3", "6", "12", "24"] as const;
@@ -100,7 +101,7 @@ export function ForecastView() {
                 cols={[
                   { key: "name", label: t("Компанія", "Company"), href: (x) => `/forecast?code=${x.edrpou}` },
                   { key: "edrpou", label: "ЄДРПОУ" },
-                  { key: "p12", label: t("12 міс.", "12 months"), align: "right", render: (x) => pct(x.p12, locale) },
+                  { key: "p12", label: t("12 міс. / ранг", "12 months / rank"), align: "right", render: (x) => (x.p12 === null ? `${t("вище за", "above")} ${num(x.rank_pct * 100, locale, 0)}%` : pct(x.p12, locale)) },
                 ]}
               />
             )}
@@ -138,8 +139,8 @@ function CompanyForecast({ c }: { c: Company }) {
       yAxis: { type: "value", ...axis(tk), axisLabel: { formatter: (x: number) => `${num(x * 100, locale, 1)}%`, color: tk.muted } },
       tooltip: { ...(base(tk).tooltip as object), trigger: "axis", valueFormatter: (x: number) => pct(x, locale) },
       series: [
-        { name: t("ця компанія", "this company"), type: "line", step: false, symbolSize: 8, data: c.curve.map((p) => [p.months, p.p]), lineStyle: { width: 2, color: tk.crit }, itemStyle: { color: tk.crit } },
-        { name: t("середнє серед усіх", "average of all companies"), type: "line", symbolSize: 6, data: [[0, 0], ...H.map((h) => [Number(h), c.baseline[h]])], lineStyle: { width: 2, type: "dashed", color: tk.muted }, itemStyle: { color: tk.muted } },
+        { name: t("ця компанія", "this company"), type: "line", step: false, symbolSize: 8, data: (c.curve ?? []).map((p) => [p.months, p.p]), lineStyle: { width: 2, color: tk.crit }, itemStyle: { color: tk.crit } },
+        { name: t("середнє серед усіх", "average of all companies"), type: "line", symbolSize: 6, data: [[0, 0], ...H.map((h) => [Number(h), c.baseline?.[h] ?? 0])], lineStyle: { width: 2, type: "dashed", color: tk.muted }, itemStyle: { color: tk.muted } },
       ],
       legend: { top: 0, left: 0, textStyle: { color: tk.ink2 } },
     }),
@@ -179,19 +180,30 @@ function CompanyForecast({ c }: { c: Company }) {
           return (
             <Kpi
               key={h}
-              value={p === null ? t("завершено", "ended") : pct(p, locale)}
+              value={g.state === "expired" ? t("завершено", "ended") : p === null ? t("приховано", "withheld") : pct(p, locale)}
               label={t(`до ${date(g.window[1], locale)} (${h} міс.)`, `to ${date(g.window[1], locale)} (${h} months)`)}
-              sub={p === null ? t("вікно минуло: історичний прогноз, не поточний", "window has passed: a historical forecast, not a current one")
-                : `${g.state === "not validated" ? t("не валідовано · ", "not validated · ") : t("експериментально · ", "experimental · ")}${t("середнє", "average")} ${pct(c.baseline[h], locale)}`}
+              sub={g.state === "expired" ? t("вікно минуло: історичний прогноз, не поточний", "window has passed: a historical forecast, not a current one")
+                : p === null ? c.probabilities_withheld.reason
+                : `${g.state === "not validated" ? t("не валідовано · ", "not validated · ") : t("експериментально · ", "experimental · ")}${t("середнє", "average")} ${pct(c.baseline?.[h] ?? 0, locale)}`}
               source="research"
             />
           );
         })}
       </Stagger>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Panel title={t("Накопичений ризик", "Cumulative risk")} subtitle={c.uncertainty}>
-          <EChart option={curve} height={280} label={t("Накопичений ризик", "Cumulative risk")} table={{ columns: [t("місяців", "months"), t("ймовірність", "probability")], rows: c.curve.map((p) => [p.months, pct(p.p, locale)]) }} />
-        </Panel>
+        {c.curve ? (
+          <Panel title={t("Накопичений ризик", "Cumulative risk")} subtitle={c.uncertainty}>
+            <EChart option={curve} height={280} label={t("Накопичений ризик", "Cumulative risk")} table={{ columns: [t("місяців", "months"), t("ймовірність", "probability")], rows: c.curve.map((p) => [p.months, pct(p.p, locale)]) }} />
+          </Panel>
+        ) : (
+          <Panel title={t("Відносний ризик (експериментально)", "Relative risk (experimental)")} subtitle={c.probabilities_withheld.reason}>
+            <p className="text-[15px] text-ink2">
+              {t("Ранг серед усіх компаній:", "Rank among all companies:")} <b>{t("вище за", "higher than")} {num((c.peers.overall_percentile ?? 0) * 100, locale, 0)}%</b>.{" "}
+              {t("Ранжування перевірене на минулих даних; рівень ймовірності ні, тому його не показано.",
+                "The ranking held up on past data; the probability level did not, so it is not shown.")}
+            </p>
+          </Panel>
+        )}
         <Panel title={t("Що вплинуло на оцінку", "What moved the estimate")} subtitle={t("внесок у ризик 6–12 міс. (log-odds); асоціації в минулих даних, не причини", "contribution to the 6-12 month hazard (log-odds); associations in past data, not causes")}>
           <DataTable
             rows={c.factors}
