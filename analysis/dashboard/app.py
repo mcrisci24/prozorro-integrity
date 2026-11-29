@@ -543,6 +543,7 @@ tabs = st.tabs([
     "🚩 " + t("8 Пріоритет перевірки", "8 Review priority"),
     "📊 " + t("9 Якість моделей", "9 Model performance"),
     "🔬 " + t("10 Рентген тендера", "10 Tender X-ray"),
+    "💼 " + t("11 Для бізнесу", "11 For business"),
 ])
 
 # ================================================================ overview
@@ -1973,6 +1974,228 @@ with tabs[10]:
 
 
 # ---------------------------------------------------------------- footer (every page)
+# ================================================================ 11 for business
+@st.cache_data(ttl=3600, show_spinner=False)
+def money_scores() -> pd.DataFrame:
+    f = GOLD / "money" / "collapse_scores_2025.csv"
+    return pd.read_csv(f, dtype={"firm": str}).set_index("firm") if f.exists() else pd.DataFrame()
+
+
+@st.cache_data(ttl=3600, show_spinner=False)
+def money_panel() -> pd.DataFrame:
+    f = GOLD / "money" / "firm_year_panel.csv.gz"
+    return pd.read_csv(f, dtype={"firm": str}, usecols=["firm", "y", "rev"]) if f.exists() else pd.DataFrame()
+
+
+@st.cache_data(ttl=3600, show_spinner=False)
+def money_results() -> dict:
+    f = GOLD / "money" / "revenue_collapse_results.json"
+    return json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+
+
+NEWCOMER_SQL = """
+WITH l AS (SELECT buyer_id, lot_id, edrpou, amount, winner, event_date FROM {LB} {where}),
+lots AS (SELECT lot_id, ANY_VALUE(buyer_id) AS b, MIN(amount) AS mn, COUNT(*) AS n, COUNT(amount) AS np,
+                ANY_VALUE(winner) AS w, MIN(event_date) AS d
+         FROM l GROUP BY 1 HAVING n >= 2 AND n = np AND ANY_VALUE(winner) IS NOT NULL),
+ch AS (SELECT lots.lot_id, lots.b, l.edrpou AS c, lots.w, lots.d FROM l JOIN lots ON lots.lot_id = l.lot_id AND l.amount = lots.mn
+       QUALIFY ROW_NUMBER() OVER (PARTITION BY lots.lot_id ORDER BY l.edrpou) = 1),
+fw AS (SELECT buyer_id AS b, winner AS f, MIN(event_date) AS fw FROM {LB} {where} {and_} winner IS NOT NULL GROUP BY 1, 2)
+SELECT IFF(fw.fw < ch.d, 'familiar', 'new') AS kind, COUNT(*) AS lots, AVG(IFF(ch.c <> ch.w, 1, 0)) AS lost
+FROM ch LEFT JOIN fw ON fw.b = ch.b AND fw.f = ch.c GROUP BY 1
+"""
+
+
+@st.cache_data(ttl=86400, show_spinner=False)
+def newcomer_penalty(buyer: str) -> pd.DataFrame:
+    """How often the cheapest bid lost at this buyer (or nationally), by whether the cheapest firm had won there before."""
+    if buyer and not re.fullmatch(r"\d{8}", buyer):
+        return pd.DataFrame(columns=["kind", "lots", "lost"])
+    where = f"WHERE buyer_id = '{buyer}'" if buyer else ""
+    df = sql(NEWCOMER_SQL.format(LB=LB, where=where, and_="AND" if buyer else "WHERE"))
+    for c_ in ("lots", "lost"):
+        df[c_] = pd.to_numeric(df[c_])
+    return df.set_index("kind")
+
+
+@st.cache_data(ttl=3600, show_spinner=False)
+def firm_buyers(firm: str) -> pd.DataFrame:
+    """A company's public-contract money by buyer, 2023-2025."""
+    if not re.fullmatch(r"\d{8}", firm or ""):
+        return pd.DataFrame(columns=["b", "v", "d", "n"])
+    df = sql(f"""SELECT PROCURER_EDRPOU AS b, SUM({AMT}) AS v,
+                        SUM(IFF(PROCUREMENT_METHOD_TYPE IN ('reporting', 'negotiation', 'negotiation.quick'), {AMT}, 0)) AS d,
+                        COUNT(*) AS n
+                 FROM {GOLD_T}
+                 WHERE WINNING_SUPPLIER_EDRPOU = '{firm}' AND STATUS NOT IN ('cancelled', 'unsuccessful')
+                   AND YEAR(DATE_CREATED) BETWEEN 2023 AND 2025
+                 GROUP BY 1 ORDER BY v DESC LIMIT 10""")
+    for c_ in ("v", "d"):
+        df[c_] = pd.to_numeric(df[c_]).fillna(0.0)
+    return df
+
+
+def company_code(label: str, key: str) -> str:
+    v = st.text_input(label, key=key, placeholder=t("8 цифр ЄДРПОУ компанії", "the company's 8-digit EDRPOU")).strip()
+    if v and not re.fullmatch(r"\d{8}", v):
+        st.info(t("Лише компанії (8 цифр). Фізичні особи-підприємці є людьми, тож цей інструмент їх не оцінює.",
+                  "Companies only (8 digits). Sole traders are people, so this tool does not score them."))
+        return ""
+    return v
+
+
+SIG_TEXT = {
+    "amcu_known": (t("Рішення АМКУ щодо змови", "AMCU bid-rigging decision"),
+                   t("наступного року доходи впали на 80%+ у 55% таких компаній проти 29%", "next year's public revenue fell 80%+ for 55% of such firms vs 29%")),
+    "owner_link": (t("Спільний власник із суперником", "Shares an owner with a rival"),
+                   t("правовий ризик: обидві фірми згодом покарані АМКУ у 8,4 раза частіше", "legal risk: both firms later sanctioned by AMCU 8.4x as often")),
+    "contact_link": (t("Спільний телефон або e-mail із суперником", "Shares a phone or email with a rival"),
+                     t("правовий ризик: обидві покарані 20,4% проти 1,1%", "legal risk: both sanctioned 20.4% vs 1.1%")),
+    "dasu_violation": (t("ДАСУ знайшла порушення у виграному тендері", "DASU found a violation on a tender it won"),
+                       t("договір можуть змінити або розірвати", "the contract can be changed or terminated")),
+}
+
+
+with tabs[11]:
+    st.markdown("### " + t("Для бізнесу: кредитори, гаранти, інвестори, страховики, учасники торгів",
+                           "For business: lenders, guarantors, investors, insurers and bidders"))
+    why(t("Ті самі дані, виміряні в грошах. Кожна перевірка стосується компанії, ніколи людини, і є приводом придивитися, "
+          "а не кредитним рейтингом чи доказом порушення.",
+          "The same data, measured in money. Every check is about a company, never a person, and is a reason to look, "
+          "not a credit rating or proof of wrongdoing."))
+    mr, sc = money_results(), money_scores()
+    tool = st.radio(t("Інструмент", "Tool"), [t("Перевірка контрагента", "Counterparty check"),
+                                             t("Брати участь чи ні", "Bid or no bid"),
+                                             t("Звіт due diligence", "Due-diligence report")], horizontal=True, key="biz_tool")
+
+    if tool in ("Counterparty check", "Перевірка контрагента"):
+        st.caption(t("Для кредиторів, гарантів і страховиків: чи може дохід компанії від публічних договорів обвалитися наступного року?",
+                     "For lenders, guarantors and insurers: could this company's public-contract revenue collapse next year?"))
+        firm = company_code(t("ЄДРПОУ компанії", "Company EDRPOU"), "biz_cp")
+        if firm:
+            if firm not in sc.index:
+                st.info(t("Менше 1 млн ₴ публічних договорів у 2025 році, або коду немає в даних.",
+                          "Under 1M UAH of public contracts in 2025, or the code is not in the data."))
+            else:
+                r_ = sc.loc[firm]
+                nm = sql(f"SELECT ANY_VALUE(name) AS name FROM {ENT} WHERE edrpou = '{firm}'")
+                st.markdown(f"#### {html.escape(en_name(nm['name'].iloc[0]) if len(nm) and nm['name'].iloc[0] else firm)}")
+                band = str(r_["band"])
+                brate = mr.get("bands", {}).get(band, {}).get("collapse_rate", float("nan"))
+                bword = {"high": t("високий (верхні 10%)", "high (top 10%)"), "elevated": t("підвищений (наступні 15%)", "elevated (next 15%)"),
+                         "normal": t("звичайний", "normal")}[band]
+                a, b, c_, d_ = st.columns(4)
+                kpi(a, bword, t("рівень ризику", "risk band"),
+                    t(f"у цьому рівні дохід падав на 80%+ у {brate:.0%} випадків", f"firms in this band lost 80%+ of public revenue {brate:.0%} of the time"))
+                kpi(b, f"{r_['rev'] / 1e6:,.1f}M", t("дохід від публічних договорів, 2025", "public-contract revenue, 2025"),
+                    (t(f"{(r_['rev'] / r_['rev_prev'] - 1):+.0%} до 2024", f"{(r_['rev'] / r_['rev_prev'] - 1):+.0%} vs 2024") if r_["rev_prev"] > 0
+                     else t("нова у 2025", "new in 2025")))
+                kpi(c_, f"{r_['top_share']:.0%}", t("частка найбільшого замовника", "largest buyer's share"),
+                    t("залежність від одного замовника підвищує ризик", "dependence on one buyer raises the risk"))
+                kpi(d_, f"{int(r_['n_contracts'])}", t("договорів у 2025", "contracts in 2025"), t("менше договорів, вищий ризик", "fewer contracts, higher risk"))
+                hist = money_panel()
+                hist = hist[hist["firm"] == firm]
+                if len(hist):
+                    fig = go.Figure(go.Bar(x=hist["y"], y=hist["rev"] / 1e6, marker_color=S1, hovertemplate="%{y:,.1f}M<extra></extra>"))
+                    fig.update_yaxes(title=t("млн ₴", "M UAH")); fig.update_xaxes(dtick=1)
+                    st.plotly_chart(fig_base(fig, 240), use_container_width=True)
+                flags = [k for k in SIG_TEXT if int(r_[k]) == 1]
+                if flags:
+                    for k in flags:
+                        st.markdown(f"- **{SIG_TEXT[k][0]}**: {SIG_TEXT[k][1]}")
+                else:
+                    st.markdown(t("Сигналів цілісності немає.", "No integrity signals."))
+        bt = mr.get("backtest", {})
+        if bt:
+            with st.expander(t("Наскільки це працює", "How well this works")):
+                f_ = bt["full"]; tt = f_["top10"]
+                st.markdown(t(
+                    f"Навчено на 2017-2022, перевірено на 2023-2024 ({bt['test_rows']:,} компанія-років). ROC AUC {f_['roc_auc']:.3f}. "
+                    f"Верхні 10%: влучність {tt['precision']:.0%} проти {bt['test_base_rate']:.0%} загалом ({tt['lift']:.1f}x), "
+                    f"повнота {tt['recall_tpr']:.0%}, F1 {tt['f1']:.3f}, хибні тривоги {tt['fpr']:.1%}. Сигнали цілісності додають лише "
+                    f"{bt['auc_gain_full_vs_baseline']['mean']:+.3f} AUC: ризик доходу передусім бізнесовий.",
+                    f"Trained on 2017-2022, tested once on 2023-2024 ({bt['test_rows']:,} company-years). ROC AUC {f_['roc_auc']:.3f}. "
+                    f"Top 10%: precision {tt['precision']:.0%} against {bt['test_base_rate']:.0%} overall ({tt['lift']:.1f}x), recall "
+                    f"{tt['recall_tpr']:.0%}, F1 {tt['f1']:.3f}, false positive rate {tt['fpr']:.1%}. The integrity signals add only "
+                    f"{bt['auc_gain_full_vs_baseline']['mean']:+.3f} AUC: revenue risk is mostly a business risk; the links are a legal risk."))
+
+    elif tool in ("Bid or no bid", "Брати участь чи ні"):
+        st.caption(t("Для учасників торгів: чи варто готувати пропозицію цьому замовнику, якщо ви для нього нова фірма?",
+                     "For bidders: is it worth preparing a bid for this buyer if it has never used you?"))
+        bq = st.text_input(t("ЄДРПОУ замовника", "Buyer EDRPOU"), key="biz_buyer",
+                           placeholder=t("напр. 02142359", "e.g. 02142359")).strip()
+        if bq:
+            nat = newcomer_penalty("")
+            here = newcomer_penalty(bq)
+            if not len(here):
+                st.info(t("Немає конкурентних лотів з цінами всіх учасників для цього замовника.",
+                          "No competitive lots with every bid priced for this buyer."))
+            else:
+                def rate(df, k):
+                    return (float(df.at[k, "lost"]), int(df.at[k, "lots"])) if k in df.index else (float("nan"), 0)
+                hn, hf, nn, nf = rate(here, "new"), rate(here, "familiar"), rate(nat, "new"), rate(nat, "familiar")
+                a, b, c_ = st.columns(3)
+                kpi(a, f"{hn[0]:.0%}<small> vs {hf[0]:.0%}</small>",
+                    t("найдешевша пропозиція програла: нова фірма vs знайома", "cheapest bid lost: new firm vs familiar firm"),
+                    t(f"{hn[1]:,} і {hf[1]:,} лотів у цього замовника", f"{hn[1]:,} and {hf[1]:,} lots at this buyer"))
+                kpi(b, f"{nn[0]:.0%}<small> vs {nf[0]:.0%}</small>", t("те саме по Україні", "the same, nationally"),
+                    t("усі конкурентні лоти з цінами", "all competitive lots with every bid priced"))
+                gap_here, gap_nat = hn[0] - hf[0], nn[0] - nf[0]
+                verdict = (t("штрафує нових більше за середнє", "penalizes newcomers more than average") if gap_here > gap_nat + 0.05
+                           else t("приблизно як середнє", "about average") if gap_here > gap_nat - 0.05
+                           else t("штрафує нових менше за середнє", "penalizes newcomers less than average"))
+                kpi(c_, verdict, t("цей замовник", "this buyer"),
+                    t("мало лотів: обережно з висновком", "few lots: treat with care") if min(hn[1], hf[1]) < 20 else "")
+                bdf = buyer_spend(bq)
+                if len(bdf):
+                    buyer_lens(st.columns(3), bdf)
+                why(t("Як читати: якщо ви нова фірма для цього замовника, закладайте нижчий шанс, ніж обіцяє сама ціна. "
+                      "Ціна вирішує більшість перемог, але найдешевша нова фірма програє частіше.",
+                      "How to read it: if this buyer has never used you, budget for a lower chance than your price alone "
+                      "suggests. Price decides most awards, but a cheapest newcomer loses more often."))
+
+    else:
+        st.caption(t("Для інвесторів: на чому тримається дохід компанії від публічних договорів?",
+                     "For investors: what does this company's public-contract revenue rest on?"))
+        firm = company_code(t("ЄДРПОУ компанії", "Company EDRPOU"), "biz_dd")
+        if firm:
+            nm = sql(f"SELECT ANY_VALUE(name) AS name FROM {ENT} WHERE edrpou = '{firm}'")
+            name_ = en_name(nm["name"].iloc[0]) if len(nm) and nm["name"].iloc[0] else firm
+            st.markdown(f"#### {html.escape(str(name_))}")
+            fb = firm_buyers(firm)
+            hist = money_panel()
+            hist = hist[hist["firm"] == firm]
+            am = sql(f"SELECT COUNT(*) AS n, MAX(decision_date)::STRING AS last FROM {AMCU} WHERE code = '{firm}'").iloc[0]
+            r_ = sc.loc[firm] if firm in sc.index else None
+            lines = [f"# Due-diligence summary: {name_} ({firm})", "",
+                     "A reason to look, not a credit rating or proof of wrongdoing. Public Prozorro, EDR, AMCU and DASU data.", ""]
+            if len(fb):
+                tot = fb["v"].sum()
+                nmb = sql(f"SELECT edrpou, ANY_VALUE(name) AS name FROM {ENT} WHERE edrpou IN ({', '.join(repr(x) for x in fb['b'])}) GROUP BY 1")
+                fb = fb.merge(nmb, left_on="b", right_on="edrpou", how="left")
+                bn = pd.Series(en_names(fb["name"].fillna("").astype(str)), index=fb.index)
+                show = pd.DataFrame({t("Замовник", "Buyer"): bn.where(bn.str.len() > 0, fb["b"]), "EDRPOU": fb["b"],
+                                     t("млн ₴", "M UAH"): (fb["v"] / 1e6).round(1),
+                                     t("частка, %", "share, %"): (fb["v"] / tot * 100).round(1),
+                                     t("без торгів, %", "direct, %"): (fb["d"] / fb["v"] * 100).round(0)})
+                st.markdown(t("**Найбільші замовники, 2023-2025** (до 10)", "**Largest buyers, 2023-2025** (up to 10)"))
+                st.dataframe(show, use_container_width=True, hide_index=True)
+                lines += ["## Largest buyers, 2023-2025", "", "| Buyer | EDRPOU | M UAH | share % | direct % |", "|---|---|---|---|---|"]
+                lines += [f"| {a_} | {b_} | {c2:,.1f} | {d2:.1f} | {e2:.0f} |" for a_, b_, c2, d2, e2 in show.itertuples(index=False)]
+                lines += [""]
+            if len(hist):
+                lines += ["## Public-contract revenue by year (M UAH)", ""] + [f"- {int(y_)}: {v_ / 1e6:,.1f}" for y_, v_ in zip(hist["y"], hist["rev"])] + [""]
+            lines += ["## Checks", "", f"- AMCU decisions naming the company: {int(am['n'])}" + (f" (latest {am['last']})" if int(am["n"]) else "")]
+            if r_ is not None:
+                lines += [f"- Revenue-collapse risk band for 2026: {r_['band']} (percentile {r_['percentile']:.0%})"]
+                lines += [f"- {SIG_TEXT[k][0]}: {'yes' if int(r_[k]) else 'no'}" for k in SIG_TEXT]
+            else:
+                lines += ["- Under 1M UAH of public contracts in 2025: no risk band."]
+            st.markdown("\n".join(lines[lines.index("## Checks"):]))
+            st.download_button(t("Завантажити звіт (Markdown)", "Download the report (Markdown)"), "\n".join(lines),
+                               file_name=f"due_diligence_{firm}.md", mime="text/markdown")
+
+
 PAGE_FOOTER = t(
     "© 2026 Марк Крісчі (Mark Crisci). Усі права захищено. Власність автора, конфіденційно. Методи, код, аналіз і "
     "візуалізації не можна копіювати, поширювати, показувати чи використовувати без письмового дозволу автора. "
