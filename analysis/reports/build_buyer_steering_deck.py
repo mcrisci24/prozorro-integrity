@@ -353,6 +353,7 @@ CASES = {
         "Thank you. We are happy to take questions."),
 }
 SCRIPT: list[tuple[int, str, str]] = []
+OTHERS = ("[Peter]", "[Matt]")   # speaker tags in the notes; untagged sections are Mark's
 _NOTES_BODY = None   # set by insert_nlp_slides
 
 
@@ -676,18 +677,19 @@ SCRIPT_MARK_DOCX = DELIV / "Buyer_Steering_Script_Mark_Nov2026.docx"
 
 def write_mark_script() -> None:
     """Mark's parts only, each with the line Peter hands over on."""
-    mine = [(i, h, t) for i, h, t in SCRIPT if not t.startswith("[Peter]")]
+    mine = [(i, h, t) for i, h, t in SCRIPT if not t.startswith(OTHERS)]
     words = sum(len(t.split()) for _, _, t in mine)
     lines = ["# Mark's parts: presentation script", "",
-             "17 November 2026 · goes with `Buyer_Steering_Joint_Nov2026.pptx`", "",
+             f"Goes with `{OUT.name}`", "",
              f"Slides {', '.join(str(i) for i, _, _ in mine)}: about {words:,} words, roughly {round(words / 130)} minutes. "
-             "Peter takes the others. Where you take over from him, the cue is his last line.", "", "---", ""]
+             "Peter and Matt take the others. Where you take over, the cue is their last line.", "", "---", ""]
     notes_by = {i: t for i, _, t in SCRIPT}
     for i, h, t in mine:
         lines += [f"## Slide {i}. {h}", ""]
-        if notes_by.get(i - 1, "").startswith("[Peter]"):
+        if notes_by.get(i - 1, "").startswith(OTHERS):
+            who = notes_by[i - 1][1:notes_by[i - 1].index("]")]
             cue = notes_by[i - 1].rstrip().split(". ")[-1]
-            lines += [f"*Cue: Peter ends slide {i - 1} with \"{cue}\"*", ""]
+            lines += [f"*Cue: {who} ends slide {i - 1} with \"{cue}\"*", ""]
         lines += [t, ""]
     SCRIPT_MARK_MD.write_text("\n".join(lines), encoding="utf-8")
     print(f"wrote {SCRIPT_MARK_MD}  ({words:,} words)")
@@ -702,6 +704,8 @@ def script_from_deck() -> None:
     """The script from the deck as it stands (Mark edits the notes by hand)."""
     SCRIPT.clear()
     for i, sl in enumerate(Presentation(OUT).slides, 1):
+        if sl._element.get("show") == "0":   # hidden backup slides are not part of the talk
+            continue
         t = sl.notes_slide.notes_text_frame.text.strip() if sl.has_notes_slide else ""
         SCRIPT.append((i, _first_text(sl), t))
     write_script()
@@ -1087,9 +1091,9 @@ def write_script() -> None:
     """The speaker notes as a word-for-word script, in Markdown and Word."""
     words = sum(len(t.split()) for _, _, t in SCRIPT)
     lines = ["# Who steers public money, and how: presentation script", "",
-             "Mark Crisci and Peter · 17 November 2026 · goes with `Buyer_Steering_Joint_Nov2026.pptx`", "",
+             f"Mark Crisci and Peter · goes with `{OUT.name}`", "",
              f"About {words:,} words, roughly {round(words / 130)} minutes at a steady pace with pauses, before questions. "
-             "Each section is one slide; read it as written. The same text is in the slide notes. Sections marked [Peter] are his to say; the rest are Mark's.", "",
+             "Each section is one slide; read it as written. The same text is in the slide notes. Sections marked [Peter] or [Matt] are theirs to say; the rest are Mark's.", "",
              "Peter's figures are as he reported them. Where we checked them in the warehouse, the slide says so. "
              "The rebuild of Peter's favoured list (slides 3 and 5) is a first pass made on 17 November and has "
              "not been double-checked.", "", "---", ""]
@@ -1106,6 +1110,10 @@ def write_script() -> None:
 
 
 if __name__ == "__main__":
+    if "--deck" in _sys.argv:   # write the scripts for another deck, e.g. the final presentation
+        OUT = _Path(_sys.argv[_sys.argv.index("--deck") + 1]).resolve()
+        SCRIPT_MD, SCRIPT_DOCX = DELIV / f"{OUT.stem}_Script.md", DELIV / f"{OUT.stem}_Script.docx"
+        SCRIPT_MARK_MD, SCRIPT_MARK_DOCX = DELIV / f"{OUT.stem}_Script_Mark.md", DELIV / f"{OUT.stem}_Script_Mark.docx"
     # Mark edits the deck by hand (animations on two slides, titles, footers removed). A plain run must not
     # overwrite that: it only rebuilds the script from the deck's notes. --force rebuilds from scratch.
     if OUT.exists() and "--force" not in _sys.argv:

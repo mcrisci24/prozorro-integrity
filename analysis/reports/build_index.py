@@ -55,6 +55,13 @@ SECTIONS = [
          "5 November findings."),
         ("Presentation_Script.docx", "Speaking script for the deck",
          "Slide by slide, in plain English."),
+        ("Prozorro_Final_Presentation.pptx", "Final presentation",
+         "Ten slides built around one question and two findings, revised after the professor's dry-run feedback; "
+         "detail slides are hidden at the end for questions."),
+        ("Prozorro_Final_Presentation_Script.docx", "Final presentation script",
+         "Word for word, slide by slide, with each speaker marked; the same text is in the slide notes."),
+        ("Prozorro_Final_Presentation_Script_Mark.docx", "Final presentation script, Mark's parts",
+         "Mark's slides only, each with the line he takes over on."),
         ("Buyer_Steering_Joint_Nov2026.pptx", "Presentation, 17 November (with Peter)",
          "Seven slides, one point each: Peter's channel tests, where favoritism concentrates, what DASU's findings add, "
          "staged competition, and how well each model worked. Peter's slides are marked [Peter] in the notes."),
