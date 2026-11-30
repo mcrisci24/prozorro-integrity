@@ -84,6 +84,12 @@ def stage_section(run: str, stage: str) -> list[str]:
     L += ["### Gates (B1 section 7)", ""] + table(
         [["ranking", g["ranking"], json.dumps(g["ranking_detail"], default=str)],
          ["calibration", g["calibration"], json.dumps(g["calibration_detail"], default=str)]], ["gate", "result", "detail"])
+    if s.get("groups"):
+        L += ["### Final price by group (the final price is pre-bid only for price quotations)", ""] + table(
+            [[k, v["metrics"]["n"], v["metrics"]["roc_auc"], v["metrics"]["pred_to_obs"], v["metrics"]["cal_slope"],
+              v["lot_checks"]["top_scored_bidder_won"]] for k, v in s["groups"].items()],
+            ["group", "n", "ROC AUC", "pred/obs", "slope", "top-scored bidder won"])
+    L += [f"Procedures not validated (under 200 evaluation bids): {', '.join(s.get('unvalidated_procedures', [])) or 'none'}.", ""]
     L += ["### Slices (selected model, holdout)", ""] + table(metric_rows(s["slices"]), ["slice"] + list(COLS))
     L += ["### Lot checks", ""] + table([[k, v] for k, v in s["lot_checks"].items()], ["check", "value"])
     L += ["### Reliability (deciles of the predicted probability)", ""] + table(
@@ -112,8 +118,8 @@ def stage_section(run: str, stage: str) -> list[str]:
         L += ["### Fresh window (2026 Jan-Oct; the production model, trained through 2025)", ""]
         L += table(metric_rows(m["fresh"]["all"]), ["model"] + list(COLS))
         L += [f"95% intervals: ROC AUC {ci(fr['ci95_lot_bootstrap'].get('roc_auc'))}, predicted/observed "
-              f"{ci(fr['ci95_lot_bootstrap'].get('pred_to_obs'))}. Gates if applied to this window: ranking "
-              f"{f(m['fresh']['gates_if_applied']['ranking'])}, calibration {f(m['fresh']['gates_if_applied']['calibration'])}.", ""]
+              f"{ci(fr['ci95_lot_bootstrap'].get('pred_to_obs'))}. Gates on this window (they also bind the shipped model): ranking "
+              f"{f(m['fresh']['gates']['ranking'])}, calibration {f(m['fresh']['gates']['calibration'])}.", ""]
         L += table(metric_rows(fr["slices"]), ["slice (fresh)"] + list(COLS))
     return L
 

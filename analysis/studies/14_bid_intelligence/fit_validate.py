@@ -40,6 +40,8 @@ from lib.bidintel import model as M  # noqa: E402
 import bid_eval as V  # noqa: E402
 
 SEED = 20261130
+PROTOCOL = "B1 v2 (docs/bid/B1_validation_protocol_v2.md)"
+# 2026 windows end 2026-03-31: the live feed stored no cancelled tenders after 17 April 2026 (review leakage-2)
 DATA = GOLD / "bid" / "v2"
 EXP_ROOT = GOLD / "bid" / "experiments"
 MODEL_ROOT = GOLD / "bid" / "models"
@@ -53,9 +55,9 @@ TIE = 0.002
 ALTERNATIVES = ("M2", "M3")                  # B1 recommendation gate: stability across M2/M3 and calibration variants
 WINDOWS = {
     "final": {"A": ("2022-01-01", "2024-01-01", "2024-07-01"), "B": ("2022-01-01", "2024-07-01", "2025-01-01"),
-              "holdout": ("2022-01-01", "2025-01-01", "2026-01-01"), "fresh": ("2022-01-01", "2026-01-01", "2026-11-01")},
+              "holdout": ("2022-01-01", "2025-01-01", "2026-01-01"), "fresh": ("2022-01-01", "2026-01-01", "2026-04-01")},
     "initial": {"A": ("2025-01-01", "2025-07-01", "2025-10-01"), "B": ("2025-01-01", "2025-10-01", "2026-01-01"),
-                "holdout": ("2025-01-01", "2026-01-01", "2026-11-01")}}
+                "holdout": ("2025-01-01", "2026-01-01", "2026-04-01")}}
 LGB = {"objective": "binary", "learning_rate": 0.05, "num_leaves": 63, "min_data_in_leaf": 500, "feature_fraction": 0.8,
        "bagging_fraction": 0.8, "bagging_freq": 1, "lambda_l2": 1.0, "max_bin": 255, "num_threads": 8, "seed": SEED,
        "deterministic": True, "force_col_wise": True, "verbose": -1}
@@ -274,21 +276,63 @@ def slices(ev, tr, params) -> dict:
     return s
 
 
-def full_report(ev, tr, params, p, base, p_m1=None) -> dict:
+def inner_calibrators(tr, stage, models=MODELS) -> tuple[dict, dict]:
+    """Forward-only calibrators (review protocol-8): fit each model on the first 75% of the training window by deadline,
+    score the last 25%, and fit none / Platt / isotonic there. They are then applied to the full-window model."""
+    cut = tr["deadline"].quantile(0.75)
+    a, b = tr[tr["deadline"] < cut], tr[tr["deadline"] >= cut]
+    info = {"cut": str(cut), "fit_rows": int(len(a)), "calibration_rows": int(len(b))}
+    if len(a) < 5000 or len(b) < 2000 or b["won"].nunique() < 2:
+        return {m: {c: {"kind": "none"} for c in CALS} for m in models}, dict(info, note="too few rows: calibration left as none")
+    pa = F.fit_params(a, stage)
+    yb = b["won"].to_numpy().astype(int)
+    cals = {}
+    for m in models:
+        bm, im = fit_model(m, a, pa, stage)
+        pb = score(bm, im, b)
+        cals[m] = {c: fit_cal(c, pb, yb) for c in CALS}
+    return cals, info
+
+
+def groups(ev: pd.DataFrame) -> dict:
+    """Stage-final reporting groups (review leakage-1): the final price is pre-bid only without an auction."""
+    auction = ev["method"].isin(F.AUCTION_METHODS)
+    return {"price quotations": ~auction, "auction lots with 2+ bids": auction & (ev["eval_n_bids"] >= 2),
+            "single-bid lots": ev["eval_n_bids"] == 1}
+
+
+def full_report(ev, tr, params, p, base, p_m1=None, stage="final") -> dict:
     y = ev["won"].to_numpy().astype(int)
     out = {"overall": V.metrics(y, p, base), "reliability": V.reliability(y, p)}
+    small = pd.DataFrame({"lot": ev["lot"].to_numpy(), "won": y, "eval_n_bids": ev["eval_n_bids"].to_numpy(), "_p": p}, index=ev.index)
+    tb = V.top_bidder_by_lot(small, "_p")
 
     def stats(w):
-        r = {"roc_auc": V.w_auc(y, p, w), "pred_to_obs": V.w_pred_obs(y, p, w), "log_loss": V.w_log_loss(y, p, w),
-             "brier": V.w_brier(y, p, w)}
+        a, b = V.w_cal_line(y, p, w)
+        r = {"roc_auc": V.w_auc(y, p, w), "pr_auc": V.w_pr_auc(y, p, w), "pred_to_obs": V.w_pred_obs(y, p, w),
+             "log_loss": V.w_log_loss(y, p, w), "brier": V.w_brier(y, p, w), "brier_skill": V.w_brier_skill(y, p, w, base),
+             "cal_intercept": a, "cal_slope": b, "ece": V.w_ece(y, p, w)}
         if p_m1 is not None:
             r["auc_minus_m1"] = r["roc_auc"] - V.w_auc(y, p_m1, w)
         return r
 
-    out["ci95_lot_bootstrap"] = V.lot_bootstrap(ev["lot"].to_numpy(), stats, reps=BOOT, seed=SEED)
-    small = pd.DataFrame({"lot": ev["lot"].to_numpy(), "won": y, "eval_n_bids": ev["eval_n_bids"].to_numpy(), "_p": p}, index=ev.index)
+    def lot_stats(codes, wl):
+        if not len(tb):
+            return {}
+        w = wl[np.searchsorted(codes, tb.index.to_numpy())]
+        return {"top_scored_bidder_won": float((w * tb.to_numpy()).sum() / max(w.sum(), 1e-9))}
+
+    out["ci95_lot_bootstrap"] = V.lot_bootstrap(ev["lot"].to_numpy(), stats, reps=BOOT, seed=SEED, lot_stats=lot_stats)
     out["lot_checks"] = V.lot_checks(small, "_p")
     out["slices"] = V.slice_table(small, "_p", slices(ev, tr, params), base)
+    counts = ev["method"].value_counts()
+    out["unvalidated_procedures"] = [m for m in F.METHODS if counts.get(m, 0) < 200]
+    if stage == "final":
+        out["groups"] = {}
+        for name, mask in groups(ev).items():
+            sub = small[mask.to_numpy()]
+            if len(sub) >= 200 and 0 < sub["won"].mean() < 1:
+                out["groups"][name] = {"metrics": V.metrics(sub["won"], sub["_p"], base), "lot_checks": V.lot_checks(sub, "_p")}
     return out
 
 
@@ -301,10 +345,13 @@ def gates(rep: dict, m1_auc: float, selected: str) -> dict:
           if k.startswith("procedure ") or k in ("new supplier at buyer", "returning supplier at buyer")}
     bad = {k: v for k, v in sl.items() if not 0.8 <= v <= 1.25}
     cal = {"pred_to_obs": o["pred_to_obs"], "pred_to_obs_ci": ci["pred_to_obs"], "slope": o["cal_slope"],
-           "intercept": o["cal_intercept"], "slices_outside_0.8_1.25": bad}
+           "intercept": o["cal_intercept"], "slices_outside_0.8_1.25": bad,
+           "unvalidated_procedures": rep.get("unvalidated_procedures", [])}
     calibration = bool(0.9 <= o["pred_to_obs"] <= 1.1 and ci["pred_to_obs"][0] <= 1 <= ci["pred_to_obs"][1]
                        and 0.8 <= o["cal_slope"] <= 1.2 and abs(o["cal_intercept"]) <= 0.2 and not bad)
-    return {"ranking": ranking, "calibration": calibration, "ranking_detail": rank_detail, "calibration_detail": cal}
+    return {"ranking": ranking, "calibration": calibration, "unvalidated_procedures": rep.get("unvalidated_procedures", []),
+            "ranking_detail": rank_detail, "calibration_detail": cal}
+
 
 
 def support_table(stage, start, end) -> tuple[dict, str]:
@@ -409,29 +456,47 @@ def policies(ev, tr, params, bundle, info, support, n_bids=20_000) -> dict:
 
 
 # ------------------------------------------------------------------ one stage
-def run_stage(stage: str, df: pd.DataFrame, manifest: dict, run_id: str) -> dict:
+def holdout_guard(stage: str, correction: str | None) -> list[str]:
+    """B1 (v2) section 5.4: the holdout is computed once. A rerun of the same stage under the same protocol needs a
+    stated correction, which is recorded (review protocol-13)."""
+    idx = EXP_ROOT / "index.jsonl"
+    done = []
+    if idx.exists():
+        for line in idx.read_text(encoding="utf-8").splitlines():
+            r = json.loads(line)
+            if r.get("stage") == stage and r.get("protocol") == PROTOCOL and r.get("holdout"):
+                done.append(r["id"])
+    if done and not correction:
+        raise SystemExit(f"the {stage} holdout under {PROTOCOL} was already computed ({', '.join(done)}); "
+                         f"rerun only with --correction '<reason>'")
+    return done
+
+
+def run_stage(stage: str, df: pd.DataFrame, manifest: dict, run_id: str, correction: str | None = None) -> dict:
     say(f"\n=== stage {stage}")
+    prior_runs = holdout_guard(stage, correction)
     ok = stage_ok(df, stage)
     ledger = {"sample_rows": int(len(df)), "pending_outcome": int(df["outcome_pending"].eq(1).sum()),
               f"{stage}_price_missing_or_outside": int((df["outcome_pending"].eq(0) & ~ok).sum()), "usable": int(ok.sum())}
     lot_u = np.random.default_rng(SEED).random(int(df["lot"].max()) + 1)
     W = WINDOWS[stage]
     exp = V.ExperimentWriter(EXP_ROOT, f"{run_id}_{stage}")
-    results = {"stage": stage, "ledger": ledger, "windows": {}, "dev": {}}
+    exp.json("dataset_manifest.json", manifest)
+    results = {"stage": stage, "ledger": ledger, "windows": {}, "dev": {}, "calibration_sets": {}}
 
     def save_preds(name, ev, raw, cal=None, sel=None):
-        out = ev[OUT_IDS + ["won"]].copy()
-        out["window"] = name
+        out = ev[OUT_IDS + ["won", "rejected", "lot_awarded"]].copy()
+        out["stage"], out["window"] = stage, name
         for k, v in raw.items():
             out[f"raw_{k}"] = v
         for k, v in (cal or {}).items():
-            out[f"cal_{k}"] = v.astype(np.float32)
+            out[f"cal_{k}"] = np.asarray(v, np.float32)
         if sel is not None:
-            out["p_selected"] = sel.astype(np.float32)
+            out["p_selected"] = np.asarray(sel, np.float32)
         exp.parquet(f"predictions_{name}.parquet", out)
 
-    # development folds
-    raw_dev, y_dev = {}, {}
+    # development folds: models on the full training window, calibrators forward-only from its last quarter
+    raw_dev, y_dev, cal_dev, ev_dev = {}, {}, {}, {}
     for fold in ("A", "B"):
         tr, ev, info = split(df, ok, W[fold], lot_u)
         results["windows"][fold] = info
@@ -445,24 +510,20 @@ def run_stage(stage: str, df: pd.DataFrame, manifest: dict, run_id: str) -> dict
             b, i = fit_model(m, tr, params, stage)
             raw[m] = score(b, i, ev)
             fit_info[m] = {k: v for k, v in i.items() if k != "native"}
+            exp.json(f"model_{fold}_{m}.json", b)
             say(f"    {m}: {fit_info[m]['seconds']}s")
+        cal_dev[fold], results["calibration_sets"][fold] = inner_calibrators(tr, stage)
         y = ev["won"].to_numpy().astype(int)
         results["dev"][fold] = {"raw_metrics": {k: V.metrics(y, v, base) for k, v in raw.items()}, "fits": fit_info}
-        raw_dev[fold], y_dev[fold] = raw, y
-        save_preds(fold, ev, raw)
+        raw_dev[fold], y_dev[fold], ev_dev[fold] = raw, y, ev[OUT_IDS + ["won", "rejected", "lot_awarded"]].copy()
         del tr, ev
 
-    # cross-fitted calibration and the mechanical choice
+    # the mechanical choice: mean log loss over folds A and B, each calibrated forward-only
     dev = {}
     for m in MODELS:
-        pA, pB, yA, yB = raw_dev["A"][m], raw_dev["B"][m], y_dev["A"], y_dev["B"]
         for c in CALS:
-            if c == "none":
-                llA, llB = log_loss(yA, pA), log_loss(yB, pB)
-            else:
-                llB = log_loss(yB, M.calibrate(fit_cal(c, pA, yA), pB.astype(float)))
-                llA = log_loss(yA, M.calibrate(fit_cal(c, pB, yB), pA.astype(float)))
-            dev[f"{m}|{c}"] = {"A": llA, "B": llB, "mean": (llA + llB) / 2}
+            ll = {f: log_loss(y_dev[f], M.calibrate(cal_dev[f][m][c], raw_dev[f][m].astype(float))) for f in ("A", "B")}
+            dev[f"{m}|{c}"] = {**ll, "mean": (ll["A"] + ll["B"]) / 2}
     best_cal = {}
     for m in MODELS:
         lo = min(dev[f"{m}|{c}"]["mean"] for c in CALS)
@@ -471,18 +532,19 @@ def run_stage(stage: str, df: pd.DataFrame, manifest: dict, run_id: str) -> dict
     lo = min(lls.values())
     winner = next(m for m in MODELS if lls[m] <= lo + TIE)
     bench_ll = {b: (log_loss(y_dev["A"], raw_dev["A"][b]) + log_loss(y_dev["B"], raw_dev["B"][b])) / 2 for b in BENCH}
-    selection = {"stage": stage, "model": winner, "calibration": best_cal[winner], "best_calibration_by_model": best_cal,
-                 "mean_dev_log_loss": lls, "benchmark_mean_dev_log_loss": bench_ll, "table": dev, "tie": TIE,
-                 "rule": "B1 section 5: lowest mean log loss over folds A and B; ties within 0.002 to the simpler",
-                 "written_before_holdout": time.strftime("%Y-%m-%dT%H:%M:%S")}
+    selection = {"stage": stage, "protocol": PROTOCOL, "model": winner, "calibration": best_cal[winner],
+                 "best_calibration_by_model": best_cal, "mean_dev_log_loss": lls, "benchmark_mean_dev_log_loss": bench_ll,
+                 "table": dev, "tie": TIE, "rule": "lowest mean log loss over folds A and B, calibrators fitted forward on the "
+                 "last quarter of each training window; ties within 0.002 to the simpler (M1, M2, M4, M3; none, Platt, isotonic)",
+                 "written_before_holdout": time.strftime("%Y-%m-%dT%H:%M:%S"), "earlier_runs_of_this_holdout": prior_runs,
+                 "correction": correction}
     exp.json("selection.json", selection)
     results["selection"] = selection
     say(f"  selected {winner} + {best_cal[winner]} (dev log loss " + ", ".join(f"{m} {v:.4f}" for m, v in lls.items()) + ")")
-
-    # calibrators from pooled development predictions
-    pooled = {m: (np.concatenate([raw_dev["A"][m], raw_dev["B"][m]]), np.concatenate([y_dev["A"], y_dev["B"]])) for m in MODELS}
-    cals = {m: {c: fit_cal(c, *pooled[m]) for c in CALS} for m in MODELS}
-    del raw_dev, pooled
+    for fold in ("A", "B"):
+        cal = {m: M.calibrate(cal_dev[fold][m][best_cal[m]], raw_dev[fold][m].astype(float)) for m in MODELS}
+        save_preds(fold, ev_dev[fold].assign(**{"method": ev_dev[fold]["method"]}), raw_dev[fold], cal, cal[winner])
+    del raw_dev, ev_dev
 
     # holdout: every candidate refit on the full pre-holdout window; reported, never used for a choice
     tr, ev, info = split(df, ok, W["holdout"], lot_u)
@@ -498,10 +560,11 @@ def run_stage(stage: str, df: pd.DataFrame, manifest: dict, run_id: str) -> dict
         raw[m] = score(b, i, ev)
         hold_models[m] = (b, i)
         exp.json(f"model_holdout_{m}.json", b)
-    cal = {m: M.calibrate(cals[m][best_cal[m]], raw[m].astype(float)) for m in MODELS}
+    hold_cals, results["calibration_sets"]["holdout"] = inner_calibrators(tr, stage)
+    cal = {m: M.calibrate(hold_cals[m][best_cal[m]], raw[m].astype(float)) for m in MODELS}
     y = ev["won"].to_numpy().astype(int)
     p_sel = cal[winner]
-    rep = full_report(ev, tr, params, p_sel, base, p_m1=cal["M1"])
+    rep = full_report(ev, tr, params, p_sel, base, p_m1=cal["M1"], stage=stage)
     g = gates(rep, V.metrics(y, cal["M1"], base)["roc_auc"], winner)
     results["holdout"] = {"selected": rep, "gates": g,
                           "all_candidates": {**{k: V.metrics(y, raw[k], base) for k in BENCH},
@@ -510,16 +573,15 @@ def run_stage(stage: str, df: pd.DataFrame, manifest: dict, run_id: str) -> dict
         f"pred/obs {rep['overall']['pred_to_obs']:.3f}, slope {rep['overall']['cal_slope']:.3f}; gates {g['ranking']}/{g['calibration']}")
     say("  ablations (holdout, raw scores)")
     results["holdout"]["ablations"] = ablations(tr, ev, params, stage, base, raw)
-    if stage == "final":
-        sup_hold, qid = support_table(stage, *W["holdout"][:2])
-        pol_bundle = dict(hold_models[winner][0], calibration=cals[winner][best_cal[winner]], price_bins=pb)
-        results["holdout"]["policies"] = policies(ev, tr, params, pol_bundle, hold_models[winner][1], sup_hold)
-        results["holdout"]["policies"]["support_qid"] = qid
+    sup_hold, qid = support_table(stage, *W["holdout"][:2])
+    pol_ev = ev[ev["method"] == "priceQuotation"] if stage == "final" else ev       # final prices are pre-bid only there
+    pol_bundle = dict(hold_models[winner][0], calibration=hold_cals[winner][best_cal[winner]], price_bins=pb)
+    results["holdout"]["policies"] = dict(policies(pol_ev, tr, params, pol_bundle, hold_models[winner][1], sup_hold),
+                                          support_qid=qid, population="price quotations" if stage == "final" else "all procedures")
     save_preds("holdout", ev, raw, cal, p_sel)
-    hold_raw, hold_y = raw, y
     del tr, ev
 
-    # production model: stage final refits through 2025 and is checked on 2026 (fresh); stage initial ships the holdout fit
+    # production model: stage final refits through 2025 and is checked on 2026 Q1 (fresh); stage initial ships the holdout fit
     if "fresh" in W:
         tr, ev, info = split(df, ok, W["fresh"], lot_u)
         results["windows"]["fresh"] = info
@@ -527,38 +589,41 @@ def run_stage(stage: str, df: pd.DataFrame, manifest: dict, run_id: str) -> dict
         params = F.fit_params(tr, stage)
         base = float(tr["won"].mean())
         pb = fit_price_bins(tr, params, base)
-        prod_cals = {m: {c: fit_cal(c, hold_raw[m], hold_y) for c in CALS} for m in MODELS}   # out of time for 2026
         prod = {}
         raw = benchmarks(ev, params, base, pb)
-        for m in sorted(set(ALTERNATIVES) | {winner}):
+        for m in MODELS:
             b, i = fit_model(m, tr, params, stage)
             raw[m] = score(b, i, ev)
             prod[m] = (b, i)
+        prod_cals, results["calibration_sets"]["fresh"] = inner_calibrators(tr, stage)
         y = ev["won"].to_numpy().astype(int)
-        cal = {m: M.calibrate(prod_cals[m][best_cal[m]], raw[m].astype(float)) for m in prod}
-        m1_fresh = None
-        if "M1" not in prod:
-            b1, i1 = fit_model("M1", tr, params, stage)
-            m1_fresh = M.calibrate(prod_cals["M1"][best_cal["M1"]], score(b1, i1, ev).astype(float))
-        rep_f = full_report(ev, tr, params, cal[winner], base, p_m1=cal.get("M1", m1_fresh))
-        results["fresh"] = {"selected": rep_f, "gates_if_applied": gates(rep_f, V.metrics(y, cal.get("M1", m1_fresh), base)["roc_auc"], winner),
-                            "all": {m: V.metrics(y, cal[m], base) for m in prod}}
+        cal = {m: M.calibrate(prod_cals[m][best_cal[m]], raw[m].astype(float)) for m in MODELS}
+        rep_f = full_report(ev, tr, params, cal[winner], base, p_m1=cal["M1"], stage=stage)
+        g_f = gates(rep_f, V.metrics(y, cal["M1"], base)["roc_auc"], winner)
+        results["fresh"] = {"selected": rep_f, "gates": g_f, "all": {m: V.metrics(y, cal[m], base) for m in MODELS}}
         say(f"  fresh {winner}: auc {rep_f['overall']['roc_auc']:.4f}, pred/obs {rep_f['overall']['pred_to_obs']:.3f}, "
-            f"slope {rep_f['overall']['cal_slope']:.3f}")
+            f"slope {rep_f['overall']['cal_slope']:.3f}; gates {g_f['ranking']}/{g_f['calibration']}")
         save_preds("fresh", ev, raw, cal, cal[winner])
-        prod_window, prod_cal_source = W["fresh"][:2], "holdout predictions (2025), out of time for 2026"
+        prod_window = W["fresh"][:2]
+        # the shipped model must pass on its own out-of-time window as well as the configuration on the holdout (protocol-1)
+        ship_gates = {"ranking": g["ranking"] and g_f["ranking"], "calibration": g["calibration"] and g_f["calibration"],
+                      "unvalidated_procedures": sorted(set(g["unvalidated_procedures"]) | set(g_f["unvalidated_procedures"]))}
+        gates_set_by, evaluation = ["holdout 2025 (configuration)", "fresh 2026 Q1 (shipped model)"], rep_f["overall"]
         del tr, ev
     else:
-        prod, prod_cals = hold_models, cals
-        prod_window, prod_cal_source = W["holdout"][:2], "pooled development-fold predictions"
+        prod, prod_cals, prod_window = hold_models, hold_cals, W["holdout"][:2]
+        ship_gates = {k: g[k] for k in ("ranking", "calibration", "unvalidated_procedures")}
+        gates_set_by, evaluation = ["holdout 2026 Q1 (shipped model)"], rep["overall"]
 
     # export the engine bundles
     support, sqid = support_table(stage, *prod_window)
+    keys = ("roc_auc", "pred_to_obs", "cal_slope", "cal_intercept", "log_loss", "brier_skill")
     primary = dict(prod[winner][0], name=winner, calibration=prod_cals[winner][best_cal[winner]], support=support,
-                   price_bins=pb, gates={"ranking": g["ranking"], "calibration": g["calibration"]},
-                   gate_detail=g, run=run_id, stage=stage, trained_window=list(prod_window),
-                   calibration_fitted_on=prod_cal_source, dataset_sha256=manifest.get("sample_sha256"),
-                   holdout_summary={k: rep["overall"][k] for k in ("roc_auc", "pred_to_obs", "cal_slope", "cal_intercept", "log_loss", "brier_skill")},
+                   price_bins=pb, gates=ship_gates, gates_set_by=gates_set_by,
+                   gate_detail={"holdout": g, **({"fresh": results["fresh"]["gates"]} if "fresh" in results else {})},
+                   run=run_id, stage=stage, protocol=PROTOCOL, trained_window=list(prod_window),
+                   calibration_fitted_on="last quarter of the training window (forward)", dataset_sha256=manifest.get("sample_sha256"),
+                   evaluation_summary={k: evaluation[k] for k in keys}, holdout_summary={k: rep["overall"][k] for k in keys},
                    created=time.strftime("%Y-%m-%dT%H:%M:%S"), support_qid=sqid)
     alts = {"models": {m: prod[m][0] for m in ALTERNATIVES}, "calibrations": {m: prod_cals[m] for m in ALTERNATIVES}}
     out_dir = MODEL_ROOT / run_id
@@ -568,46 +633,47 @@ def run_stage(stage: str, df: pd.DataFrame, manifest: dict, run_id: str) -> dict
         if p.exists():
             raise FileExistsError(p)
         p.write_text(json.dumps(obj, default=V._jsonable), encoding="utf-8")
-    exp.json("calibrators.json", {"development_pooled": cals, "production": prod_cals})
+    exp.json("calibrators.json", {"development": cal_dev, "holdout": hold_cals, "production": prod_cals})
     exp.json(f"model_production_{winner}.json", prod[winner][0])
-    config = {"model": winner, "stage": stage, "dataset": {k: manifest.get(k) for k in ("version", "pit_table", "sample_sha256", "file_sha256",
-                                                                                     "sample_pct_by_year", "rows")},
+    config = {"model": winner, "stage": stage, "protocol": PROTOCOL, "correction": correction,
+              "dataset": {k: manifest.get(k) for k in ("version", "pit_table", "sample_sha256", "file_sha256", "sample_pct_by_year", "rows")},
               "windows": W, "train_cap": TRAIN_CAP, "seed": SEED, "lgb": {k: v for k, v in LGB.items()}, "lr_c": LR_C,
-              "candidates": list(BENCH) + list(MODELS), "calibrations": list(CALS), "bootstrap_reps": BOOT,
-              "protocol": "docs/bid/B1_validation_protocol.md", "bundle_dir": str(out_dir)}
+              "candidates": list(BENCH) + list(MODELS), "calibrations": list(CALS), "bootstrap_reps": BOOT, "bundle_dir": str(out_dir)}
     exp.finish(config, results)
+    if correction:
+        with (HERE.parents[2] / "docs" / "bid" / "CORRECTIONS.md").open("a", encoding="utf-8") as fh:
+            fh.write(f"- {time.strftime('%Y-%m-%d')} {run_id} stage {stage}: holdout recomputed after {', '.join(prior_runs)}. Reason: {correction}\n")
     say(f"  wrote {exp.d} and {out_dir}")
+    results["ship_gates"] = ship_gates
     return results
 
 
 def lag_check(run_id: str) -> dict:
-    """History-lag sensitivity for a finished run: refit its chosen model and calibration on the lag30/60/90 samples
-    (same lots, same windows) and compare holdout metrics with the actual-date run. Its own process, so only one
-    sample is in memory at a time."""
+    """History-lag sensitivity for a finished run: refit its chosen model on the lag30/60/90 samples (same lots, same
+    windows) and compare RAW-score holdout metrics with the actual-date model refit the same way. No calibrator is
+    reused across variants (review protocol-15). Its own process, so only one sample is in memory at a time."""
     out = {}
     for stage in WINDOWS:
         d0 = EXP_ROOT / f"{run_id}_{stage}"
         if not (d0 / "manifest.json").exists():
             continue
         sel = json.loads((d0 / "selection.json").read_text(encoding="utf-8"))
-        cals = json.loads((d0 / "calibrators.json").read_text(encoding="utf-8"))["development_pooled"]
-        actual = json.loads((d0 / "metrics.json").read_text(encoding="utf-8"))["holdout"]["selected"]["overall"]
-        res = {"actual dates": {k: actual[k] for k in ("roc_auc", "log_loss", "pred_to_obs", "cal_slope")}}
-        for variant in ("lag30", "lag60", "lag90"):
+        res = {}
+        for variant in ("actual", "lag30", "lag60", "lag90"):
             if not (DATA / variant / "sample.parquet").exists():
                 res[variant] = f"unavailable: run build_bid_dataset_v2 --variant {variant}"
                 continue
-            d, _ = load(variant)
+            d, man = load(variant)
             ok = stage_ok(d, stage)
             lot_u = np.random.default_rng(SEED).random(int(d["lot"].max()) + 1)
             tr, ev, info = split(d, ok, WINDOWS[stage]["holdout"], lot_u)
             params = F.fit_params(tr, stage)
             b, i = fit_model(sel["model"], tr, params, stage)
-            p = M.calibrate(cals[sel["model"]][sel["calibration"]], score(b, i, ev).astype(float))
-            y = ev["won"].to_numpy().astype(int)
-            m = V.metrics(y, p, float(tr["won"].mean()))
-            res[variant] = {"eval_rows": info["eval_rows"], **{k: m[k] for k in ("roc_auc", "log_loss", "pred_to_obs", "cal_slope")}}
-            say(f"  {stage} {variant}: auc {m['roc_auc']:.4f} log loss {m['log_loss']:.4f}")
+            p = score(b, i, ev).astype(float)
+            m = V.metrics(ev["won"].to_numpy().astype(int), p, float(tr["won"].mean()))
+            res[variant] = {"eval_rows": info["eval_rows"], "pit_table": man.get("pit_table"),
+                            **{k: m[k] for k in ("roc_auc", "log_loss", "pred_to_obs", "cal_slope")}}
+            say(f"  {stage} {variant}: raw auc {m['roc_auc']:.4f} log loss {m['log_loss']:.4f}")
             del d, tr, ev
         out[stage] = res
     path = EXP_ROOT / f"{run_id}_lag_check.json"
@@ -621,6 +687,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--stage", choices=("final", "initial", "both"), default="both")
     ap.add_argument("--lag-check", metavar="RUN_ID", help="history-lag sensitivity for a finished run")
+    ap.add_argument("--correction", help="reason for recomputing a holdout already computed under this protocol")
     a = ap.parse_args()
     if a.lag_check:
         say(json.dumps(lag_check(a.lag_check), indent=1, default=V._jsonable))
@@ -631,13 +698,13 @@ def main():
     stages = ("final", "initial") if a.stage == "both" else (a.stage,)
     summary = {}
     for s in stages:
-        r = run_stage(s, df, manifest, run_id)
-        summary[s] = {"selected": r["selection"]["model"] + "+" + r["selection"]["calibration"], "gates": {k: r["holdout"]["gates"][k] for k in ("ranking", "calibration")}}
+        r = run_stage(s, df, manifest, run_id, a.correction)
+        summary[s] = {"selected": r["selection"]["model"] + "+" + r["selection"]["calibration"], "gates": r["ship_gates"]}
     cur = MODEL_ROOT / "current.json"
     pointer = json.loads(cur.read_text(encoding="utf-8")) if cur.exists() else {}
     pointer.update({s: {"run": run_id, **summary[s]} for s in summary})
-    cur.write_text(json.dumps(pointer, indent=2), encoding="utf-8")
-    say(json.dumps(summary, indent=1))
+    cur.write_text(json.dumps(pointer, indent=2, default=V._jsonable), encoding="utf-8")
+    say(json.dumps(summary, indent=1, default=V._jsonable))
 
 
 if __name__ == "__main__":

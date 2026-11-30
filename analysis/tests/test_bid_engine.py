@@ -371,7 +371,12 @@ def test_fit_validate_end_to_end_on_synthetic_sample(tmp_path, monkeypatch):
         assert preds["edrpou"].str.len().eq(8).all() and "p_selected" in preds
     pol = out["final"]["holdout"]["policies"]
     assert pol["label"] == "simulated" and "model optimum (simulated)" in pol["results"]["cost = 80% of budget"]
-    assert "policies" not in out["initial"]["holdout"]           # B1 section 8 compares policies on final prices
+    assert out["initial"]["holdout"]["policies"]["population"] == "all procedures"
+    assert out["final"]["holdout"]["policies"]["population"] == "price quotations"
+    assert "groups" in out["final"]["holdout"]["selected"] and "top_scored_bidder_won" in out["final"]["holdout"]["selected"]["ci95_lot_bootstrap"]
+    assert set(out["final"]["ship_gates"]) == {"ranking", "calibration", "unvalidated_procedures"}
+    with pytest.raises(SystemExit):                               # the holdout is computed once per protocol
+        FV.run_stage("final", df, manifest, "smoke2")
     assert set(out["final"]["holdout"]["ablations"]) == set(FV.ALTERNATIVES)
     import report_b2 as RB                                        # the tables render from the experiment files
     monkeypatch.setattr(RB, "EXP", tmp_path / "experiments")
