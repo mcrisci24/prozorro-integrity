@@ -50,6 +50,7 @@ has used the checks. The slide and its notes now say so.
 - **Stored prices may be the final prices after an auction.** The bid-engine audit is checking this.
 - **"Familiar" uses tender dates with no lag**, so a win not yet public can count.
 - **Left-censored.** Wins before the table starts (2019-2020) are invisible, so early "new" firms include some that were not new.
+- **Missing procedures.** The lot-bid table holds prices only for tenders with a `lots` array (see `docs/bid/B0_data_audit.md`, section 1), so price quotations and other tenders without lots are not in this population.
 - **The slide's wording is an approximation.** "Never awarded the firm a contract" means "no earlier win at this buyer in our data".
 
 ## 3. "55% vs 29%" (investors: due-diligence report)
