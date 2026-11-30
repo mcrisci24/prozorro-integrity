@@ -2,7 +2,7 @@
 
 Goes with `Prozorro_Final_Presentation.pptx`
 
-Slides 3, 8, 9, 10: about 611 words, roughly 5 minutes. Peter and Matt take the others. Where you take over, the cue is their last line.
+Slides 3, 8, 9, 10: about 676 words, roughly 5 minutes. Peter and Matt take the others. Where you take over, the cue is their last line.
 
 ---
 
@@ -25,6 +25,6 @@ To check this at scale, we built three models, each tested on data it never saw.
 NLP is how it reads the input. The model works on the written text of DASU’s audit conclusions. That text is turned into numbers using word counts weighted by how distinctive each word is (TF-IDF). It counts single words, word pairs, and 3–5 letter fragments, the fragments so that Ukrainian word endings don’t need special handling.
 Logistic regression is how it decides. Those numbers go into a logistic regression, one per violation code. Each one outputs a yes or no for whether that code applies, which is why one audit can get several codes.
 
-## Slide 10. What we would tell AMCU and DASU
+## Slide 10. Who would pay for this, and what it saves
 
-To sum up: price usually decides, but buyers favor firms they know, and some competition is staged. Four things we would tell AMCU and DASU. Check the bidders before the award: shared owners, phones and emails between rivals are cheap to check, and the Tender X-ray does it. Review direct awards against peers, but compare a buyer with itself and leave the utilities out. When auditing, ask whether the winning bid met the rules, not only whether rivals were rejected. And treat every flag as a reason to look, never as proof. Peter and I came from opposite sides and agree on where to look. Thank you. We're happy to take questions.
+Our professor asked what this is worth in practice. The same data can save money for the people who lend to, insure, invest in and compete with these companies. For lenders and guarantors, a counterparty check: the companies we rate high-risk lost 80 percent or more of their public revenue the next year 57 percent of the time, against 25 percent overall, tested on 2023 and 2024. For bidders, bid or no bid: when a buyer has never used you, your cheapest bid loses a third of the time, twice as often as a familiar firm's. For investors, a due-diligence report: companies with an AMCU bid-rigging decision lost their public revenue 55 percent of the time, against 29. For insurers, an underwriting flag for the legal risk of rivals that share an owner. One honest note: revenue risk is mostly a business risk; the collusion links add little to it, but they are a legal risk. Every check is about a company, and a reason to look, not proof. Thank you; we are happy to take questions.
