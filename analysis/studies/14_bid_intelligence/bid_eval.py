@@ -32,9 +32,12 @@ def logit(p):
 
 def calibration_line(y, p) -> tuple[float, float]:
     """Intercept and slope of a logistic recalibration y ~ a + b * logit(p) (ideal 0 and 1); logits bounded at +-12."""
+    import warnings
     from sklearn.linear_model import LogisticRegression
     x = np.clip(logit(p), -12, 12).reshape(-1, 1); y = np.asarray(y, int)
-    m = LogisticRegression(C=np.inf, max_iter=1000).fit(x, y)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", UserWarning)      # sklearn notes that C=inf means no penalty
+        m = LogisticRegression(C=np.inf, max_iter=1000).fit(x, y)
     return float(m.intercept_[0]), float(m.coef_[0, 0])
 
 
@@ -80,14 +83,55 @@ def bootstrap_ci(df: pd.DataFrame, fn, reps: int = 200, seed: int = 7, cluster: 
 
 
 def lot_checks(df: pd.DataFrame, pcol: str) -> dict:
-    """Highest-scored bidder wins (awarded lots with 2+ bidders) and how far a lot's probabilities sum from 1."""
-    g = df[df["eval_n_bids"] >= 2].groupby("lot")
-    top = g.apply(lambda x: int(x.loc[x[pcol].idxmax(), "won"] == 1) if x["won"].sum() == 1 else np.nan, include_groups=False).dropna()
-    sums = df.groupby("lot")[pcol].sum()
-    aw = df.groupby("lot")["won"].max()
+    """Highest-scored bidder wins (lots with 2+ bidders and one winner) and how far a lot's probabilities sum from 1."""
+    d = df[["lot", "won", "eval_n_bids", pcol]]
+    g = d.groupby("lot", sort=False)
+    wins = g["won"].transform("sum")
+    multi = d[(d["eval_n_bids"] >= 2) & (wins == 1)]
+    top = multi.loc[multi.groupby("lot", sort=False)[pcol].idxmax(), "won"] if len(multi) else pd.Series(dtype=float)
+    sums, aw = g[pcol].sum(), g["won"].max()
     return {"lots_with_2plus_and_one_winner": int(len(top)), "top_scored_bidder_won": float(top.mean()) if len(top) else float("nan"),
             "sum_p_per_lot_median": float(sums.median()), "sum_p_per_lot_p10": float(sums.quantile(0.1)),
             "sum_p_per_lot_p90": float(sums.quantile(0.9)), "share_lots_awarded": float(aw.mean())}
+
+
+# weighted statistics for the Poisson lot bootstrap: fn(y, p, w)
+def w_auc(y, p, w):
+    from sklearn.metrics import roc_auc_score
+    return roc_auc_score(y, p, sample_weight=w)
+
+
+def w_pred_obs(y, p, w):
+    return float((w * p).sum() / max((w * y).sum(), EPS))
+
+
+def w_log_loss(y, p, w):
+    p = np.clip(p, EPS, 1 - EPS)
+    return float(-(w * (y * np.log(p) + (1 - y) * np.log(1 - p))).sum() / w.sum())
+
+
+def w_brier(y, p, w):
+    return float((w * (p - y) ** 2).sum() / w.sum())
+
+
+def lot_bootstrap(lot: np.ndarray, stats, reps: int = 200, seed: int = 7) -> dict:
+    """95% intervals under a Poisson bootstrap over lots: every bid of a lot shares one Poisson(1) weight.
+
+    `lot` holds integer lot codes. `stats` is fn(w) -> {name: value} for row weights w (one call per replicate, so
+    paired differences use the same resample), or a dict {name: fn(w) -> value}."""
+    fn = stats if callable(stats) else (lambda w: {k: f(w) for k, f in stats.items()})
+    rng = np.random.default_rng(seed)
+    codes, lot = np.unique(lot, return_inverse=True)
+    vals: dict[str, list] = {}
+    for _ in range(reps):
+        w = rng.poisson(1.0, len(codes))[lot].astype(float)
+        try:
+            out = fn(w)
+        except ValueError:
+            continue
+        for k, v in out.items():
+            vals.setdefault(k, []).append(v)
+    return {k: (float(np.nanpercentile(v, 2.5)), float(np.nanpercentile(v, 97.5))) for k, v in vals.items()}
 
 
 def slice_table(df: pd.DataFrame, pcol: str, slices: dict, base_rate_train: float) -> dict:
@@ -107,29 +151,83 @@ def file_hash(path: Path) -> str:
     return h.hexdigest()[:16]
 
 
-def git_state(root: Path) -> dict:
+def git_state(root: Path, scope: Path | None = None) -> dict:
+    """Commit, and whether files under scope (default: this study folder) differ from it."""
+    scope = scope or Path(__file__).resolve().parent
     try:
         sha = subprocess.check_output(["git", "-C", str(root), "rev-parse", "--short", "HEAD"], text=True).strip()
-        dirty = bool(subprocess.check_output(["git", "-C", str(root), "status", "--porcelain"], text=True).strip())
+        dirty = bool(subprocess.check_output(["git", "-C", str(root), "status", "--porcelain", "--", str(scope)], text=True).strip())
     except Exception:
         sha, dirty = "unknown", True
-    return {"commit": sha, "dirty": dirty}
+    return {"commit": sha, "dirty_in_scope": dirty, "scope": str(scope)}
 
 
-def save_experiment(root_dir: Path, exp_id: str, config: dict, preds: pd.DataFrame, results: dict, extra_files: dict | None = None) -> Path:
-    """Write config, predictions (with ids and outcomes) and metrics for one experiment, and index it."""
-    d = root_dir / exp_id
-    d.mkdir(parents=True, exist_ok=True)
-    import lightgbm, sklearn  # noqa: F401  (versions recorded)
-    config = dict(config, saved_at=time.strftime("%Y-%m-%dT%H:%M:%S"), python=platform.python_version(),
-                  packages={"numpy": np.__version__, "pandas": pd.__version__, "sklearn": __import__("sklearn").__version__,
-                            "lightgbm": __import__("lightgbm").__version__})
-    (d / "config.json").write_text(json.dumps(config, indent=2, default=str), encoding="utf-8")
-    preds.to_csv(d / "predictions.csv.gz", index=False, compression="gzip")
-    (d / "metrics.json").write_text(json.dumps(results, indent=2, default=float), encoding="utf-8")
+def _versions() -> dict:
+    out = {"python": platform.python_version(), "numpy": np.__version__, "pandas": pd.__version__}
+    for mod in ("sklearn", "lightgbm", "pyarrow"):
+        try:
+            out[mod] = __import__(mod).__version__
+        except Exception:
+            out[mod] = None
+    return out
+
+
+ID_COLS = ("tid", "tender_id", "lot_id", "bid_id", "edrpou", "buyer_id", "cpv", "cpv2", "region", "method")
+
+
+def _jsonable(o):
+    if isinstance(o, (np.floating, np.integer)):
+        return o.item()
+    if isinstance(o, np.ndarray):
+        return o.tolist()
+    return str(o)
+
+
+class ExperimentWriter:
+    """Write one experiment once, file by file; manifest.json (checksums) last, then one line in index.jsonl.
+
+    An existing experiment id is never overwritten: a correction gets a new id. A folder without manifest.json is
+    an incomplete run."""
+
+    def __init__(self, root_dir: Path, exp_id: str):
+        self.root, self.id, self.d = root_dir, exp_id, root_dir / exp_id
+        if self.d.exists():
+            raise FileExistsError(f"experiment {exp_id} already exists; use a new id")
+        self.d.mkdir(parents=True)
+        self.files, self.rows = [], 0
+
+    def parquet(self, name: str, df: pd.DataFrame) -> None:
+        df = df.copy()
+        for c in ID_COLS:
+            if c in df.columns:
+                df[c] = df[c].astype("string")
+        df.to_parquet(self.d / name, index=False)
+        self.files.append(name); self.rows += len(df)
+
+    def json(self, name: str, obj) -> None:
+        (self.d / name).write_text(obj if isinstance(obj, str) else json.dumps(obj, indent=2, default=_jsonable), encoding="utf-8")
+        self.files.append(name)
+
+    def finish(self, config: dict, results: dict) -> Path:
+        config = dict(config, saved_at=time.strftime("%Y-%m-%dT%H:%M:%S"), versions=_versions(),
+                      git=git_state(Path(__file__).resolve().parents[3]))
+        self.json("config.json", config)
+        self.json("metrics.json", results)
+        manifest = {"id": self.id, "files": {n: file_hash(self.d / n) for n in self.files}, "rows": int(self.rows),
+                    "saved_at": config["saved_at"]}
+        (self.d / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+        with (self.root / "index.jsonl").open("a", encoding="utf-8") as f:
+            f.write(json.dumps({"id": self.id, "saved_at": config["saved_at"], "model": config.get("model"), "stage": config.get("stage"),
+                                "dataset": config.get("dataset"), "holdout": results.get("holdout", {}).get("overall", {})},
+                               default=_jsonable) + "\n")
+        return self.d
+
+
+def save_experiment(root_dir: Path, exp_id: str, config: dict, preds: pd.DataFrame, results: dict,
+                    extra_files: dict | None = None) -> Path:
+    """One-call form of ExperimentWriter: predictions.parquet, metrics, extras, config, manifest last."""
+    w = ExperimentWriter(root_dir, exp_id)
+    w.parquet("predictions.parquet", preds)
     for name, payload in (extra_files or {}).items():
-        (d / name).write_text(payload if isinstance(payload, str) else json.dumps(payload, indent=2, default=float), encoding="utf-8")
-    with (root_dir / "index.jsonl").open("a", encoding="utf-8") as f:
-        f.write(json.dumps({"id": exp_id, "saved_at": config["saved_at"], "model": config.get("model"),
-                            "dataset": config.get("dataset"), "test": results.get("test", {}).get("overall", {})}, default=float) + "\n")
-    return d
+        w.json(name, payload)
+    return w.finish(config, results)
