@@ -37,21 +37,32 @@ OUT = GOLD / "bid" / "v2"
 SAMPLE_PCT = {2022: 25, 2023: 25, 2024: 40, 2025: 40, 2026: 100}   # lot-clustered; evaluation years >= 40% (B1)
 MAX_SAMPLE_ROWS = 3_000_000
 
-BUILD_BIDS = f"""
-CREATE TABLE IF NOT EXISTS {BIDS} AS
+_IN = ", ".join(f"'{m}'" for m in METHODS)
+# Narrow projections of the three arrays, built in the same pass as the parse, so the latest-version step sorts small
+# rows instead of whole tender documents (requirement responses, documents and criteria made the first build time
+# out). OBJECT_CONSTRUCT drops SQL NULLs and keeps JSON nulls, so a missing field stays missing and every COALESCE
+# below falls back exactly as it did on the full JSON (OBJECT_CONSTRUCT_KEEP_NULL would break that).
+_NB = """IFF(IS_ARRAY(d:bids), TRANSFORM(d:bids, b VARIANT -> OBJECT_CONSTRUCT(
+          'id', b:id, 'e', b:tenderers[0]:identifier:id, 's', b:status, 'v', b:value:amount, 'c', b:value:currency,
+          'i', b:initialValue:amount, 'sd', b:submissionDate, 'd', b:date,
+          'lv', IFF(IS_ARRAY(b:lotValues), TRANSFORM(b:lotValues, l VARIANT -> OBJECT_CONSTRUCT(
+                    'r', l:relatedLot, 's', l:status, 'v', l:value:amount, 'c', l:value:currency,
+                    'i', l:initialValue:amount)), NULL))), NULL)"""
+_NA = """IFF(IS_ARRAY(d:awards), TRANSFORM(d:awards, a VARIANT -> OBJECT_CONSTRUCT(
+          'l', a:lotID, 'b', a:bid_id, 's', a:status, 'd', a:date)), NULL)"""
+_NL = """IFF(IS_ARRAY(d:lots), TRANSFORM(d:lots, l VARIANT -> OBJECT_CONSTRUCT(
+          'id', l:id, 'v', l:value:amount, 'c', l:value:currency, 's', l:status)), NULL)"""
+
+
+def bids_select(sample: str = "") -> str:
+    """The bids query; `sample` (e.g. 'SAMPLE BLOCK (0.2) SEED (7)') is only for the equivalence check."""
+    return f"""
 WITH src AS (
   SELECT IFF(TYPEOF(data) = 'VARCHAR', TRY_PARSE_JSON(data::STRING), data) AS d
-  FROM PROZORRO.BRONZE.BRONZE_RAW_TENDERS WHERE data IS NOT NULL
+  FROM PROZORRO.BRONZE.BRONZE_RAW_TENDERS {sample} WHERE data IS NOT NULL
   UNION ALL
-  SELECT DATA AS d FROM PROZORRO.DEV.MC_FEED_TENDERS),
+  SELECT DATA AS d FROM PROZORRO.DEV.MC_FEED_TENDERS {sample}),
 raw AS (
-  SELECT d FROM src
-  WHERE d:id IS NOT NULL AND ARRAY_SIZE(d:bids) >= 1
-    AND d:procurementMethodType::STRING IN ({", ".join(f"'{m}'" for m in METHODS)})
-    AND TRY_TO_TIMESTAMP_NTZ(d:dateCreated::STRING) >= '2020-01-01'
-  QUALIFY ROW_NUMBER() OVER (PARTITION BY d:id::STRING
-                             ORDER BY TRY_TO_TIMESTAMP_NTZ(d:dateModified::STRING) DESC NULLS LAST) = 1),
-ten AS (
   SELECT d:id::STRING AS tid, d:tenderID::STRING AS tender_id, d:procurementMethodType::STRING AS method,
          d:status::STRING AS tender_status, d:awardCriteria::STRING AS criteria,
          d:procuringEntity:identifier:id::STRING AS buyer_id, d:procuringEntity:address:region::STRING AS region,
@@ -61,25 +72,31 @@ ten AS (
          d:value:valueAddedTaxIncluded::BOOLEAN AS vat_included,
          TRY_TO_TIMESTAMP_NTZ(d:tenderPeriod:endDate::STRING) AS deadline,
          TRY_TO_TIMESTAMP_NTZ(COALESCE(d:noticePublicationDate, d:tenderPeriod:startDate, d:dateCreated)::STRING) AS published,
-         TRY_TO_TIMESTAMP_NTZ(COALESCE(d:lots[0]:auctionPeriod:startDate, d:auctionPeriod:startDate)::STRING) AS auction_start
-  FROM raw),
+         TRY_TO_TIMESTAMP_NTZ(COALESCE(d:lots[0]:auctionPeriod:startDate, d:auctionPeriod:startDate)::STRING) AS auction_start,
+         TRY_TO_TIMESTAMP_NTZ(d:dateModified::STRING) AS dm,
+         {_NB} AS nb, {_NA} AS na, {_NL} AS nl
+  FROM src
+  WHERE d:id IS NOT NULL AND ARRAY_SIZE(d:bids) >= 1
+    AND d:procurementMethodType::STRING IN ({_IN})
+    AND TRY_TO_TIMESTAMP_NTZ(d:dateCreated::STRING) >= '2020-01-01'
+  QUALIFY ROW_NUMBER() OVER (PARTITION BY tid ORDER BY dm DESC NULLS LAST) = 1),
 lots AS (
-  SELECT d:id::STRING AS tid, l.value:id::STRING AS lot_id, TRY_TO_DOUBLE(l.value:value:amount::STRING) AS lot_value,
-         l.value:value:currency::STRING AS lot_currency, l.value:status::STRING AS lot_status
-  FROM raw, LATERAL FLATTEN(d:lots) l),
+  SELECT r.tid, l.value:id::STRING AS lot_id, TRY_TO_DOUBLE(l.value:v::STRING) AS lot_value,
+         l.value:c::STRING AS lot_currency, l.value:s::STRING AS lot_status
+  FROM raw r, LATERAL FLATTEN(r.nl) l),
 bids AS (
-  SELECT r.d:id::STRING AS tid, COALESCE(lv.value:relatedLot::STRING, '__single') AS lot_id,
-         bid.value:id::STRING AS bid_id, bid.value:tenderers[0]:identifier:id::STRING AS edrpou,
-         COALESCE(lv.value:status, bid.value:status)::STRING AS bid_status,
-         TRY_TO_DOUBLE(COALESCE(lv.value:value:amount, bid.value:value:amount)::STRING) AS final_amount,
-         TRY_TO_DOUBLE(COALESCE(lv.value:initialValue:amount, bid.value:initialValue:amount)::STRING) AS initial_amount,
-         COALESCE(lv.value:value:currency, bid.value:value:currency)::STRING AS bid_currency,
-         TRY_TO_TIMESTAMP_NTZ(COALESCE(bid.value:submissionDate, bid.value:date)::STRING) AS bid_date
-  FROM raw r, LATERAL FLATTEN(r.d:bids) bid, LATERAL FLATTEN(bid.value:lotValues, OUTER => TRUE) lv),
+  SELECT r.tid, COALESCE(lv.value:r::STRING, '__single') AS lot_id,
+         bid.value:id::STRING AS bid_id, bid.value:e::STRING AS edrpou,
+         COALESCE(lv.value:s, bid.value:s)::STRING AS bid_status,
+         TRY_TO_DOUBLE(COALESCE(lv.value:v, bid.value:v)::STRING) AS final_amount,
+         TRY_TO_DOUBLE(COALESCE(lv.value:i, bid.value:i)::STRING) AS initial_amount,
+         COALESCE(lv.value:c, bid.value:c)::STRING AS bid_currency,
+         TRY_TO_TIMESTAMP_NTZ(COALESCE(bid.value:sd, bid.value:d)::STRING) AS bid_date
+  FROM raw r, LATERAL FLATTEN(r.nb) bid, LATERAL FLATTEN(bid.value:lv, OUTER => TRUE) lv),
 aw AS (
-  SELECT r.d:id::STRING AS tid, COALESCE(a.value:lotID::STRING, '__single') AS lot_id, a.value:bid_id::STRING AS bid_id,
-         a.value:status::STRING AS ast, TRY_TO_TIMESTAMP_NTZ(a.value:date::STRING) AS adate
-  FROM raw r, LATERAL FLATTEN(r.d:awards) a),
+  SELECT r.tid, COALESCE(a.value:l::STRING, '__single') AS lot_id, a.value:b::STRING AS bid_id,
+         a.value:s::STRING AS ast, TRY_TO_TIMESTAMP_NTZ(a.value:d::STRING) AS adate
+  FROM raw r, LATERAL FLATTEN(r.na) a),
 bo AS (SELECT tid, lot_id, bid_id, MAX(IFF(ast = 'active', 1, 0)) AS won, MAX(IFF(ast = 'unsuccessful', 1, 0)) AS rejected,
               MIN(adate) AS first_decision
        FROM aw GROUP BY 1, 2, 3),
@@ -96,12 +113,15 @@ SELECT b.tid, ten.tender_id, b.lot_id, b.bid_id, b.edrpou, b.bid_status, b.final
        COALESCE(lo.awarded, 0) AS lot_awarded, COALESCE(lo.n_rejected, 0) AS lot_n_rejected, lo.active_date, lo.first_award_date,
        COALESCE(lo.active_date, lo.first_award_date, DATEADD(day, 30, ten.deadline)) AS avail
 FROM bids b
-JOIN ten ON ten.tid = b.tid
+JOIN raw ten ON ten.tid = b.tid
 LEFT JOIN lots ON lots.tid = b.tid AND lots.lot_id = b.lot_id
 LEFT JOIN bo ON bo.tid = b.tid AND bo.lot_id = b.lot_id AND bo.bid_id = b.bid_id
 LEFT JOIN lo ON lo.tid = b.tid AND lo.lot_id = b.lot_id
 WHERE b.edrpou IS NOT NULL AND COALESCE(b.bid_status, '') NOT IN ('deleted', 'draft')
 """
+
+
+BUILD_BIDS = f"CREATE TABLE IF NOT EXISTS {BIDS} AS" + bids_select()
 
 AVAIL = {"actual": "avail", "lag30": "DATEADD(day, 30, deadline)", "lag60": "DATEADD(day, 60, deadline)",
          "lag90": "DATEADD(day, 90, deadline)"}
