@@ -77,7 +77,7 @@ def _startup():
     init_db()
 
 
-from app.routers import auth, core, forecast, sections, workspace, xray  # noqa: E402
+from app.routers import auth, bid, core, forecast, sections, workspace, xray  # noqa: E402
 
-for r in (core.router, auth.router, xray.router, sections.router, workspace.router, forecast.router):
+for r in (core.router, auth.router, xray.router, sections.router, workspace.router, forecast.router, bid.router):
     app.include_router(r)

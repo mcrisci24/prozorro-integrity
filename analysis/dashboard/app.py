@@ -2066,6 +2066,7 @@ with tabs[11]:
     mr, sc = money_results(), money_scores()
     tool = st.radio(t("Інструмент", "Tool"), [t("Перевірка контрагента", "Counterparty check"),
                                              t("Брати участь чи ні", "Bid or no bid"),
+                                             t("Ціна пропозиції", "Bid pricing"),
                                              t("Звіт due diligence", "Due-diligence report")], horizontal=True, key="biz_tool")
 
     if tool in ("Counterparty check", "Перевірка контрагента"):
@@ -2150,9 +2151,16 @@ with tabs[11]:
                 if len(bdf):
                     buyer_lens(st.columns(3), bdf)
                 why(t("Як читати: якщо ви нова фірма для цього замовника, закладайте нижчий шанс, ніж обіцяє сама ціна. "
-                      "Ціна вирішує більшість перемог, але найдешевша нова фірма програє частіше.",
+                      "Ціна вирішує більшість перемог, але найдешевша нова фірма програє частіше. Шанс за кожної ціни і "
+                      "найкращу ціну для вашої собівартості показує інструмент «Ціна пропозиції».",
                       "How to read it: if this buyer has never used you, budget for a lower chance than your price alone "
-                      "suggests. Price decides most awards, but a cheapest newcomer loses more often."))
+                      "suggests. Price decides most awards, but a cheapest newcomer loses more often. For the chance at each "
+                      "price and the best price for your cost, use Bid pricing."))
+
+    elif tool in ("Bid pricing", "Ціна пропозиції"):
+        import bid_tool
+        bid_tool.render(t, kpi, why, fig_base, lambda: conn().cursor(), GOLD / "bid" / "models",
+                        {"S1": S1, "S2": S2, "MUTED": MUTED})
 
     else:
         st.caption(t("Для інвесторів: на чому тримається дохід компанії від публічних договорів?",
