@@ -232,7 +232,13 @@ function PriceResult({ r }: { r: Price }) {
           />
         </Panel>
       )}
-      <Why>{t("Ймовірності з публічної історії Prozorro, а не ефект зміни ціни. Очікуваний прибуток змодельовано з вашої собівартості; це не фактичний результат.", "Probabilities come from public Prozorro history, not from the effect of changing a price. Expected profit is simulated from your cost; it is not a realized result.")} {r.freshness.data_through && `${t("Дані до", "Data through")} ${r.freshness.data_through.slice(0, 10)}.`}</Why>
+      <Why>
+        {r.p_win
+          ? t("Ймовірності з публічної історії Prozorro, а не ефект зміни ціни.", "Probabilities come from public Prozorro history, not from the effect of changing a price.")
+          : t("Ймовірності не показано: модель не пройшла перевірку калібрування, тож видно лише, де ціна стоїть серед схожих пропозицій, і історичний відсоток перемог. Рекомендованої ціни немає.", "No probabilities are shown: the model did not pass its calibration check, so you see only where a price sits among comparable bids and the historical win rate. There is no recommended price.")}{" "}
+        {r.expected_profit_simulated && t("Очікуваний прибуток змодельовано з вашої собівартості; це не фактичний результат.", "Expected profit is simulated from your cost; it is not a realized result.")}{" "}
+        {r.freshness.data_through && `${t("Дані до", "Data through")} ${r.freshness.data_through.slice(0, 10)}.`}
+      </Why>
     </Reveal>
   );
 }

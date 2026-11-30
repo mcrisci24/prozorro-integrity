@@ -1,0 +1,153 @@
+{
+ "fold": "A",
+ "window": {
+  "train": [
+   "2022-01-01",
+   "2024-01-01"
+  ],
+  "eval": [
+   "2024-01-01",
+   "2024-07-01"
+  ],
+  "train_rows_window": 232685,
+  "train_rows_used": 232685,
+  "train_lot_fraction": 1.0,
+  "eval_rows": 161007,
+  "eval_lots": 69518
+ },
+ "as in fit_validate (monotone advanced, early stopping)": {
+  "rounds": 1,
+  "trees": 1,
+  "total_splits": 0,
+  "splits_by_feature": {
+   "lr": 0,
+   "lr_h0": 0,
+   "lr_h1": 0,
+   "lr_h2": 0,
+   "lr_h3": 0,
+   "lr_h4": 0,
+   "lr_h5": 0
+  },
+  "distinct_predictions": 1,
+  "pred_min": 0.4513269011754088,
+  "pred_max": 0.4513269011754088,
+  "auc": 0.5
+ },
+ "monotone basic": {
+  "rounds": 1,
+  "trees": 1,
+  "total_splits": 0,
+  "splits_by_feature": {
+   "lr": 0,
+   "lr_h0": 0,
+   "lr_h1": 0,
+   "lr_h2": 0,
+   "lr_h3": 0,
+   "lr_h4": 0,
+   "lr_h5": 0
+  },
+  "distinct_predictions": 1,
+  "pred_min": 0.4513269011754088,
+  "pred_max": 0.4513269011754088,
+  "auc": 0.5
+ },
+ "no monotone constraints": {
+  "rounds": 66,
+  "trees": 66,
+  "total_splits": 4092,
+  "splits_by_feature": {
+   "lr": 798,
+   "lr_h0": 739,
+   "lr_h1": 618,
+   "lr_h2": 676,
+   "lr_h3": 645,
+   "lr_h4": 467,
+   "lr_h5": 149
+  },
+  "distinct_predictions": 1029,
+  "pred_min": 0.331308585692128,
+  "pred_max": 0.6856627011819254,
+  "auc": 0.5882862982037529
+ },
+ "monotone advanced, fixed 300 rounds": {
+  "rounds": 300,
+  "trees": 1,
+  "total_splits": 0,
+  "splits_by_feature": {
+   "lr": 0,
+   "lr_h0": 0,
+   "lr_h1": 0,
+   "lr_h2": 0,
+   "lr_h3": 0,
+   "lr_h4": 0,
+   "lr_h5": 0
+  },
+  "distinct_predictions": 1,
+  "pred_min": 0.4513269011754088,
+  "pred_max": 0.4513269011754088,
+  "auc": 0.5
+ },
+ "price-only logistic (M1 columns) for reference": 0.5886935576496974,
+ "win_rate_by_price_decile_2022_2023": [
+  {
+   "dec": 0,
+   "ratio": 0.562,
+   "won": 0.35,
+   "bidders": 4.836
+  },
+  {
+   "dec": 1,
+   "ratio": 0.727,
+   "won": 0.351,
+   "bidders": 4.47
+  },
+  {
+   "dec": 2,
+   "ratio": 0.812,
+   "won": 0.369,
+   "bidders": 4.191
+  },
+  {
+   "dec": 3,
+   "ratio": 0.869,
+   "won": 0.362,
+   "bidders": 4.103
+  },
+  {
+   "dec": 4,
+   "ratio": 0.914,
+   "won": 0.382,
+   "bidders": 3.718
+  },
+  {
+   "dec": 5,
+   "ratio": 0.949,
+   "won": 0.43,
+   "bidders": 3.186
+  },
+  {
+   "dec": 6,
+   "ratio": 0.975,
+   "won": 0.493,
+   "bidders": 2.699
+  },
+  {
+   "dec": 7,
+   "ratio": 0.992,
+   "won": 0.557,
+   "bidders": 2.296
+  },
+  {
+   "dec": 8,
+   "ratio": 0.999,
+   "won": 0.634,
+   "bidders": 1.873
+  },
+  {
+   "dec": 9,
+   "ratio": 1.0,
+   "won": 0.587,
+   "bidders": 1.783
+  }
+ ]
+}

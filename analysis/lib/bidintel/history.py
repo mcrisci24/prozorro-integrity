@@ -22,7 +22,8 @@ METHODS = ("priceQuotation", "aboveThreshold", "belowThreshold", "aboveThreshold
 NUMERIC = ("f_bids", "f_wins", "f_rejected", "fb_bids", "fb_wins", "fb_rejected", "fb_days_since", "fc_bids", "fc_wins",
            "fc_rejected", "fr_bids", "fr_wins", "fr_rejected", "b_lots", "b_mean_bidders", "b_award_rate",
            "b_rejection_rate", "mk_win_ratio", "mk_bidders", "mk_lots")
-DECIDED = "NOT (lot_awarded = 0 AND tender_status LIKE 'active%' AND COALESCE(lot_status, 'active') = 'active')"
+# %% because SQL is run with pyformat bound parameters (a bare % breaks the substitution)
+DECIDED = "NOT (lot_awarded = 0 AND tender_status LIKE 'active%%' AND COALESCE(lot_status, 'active') = 'active')"
 
 SQL = f"""WITH s AS (
   SELECT tid, lot_id, edrpou, buyer_id, cpv2, region, buyer_kind, method, deadline, won, rejected, bid_status, n_lots,

@@ -36,10 +36,12 @@ from lib.paths import GOLD  # noqa: E402
 
 import pandas as pd  # noqa: E402
 
-VERSION = "V20261130B"
+import os as _os
+# V20261130B: first corrected build. V20261130C: after the cancelled-tender backfill (2026-11-30). Older versions stay.
+VERSION = _os.environ.get("BID_DATASET_VERSION", "V20261130B")
 BIDS = f"PROZORRO.DEV.MC_BIDV2_BIDS_{VERSION}"
 METHODS = ("priceQuotation", "aboveThreshold", "belowThreshold", "aboveThresholdUA", "aboveThresholdEU")
-OUT = GOLD / "bid" / "v2"
+OUT = GOLD / "bid" / ("v2" if VERSION == "V20261130B" else f"v2_{VERSION}")
 SAMPLE_PCT = {2022: 25, 2023: 25, 2024: 40, 2025: 40, 2026: 100}   # lot-clustered; evaluation years >= 40% (B1)
 MAX_SAMPLE_ROWS = 3_000_000
 

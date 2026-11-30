@@ -490,3 +490,12 @@ def test_ablated_family_leaves_no_trace(data):
 def test_competition_scenario_uses_the_market_prior_when_counts_are_missing():
     c = E.scenario({"b_mean_bidders": None, "mk_bidders": None}, 2.0, {"mk_bidders": 3.0})
     assert c["mk_bidders"] == pytest.approx(5.0)
+
+
+def test_live_context_sql_survives_parameter_substitution():
+    """The connector runs history.SQL with pyformat parameters: every literal % must be doubled."""
+    import datetime as dt
+    from lib.bidintel import history as H
+    p = H.params("00012345", "02142359", "09", "priceQuotation", dt.datetime(2026, 12, 10))
+    sql = H.SQL % {k: repr(str(v)) for k, v in p.items()}
+    assert "LIKE 'active%'" in sql and "%(" not in sql

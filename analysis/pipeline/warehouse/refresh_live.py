@@ -35,6 +35,13 @@ mode overlapping (a scheduled start during a long catch-up exits without doing a
     py -3.12 analysis/run.py refresh_live --skip-owners          the nightly task
     py -3.12 analysis/run.py refresh_live --owners-only          the EDR task
     py -3.12 analysis/run.py refresh_live --max-tenders 300 --skip-owners    a quick test
+    py -3.12 analysis/run.py refresh_live --backfill-cancelled   one-off: cancelled tenders since 17 April 2026
+
+The backfill pages the same feed from 17 April 2026 up to the nightly run's saved position (read, never moved),
+keeps in-scope tenders whose current status is cancelled (which also catches tenders stored earlier in another status
+and cancelled later: cancelling moves a tender's dateModified forward), and writes each listed one to a census file.
+Tenders whose cancelled version is already in the feed table are skipped, its own offset is saved after each load,
+and it holds the nightly lock, so it is safe to stop and rerun.
 """
 from __future__ import annotations
 
@@ -85,7 +92,12 @@ NET_ERRORS = (OSError, http.client.HTTPException, json.JSONDecodeError)   # URLE
 CHUNK = 5000                              # tenders per gzip file; one COPY loads them in parallel
 LOCK_STALE_H = 6                          # a lock older than this is from a crashed run
 START = dt.datetime(2026, 4, 17, tzinfo=dt.timezone.utc)
-KEEP_STATUS = {"complete", "active.awarded", "active.qualification", "unsuccessful"}
+# cancelled added 2026-11-30: without it a lot cancelled after its bids never reached the warehouse, so 2026 history and
+# outcomes missed every lot that ended without an award (docs/bid/B2a_code_review.md, leakage-2)
+KEEP_STATUS = {"complete", "active.awarded", "active.qualification", "unsuccessful", "cancelled"}
+BACKFILL_DIR = STATE_DIR / "backfill_cancelled"            # its own buffer; never the nightly run's PENDING
+BACKFILL_STATE = STATE_DIR / "backfill_cancelled_state.json"
+CENSUS = STATE_DIR / "cancelled_census.jsonl"              # every in-scope cancelled tender the source listed
 SRC = "PROZORRO.BRONZE.BRONZE_RAW_TENDERS"
 HERE = _Path(__file__).resolve().parent
 
@@ -246,6 +258,93 @@ def sync(cur, state: dict, max_tenders: int, max_minutes: float, log: dict, thre
     log.update(tenders_loaded=fetched, feed_reached=reached, sync_s=round(time.perf_counter() - t0))
 
 
+def backfill_cancelled(cur, log: dict, threads: int = 16, batch: int = 20000) -> None:
+    """One pass from START to the nightly position; see the module docstring."""
+    live = load_state()
+    stop = dt.datetime.fromisoformat(live["feed_reached"])          # the nightly run's position, read only
+    st = json.loads(BACKFILL_STATE.read_text(encoding="utf-8")) if BACKFILL_STATE.exists() else {}
+    offset = st.get("offset") or str(START.timestamp())
+    have = {r[0] for r in q(cur, f"SELECT DISTINCT ID FROM {FEED} WHERE DATA:status::STRING = 'cancelled'",
+                            log, "cancelled already stored").fetchall()}
+    log["already_stored_cancelled"] = len(have)
+    methods = set(LB.METHODS)
+    shutil.rmtree(BACKFILL_DIR, ignore_errors=True)
+    BACKFILL_DIR.mkdir(parents=True)
+    t0, pages, listed, loaded, skipped, missing_detail = time.perf_counter(), 0, 0, 0, 0, 0
+    box = {"files": [], "out": None, "in_file": 0, "pending": 0}
+    reached, done = st.get("through"), False
+
+    def load_batch():
+        if box["out"] is not None:
+            box["out"].close()
+            box["out"] = None
+        if box["files"]:
+            q(cur, f"PUT 'file://{BACKFILL_DIR.as_posix()}/backfill_*.json.gz' @%MC_FEED_TENDERS/backfill_cancelled/ "
+                   "AUTO_COMPRESS=FALSE OVERWRITE=TRUE PARALLEL=8", log, "put backfill files")
+            q(cur, f"""COPY INTO {FEED} (ID, DATE_MODIFIED, DATA, FETCHED_AT)
+                FROM (SELECT $1:id::STRING, TRY_TO_TIMESTAMP_NTZ($1:dateModified::STRING), $1,
+                             CURRENT_TIMESTAMP()::TIMESTAMP_NTZ FROM @%MC_FEED_TENDERS/backfill_cancelled/)
+                FILE_FORMAT = (TYPE = JSON) PURGE = TRUE""", log, f"copy backfill into {FEED}")
+            for f in box["files"]:
+                _Path(f).unlink(missing_ok=True)
+        box.update(files=[], in_file=0, pending=0)
+        st.update(offset=offset, through=reached)
+        BACKFILL_STATE.write_text(json.dumps(st, indent=1), encoding="utf-8")   # only after the load
+
+    with ThreadPoolExecutor(threads) as ex, CENSUS.open("a", encoding="utf-8") as census:
+        while not done:
+            page = get(f"{API}/tenders?offset={offset}&limit=1000&opt_fields=status,procurementMethodType,tenderPeriod")
+            items = page.get("data") or []
+            if not items:
+                break
+            pages += 1
+            want = []
+            for x in items:
+                if dt.datetime.fromisoformat(x["dateModified"]) > stop:
+                    done = True
+                    break
+                if x.get("procurementMethodType") in methods and x.get("status") == "cancelled":
+                    listed += 1
+                    census.write(json.dumps({"id": x["id"], "dateModified": x["dateModified"],
+                                             "method": x["procurementMethodType"],
+                                             "deadline": (x.get("tenderPeriod") or {}).get("endDate")}) + "\n")
+                    if x["id"] in have:
+                        skipped += 1
+                    else:
+                        want.append(x["id"])
+            for d in ex.map(lambda i: (get(f"{API}/tenders/{i}") or {}).get("data"), want):
+                if not d:
+                    missing_detail += 1
+                    continue
+                if box["out"] is None or box["in_file"] >= CHUNK:
+                    if box["out"] is not None:
+                        box["out"].close()
+                    fp = BACKFILL_DIR / f"backfill_{int(time.time() * 1000)}_{len(box['files']):03d}.json.gz"
+                    box["out"], box["in_file"] = gzip.open(fp, "wt", encoding="utf-8"), 0
+                    box["files"].append(str(fp))
+                box["out"].write(json.dumps(d, ensure_ascii=False) + "\n")
+                box["in_file"] += 1
+                box["pending"] += 1
+                loaded += 1
+                have.add(d["id"])
+            if not done:
+                offset, reached = page["next_page"]["offset"], items[-1]["dateModified"]
+                if len(items) < 1000:
+                    done = True
+            else:
+                reached = live["feed_reached"]
+            if box["pending"] >= batch:
+                load_batch()
+            if pages % 100 == 0:
+                print(f"  {pages} pages, listed {listed}, loaded {loaded}, reached {reached}", flush=True)
+    load_batch()
+    st["finished"] = dt.datetime.now().isoformat(timespec="seconds")
+    BACKFILL_STATE.write_text(json.dumps(st, indent=1), encoding="utf-8")
+    log.update(backfill={"pages": pages, "cancelled_listed": listed, "loaded": loaded, "already_stored": skipped,
+                         "listed_but_not_fetchable": missing_detail, "stop_at": live["feed_reached"],
+                         "seconds": round(time.perf_counter() - t0)})
+
+
 # --------------------------------------------------------------------------- 2. refresh
 def from_feed(sql: str, since: str, upto: str) -> str:
     """The dated build's SQL, reading the newly fetched tenders instead of BRONZE."""
@@ -333,9 +432,10 @@ def main() -> None:
     ap.add_argument("--skip-owners", action="store_true")
     ap.add_argument("--owners-only", action="store_true", help="only the monthly EDR step (the EDR task)")
     ap.add_argument("--threads", type=int, default=16, help="parallel tender fetches (was 8; 16 halves the catch-up)")
+    ap.add_argument("--backfill-cancelled", action="store_true", help="one-off: cancelled tenders since 17 April 2026")
     a = ap.parse_args()
 
-    mode = "owners" if a.owners_only else "feed"
+    mode = "owners" if a.owners_only else "backfill_cancelled" if a.backfill_cancelled else "feed"
     log_path = EDR_LOG if a.owners_only else LOG
     lock = (BRONZE_EDR if a.owners_only else STATE_DIR) / "refresh.lock"
     if not acquire_lock(lock):
@@ -349,11 +449,13 @@ def main() -> None:
         q(cur, "USE SCHEMA PROZORRO.DEV", log, "use schema")
         q(cur, "ALTER SESSION SET STATEMENT_TIMEOUT_IN_SECONDS = 7200", log, "timeout 7200 s")
         q(cur, f"ALTER SESSION SET QUERY_TAG = 'mark live refresh ({mode})'", log, "query tag")
-        if not a.owners_only:
+        if a.backfill_cancelled:
+            backfill_cancelled(cur, log, a.threads)
+        elif not a.owners_only:
             log["threads"] = a.threads
             sync(cur, state, a.max_tenders, a.max_minutes, log, a.threads)
             refresh(cur, state, log)
-        if a.owners_only or not a.skip_owners:
+        if not a.backfill_cancelled and (a.owners_only or not a.skip_owners):
             owners_monthly(conn, cur, log)
         log["status"] = "ok"
     except Exception as e:
