@@ -2,7 +2,7 @@
 
 Mark Crisci and Peter · goes with `Prozorro_Final_Presentation.pptx`
 
-About 1,411 words, roughly 11 minutes at a steady pace with pauses, before questions. Each section is one slide; read it as written. The same text is in the slide notes. Sections marked [Peter] or [Matt] are theirs to say; the rest are Mark's.
+About 1,425 words, roughly 11 minutes at a steady pace with pauses, before questions. Each section is one slide; read it as written. The same text is in the slide notes. Sections marked [Peter] or [Matt] are theirs to say; the rest are Mark's.
 
 Peter's figures are as he reported them. Where we checked them in the warehouse, the slide says so. The rebuild of Peter's favoured list (slides 3 and 5) is a first pass made on 17 November and has not been double-checked.
 
@@ -14,7 +14,7 @@ Peter's figures are as he reported them. Where we checked them in the warehouse,
 
 ## Slide 2. What we found, in one slide
 
-[Peter] Here is the whole talk in one slide. First, the system: price usually decides. If you know who bid lowest, you can predict the winner well, so most of Prozorro works like an auction. Second, buyers favor firms they know: when a firm the buyer has never used narrowly has the cheapest bid, it is disqualified 2.4 times as often as a familiar firm. Third, some competition is staged: rival bidders that secretly share an owner are the ones AMCU later sanctions, both firms 8.4 times as often. Everything after this is the evidence for those points, and the last slide shows what it is worth to lenders, bidders, investors and insurers. Mark will start with the data.
+[Peter] Here is the whole talk in one slide. First, the system: price usually decides. If you know who bid lowest, you can predict the winner well, so most of Prozorro works like an auction. Second, buyers favor firms they know: when a firm the buyer has never used narrowly has the cheapest bid, it is disqualified 2.4 times as often as a familiar firm. Third, some competition is staged: rival bidders that secretly share an owner are the ones AMCU later sanctions, both firms 8.4 times as often. Everything after this is the evidence for those points, and the last slide shows who would pay for it, and why. Mark will start with the data.
 
 ## Slide 3. Where the data comes from
 
@@ -47,9 +47,9 @@ To check this at scale, we built three models, each tested on data it never saw.
 NLP is how it reads the input. The model works on the written text of DASU’s audit conclusions. That text is turned into numbers using word counts weighted by how distinctive each word is (TF-IDF). It counts single words, word pairs, and 3–5 letter fragments, the fragments so that Ukrainian word endings don’t need special handling.
 Logistic regression is how it decides. Those numbers go into a logistic regression, one per violation code. Each one outputs a yes or no for whether that code applies, which is why one audit can get several codes.
 
-## Slide 10. Who would pay for this, and what it saves
+## Slide 10. Who would pay for this, and why
 
-Our professor asked what this is worth in practice. The same data can save money for the people who lend to, insure, invest in and compete with these companies. For lenders and guarantors, a counterparty check: the companies we rate high-risk lost 80 percent or more of their public revenue the next year 57 percent of the time, against 25 percent overall, tested on 2023 and 2024. For bidders, bid or no bid: when a buyer has never used you, your cheapest bid loses a third of the time, twice as often as a familiar firm's. For investors, a due-diligence report: companies with an AMCU bid-rigging decision lost their public revenue 55 percent of the time, against 29. For insurers, an underwriting flag for the legal risk of rivals that share an owner. One honest note: revenue risk is mostly a business risk; the collusion links add little to it, but they are a legal risk. Every check is about a company, and a reason to look, not proof. Thank you; we are happy to take questions.
+Our professor asked what this is worth in practice. Here is who would use each check, and the evidence behind it. For lenders and guarantors, a counterparty check: in a back-test on 2023 and 2024, 57 percent of the companies in our top-10 percent risk band lost 80 percent or more of their public-contract revenue the next year, against 25 percent of all companies. For bidders, bid or no bid: when the buyer had never awarded the firm a contract, its cheapest bid still lost a third of the time, against 15 percent for a firm the buyer knew. For investors, a due-diligence report: after a public AMCU bid-rigging decision, 55 percent of companies saw their public revenue collapse the next year, against 29. For insurers, the legal risk the revenue data does not show: when rival bidders share an owner, both were later sanctioned by AMCU 8.4 times as often. These are signals from historical data, not measured savings: no customer has used the checks yet, and a pilot would measure that. Every check is about a company, and a reason to look, not proof. Thank you; we are happy to take questions.
 
 ---
 
