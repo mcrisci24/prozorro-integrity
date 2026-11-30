@@ -40,7 +40,7 @@ WAREHOUSE = {
     "sole_traders", "parse_fop_register", "build_tender_officers", "refresh_live",
     "officer_favouritism", "court_names", "sanction_effect",
     "critical_industries", "triage_thresholds", "review_score", "successor_firms",
-    "surprise_awards", "revenue_collapse", "closing_claims", "build_bid_dataset", "value_at_stake", "refresh_amcu", "official_indicators", "validation_audit",
+    "surprise_awards", "revenue_collapse", "closing_claims", "build_bid_dataset", "build_bid_dataset_v2", "fit_validate", "value_at_stake", "refresh_amcu", "official_indicators", "validation_audit",
 }
 # Scripts that call an external model API.
 NETWORK = {"03_classify", "fetch_amcu", "fetch_edr", "fetch_nazk", "fetch_court"}
