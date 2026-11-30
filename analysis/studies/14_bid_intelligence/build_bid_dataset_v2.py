@@ -5,12 +5,18 @@ Fixes found by the data audit (docs/bid/B0_data_audit.md):
 - prices come from lot values or, for tenders without lots, from the bid itself, so price quotations are included;
 - each bid keeps its final price (value, after any auction) and its initial submission (initialValue, from 2025);
 - each bid is labeled won (active award), rejected (unsuccessful award) or neither; each lot awarded or not;
-- history counts from the lot's actual first active award date (else first award decision, else deadline + 30 days),
-  not from a fixed lag. Variants lag30, lag60 and lag90 use deadline + k days instead, for the sensitivity check.
+- history counts from when a lot's outcome became public: the active award's date for awarded lots; for lots with
+  no active award, the tender's last modification, which is never before its final state (the earliest award
+  decision leaked later rejections, and deadline + 30 days could precede a cancellation: review 2026-11-30, leakage-3
+  and leakage-4). Lots still undecided in the snapshot never enter history. Variants lag30, lag60 and lag90 add a
+  fixed delay that can only postpone availability (GREATEST of deadline + k days and the actual date).
+- the manifest records a month-by-month coverage profile with cliff alerts (the live feed stored no cancelled tenders
+  after 17 April 2026: review leakage-2) and how recent the source data are (the freshness gate).
 
 Tables (PROZORRO.DEV, versioned, our own):
-    MC_BIDV2_BIDS_V20261130          every bid on in-scope procedures created since 2020 (history and targets)
-    MC_BIDV2_PIT_<VARIANT>_V20261130 target bids on single-lot tenders 2022-01-01..2026-10-31 with features
+    MC_BIDV2_BIDS_V20261130B          every bid on in-scope procedures created since 2020 (history and targets)
+    MC_BIDV2_PIT_<VARIANT>_V20261130B target bids on single-lot tenders 2022-01-01..2026-10-31 with features
+    (V20261130, without the suffix, is the first build: kept unchanged as a record, superseded)
 Local: data/gold/bid/v2/<variant>/sample.parquet (string ids) and manifest.json.
 
     py -3.12 analysis/run.py build_bid_dataset_v2                     actual dates
@@ -30,7 +36,7 @@ from lib.paths import GOLD  # noqa: E402
 
 import pandas as pd  # noqa: E402
 
-VERSION = "V20261130"
+VERSION = "V20261130B"
 BIDS = f"PROZORRO.DEV.MC_BIDV2_BIDS_{VERSION}"
 METHODS = ("priceQuotation", "aboveThreshold", "belowThreshold", "aboveThresholdUA", "aboveThresholdEU")
 OUT = GOLD / "bid" / "v2"
@@ -101,6 +107,7 @@ bo AS (SELECT tid, lot_id, bid_id, MAX(IFF(ast = 'active', 1, 0)) AS won, MAX(IF
               MIN(adate) AS first_decision
        FROM aw GROUP BY 1, 2, 3),
 lo AS (SELECT tid, lot_id, MIN(IFF(ast = 'active', adate, NULL)) AS active_date, MIN(adate) AS first_award_date,
+              MAX(adate) AS last_award_date,
               MAX(IFF(ast = 'active', 1, 0)) AS awarded, COUNT_IF(ast = 'unsuccessful') AS n_rejected
        FROM aw GROUP BY 1, 2)
 SELECT b.tid, ten.tender_id, b.lot_id, b.bid_id, b.edrpou, b.bid_status, b.final_amount, b.initial_amount, b.bid_currency,
@@ -111,7 +118,11 @@ SELECT b.tid, ten.tender_id, b.lot_id, b.bid_id, b.edrpou, b.bid_status, b.final
        lots.lot_status, ten.deadline, ten.published, ten.auction_start,
        COALESCE(bo.won, 0) AS won, COALESCE(bo.rejected, 0) AS rejected, bo.first_decision,
        COALESCE(lo.awarded, 0) AS lot_awarded, COALESCE(lo.n_rejected, 0) AS lot_n_rejected, lo.active_date, lo.first_award_date,
-       COALESCE(lo.active_date, lo.first_award_date, DATEADD(day, 30, ten.deadline)) AS avail
+       lo.last_award_date, ten.dm AS tender_modified,
+       -- when the outcome became public: the active award's date; with no active award, the tender's last
+       -- modification (never before its final state), else the last award decision, else deadline + 30 days
+       IFF(COALESCE(lo.awarded, 0) = 1, lo.active_date,
+           COALESCE(ten.dm, lo.last_award_date, DATEADD(day, 30, ten.deadline))) AS avail
 FROM bids b
 JOIN raw ten ON ten.tid = b.tid
 LEFT JOIN lots ON lots.tid = b.tid AND lots.lot_id = b.lot_id
@@ -123,8 +134,8 @@ WHERE b.edrpou IS NOT NULL AND COALESCE(b.bid_status, '') NOT IN ('deleted', 'dr
 
 BUILD_BIDS = f"CREATE TABLE IF NOT EXISTS {BIDS} AS" + bids_select()
 
-AVAIL = {"actual": "avail", "lag30": "DATEADD(day, 30, deadline)", "lag60": "DATEADD(day, 60, deadline)",
-         "lag90": "DATEADD(day, 90, deadline)"}
+AVAIL = {"actual": "avail", "lag30": "GREATEST(DATEADD(day, 30, deadline), avail)",
+         "lag60": "GREATEST(DATEADD(day, 60, deadline), avail)", "lag90": "GREATEST(DATEADD(day, 90, deadline), avail)"}
 
 
 TARGET_FILTER = f"""n_lots <= 1 AND method IN ({", ".join(f"'{m}'" for m in METHODS)})
@@ -133,11 +144,12 @@ TARGET_FILTER = f"""n_lots <= 1 AND method IN ({", ".join(f"'{m}'" for m in METH
         AND bid_status IN ('active', 'unsuccessful')"""
 # outcome not yet decided when the data were extracted: tender still running, lot not finished, nobody awarded
 PENDING = "t.lot_awarded = 0 AND t.tender_status LIKE 'active%' AND COALESCE(t.lot_status, 'active') = 'active'"
+DECIDED = "NOT (lot_awarded = 0 AND tender_status LIKE 'active%' AND COALESCE(lot_status, 'active') = 'active')"
 
 PIT_COLUMNS = """tid, tender_id, lot_id, bid_id, edrpou, method, criteria, buyer_id, region, buyer_kind, cpv, cpv2, deadline, y, m,
     published, auction_start, bid_date, budget, final_amount, initial_amount, ratio_final, ratio_initial, won, rejected,
     lot_awarded, bid_status, outcome_pending, f_bids, f_wins, f_rejected, fb_bids, fb_wins, fb_rejected, fb_days_since,
-    fc_bids, fc_wins, fr_bids, b_lots, b_mean_bidders, b_award_rate, b_rejection_rate, mk_win_ratio, mk_bidders, mk_lots,
+    fc_bids, fc_wins, fc_rejected, fr_bids, fr_wins, fr_rejected, b_lots, b_mean_bidders, b_award_rate, b_rejection_rate, mk_win_ratio, mk_bidders, mk_lots,
     eval_n_bids, eval_awarded, eval_cheapest_final, eval_cheapest_initial"""
 
 
@@ -151,13 +163,14 @@ def pit_sql(variant: str) -> str:
 
     A lot's outcomes enter history at its availability time `av` (never earlier than one second after its own
     deadline), and a target bid sees only history with av strictly before its deadline, so no bid ever sees its own
-    lot. Market statistics for year Y come from lots whose outcomes became available in year Y-1 (2020 onward)."""
+    lot. Lots undecided in the snapshot never enter history or the market. Market statistics for year Y come from
+    decided lots whose outcomes became available in year Y-1 (2020 onward)."""
     av = f"GREATEST({AVAIL[variant]}, DATEADD(second, 1, deadline))"
     table = f"PROZORRO.DEV.MC_BIDV2_PIT_{variant.upper()}_{VERSION}"
     return table, f"""
 CREATE TABLE IF NOT EXISTS {table} AS
 WITH h AS (SELECT tid, lot_id, edrpou, buyer_id AS b, cpv2, region, deadline, won, rejected, bid_status, {av} AS av
-           FROM {BIDS} WHERE deadline IS NOT NULL),
+           FROM {BIDS} WHERE deadline IS NOT NULL AND {DECIDED}),
 fd AS (SELECT edrpou, av, COUNT(*) AS nb, SUM(won) AS nw, SUM(rejected) AS nr FROM h GROUP BY 1, 2),
 fdc AS (SELECT edrpou, av,
                SUM(nb) OVER (PARTITION BY edrpou ORDER BY av ROWS UNBOUNDED PRECEDING) AS f_bids,
@@ -169,13 +182,16 @@ fbc AS (SELECT edrpou, b, av,
                SUM(nw) OVER (PARTITION BY edrpou, b ORDER BY av ROWS UNBOUNDED PRECEDING) AS fb_wins,
                SUM(nr) OVER (PARTITION BY edrpou, b ORDER BY av ROWS UNBOUNDED PRECEDING) AS fb_rejected,
                MAX(last_dl) OVER (PARTITION BY edrpou, b ORDER BY av ROWS UNBOUNDED PRECEDING) AS fb_last_deadline FROM fbd),
-fcd AS (SELECT edrpou, cpv2, av, COUNT(*) AS nb, SUM(won) AS nw FROM h GROUP BY 1, 2, 3),
+fcd AS (SELECT edrpou, cpv2, av, COUNT(*) AS nb, SUM(won) AS nw, SUM(rejected) AS nr FROM h GROUP BY 1, 2, 3),
 fcc AS (SELECT edrpou, cpv2, av,
                SUM(nb) OVER (PARTITION BY edrpou, cpv2 ORDER BY av ROWS UNBOUNDED PRECEDING) AS fc_bids,
-               SUM(nw) OVER (PARTITION BY edrpou, cpv2 ORDER BY av ROWS UNBOUNDED PRECEDING) AS fc_wins FROM fcd),
-frd AS (SELECT edrpou, region, av, COUNT(*) AS nb FROM h GROUP BY 1, 2, 3),
+               SUM(nw) OVER (PARTITION BY edrpou, cpv2 ORDER BY av ROWS UNBOUNDED PRECEDING) AS fc_wins,
+               SUM(nr) OVER (PARTITION BY edrpou, cpv2 ORDER BY av ROWS UNBOUNDED PRECEDING) AS fc_rejected FROM fcd),
+frd AS (SELECT edrpou, region, av, COUNT(*) AS nb, SUM(won) AS nw, SUM(rejected) AS nr FROM h GROUP BY 1, 2, 3),
 frc AS (SELECT edrpou, region, av,
-               SUM(nb) OVER (PARTITION BY edrpou, region ORDER BY av ROWS UNBOUNDED PRECEDING) AS fr_bids FROM frd),
+               SUM(nb) OVER (PARTITION BY edrpou, region ORDER BY av ROWS UNBOUNDED PRECEDING) AS fr_bids,
+               SUM(nw) OVER (PARTITION BY edrpou, region ORDER BY av ROWS UNBOUNDED PRECEDING) AS fr_wins,
+               SUM(nr) OVER (PARTITION BY edrpou, region ORDER BY av ROWS UNBOUNDED PRECEDING) AS fr_rejected FROM frd),
 lt AS (SELECT tid, lot_id, ANY_VALUE(b) AS b, MIN(av) AS av, COUNT_IF(bid_status IN ('active', 'unsuccessful')) AS n_bids,
               MAX(won) AS awarded, MAX(rejected) AS any_rejected FROM h GROUP BY 1, 2),
 bd AS (SELECT b, av, COUNT(*) AS nl, SUM(n_bids) AS sb, SUM(awarded) AS sa, SUM(any_rejected) AS sr FROM lt GROUP BY 1, 2),
@@ -187,11 +203,11 @@ bc AS (SELECT b, av,
 base AS (SELECT *, {av} AS av FROM {BIDS} WHERE {TARGET_FILTER} AND deadline >= '2020-01-01'),
 lotev AS (SELECT tid, lot_id, ANY_VALUE(cpv2) AS cpv2, ANY_VALUE(method) AS method, MIN(av) AS av, COUNT(*) AS eval_n_bids,
                  MIN(final_amount) AS min_final, MIN(initial_amount) AS min_initial, MAX(lot_awarded) AS eval_awarded,
-                 MAX(IFF(won = 1, final_amount / budget, NULL)) AS win_ratio
+                 MAX(IFF(won = 1, final_amount / budget, NULL)) AS win_ratio, MIN(IFF({DECIDED}, 1, 0)) AS decided
           FROM base GROUP BY 1, 2),
 mk AS (SELECT cpv2, method, YEAR(av) + 1 AS y_apply, MEDIAN(win_ratio) AS mk_win_ratio, AVG(eval_n_bids) AS mk_bidders,
               COUNT(*) AS mk_lots
-       FROM lotev GROUP BY 1, 2, 3),
+       FROM lotev WHERE decided = 1 GROUP BY 1, 2, 3),
 t AS (SELECT * FROM base WHERE deadline >= '2022-01-01' AND deadline < '2026-11-01')
 SELECT t.tid, t.tender_id, t.lot_id, t.bid_id, t.edrpou, t.method, t.criteria, t.buyer_id, t.region, t.buyer_kind, t.cpv, t.cpv2,
        t.deadline, YEAR(t.deadline) AS y, MONTH(t.deadline) AS m, t.published, t.auction_start, t.bid_date, t.budget,
@@ -200,7 +216,8 @@ SELECT t.tid, t.tender_id, t.lot_id, t.bid_id, t.edrpou, t.method, t.criteria, t
        COALESCE(fdc.f_bids, 0) AS f_bids, COALESCE(fdc.f_wins, 0) AS f_wins, COALESCE(fdc.f_rejected, 0) AS f_rejected,
        COALESCE(fbc.fb_bids, 0) AS fb_bids, COALESCE(fbc.fb_wins, 0) AS fb_wins, COALESCE(fbc.fb_rejected, 0) AS fb_rejected,
        DATEDIFF(day, fbc.fb_last_deadline, t.deadline) AS fb_days_since,
-       COALESCE(fcc.fc_bids, 0) AS fc_bids, COALESCE(fcc.fc_wins, 0) AS fc_wins, COALESCE(frc.fr_bids, 0) AS fr_bids,
+       COALESCE(fcc.fc_bids, 0) AS fc_bids, COALESCE(fcc.fc_wins, 0) AS fc_wins, COALESCE(fcc.fc_rejected, 0) AS fc_rejected,
+       COALESCE(frc.fr_bids, 0) AS fr_bids, COALESCE(frc.fr_wins, 0) AS fr_wins, COALESCE(frc.fr_rejected, 0) AS fr_rejected,
        COALESCE(bc.b_lots, 0) AS b_lots, bc.b_bids / NULLIF(bc.b_lots, 0) AS b_mean_bidders,
        bc.b_awarded / NULLIF(bc.b_lots, 0) AS b_award_rate, bc.b_rejected_lots / NULLIF(bc.b_lots, 0) AS b_rejection_rate,
        mk.mk_win_ratio, mk.mk_bidders, mk.mk_lots,
@@ -287,10 +304,37 @@ def main() -> None:
         print(f"  {r[0]} {r[1]:<18} bids {r[2]:>9,} lots {r[3]:>8,} won {float(r[4]):.3f} rejected {float(r[5]):.3f} "
               f"with initial {r[6]:,} pending {r[7]:,}")
     chk = run("integrity", f"""SELECT COUNT_IF(f_wins > f_bids), COUNT_IF(fb_bids > f_bids), COUNT_IF(fc_bids > f_bids),
-                                      COUNT_IF(fb_days_since <= 0), COUNT(*) - COUNT(DISTINCT tid, lot_id, bid_id), COUNT(*) FROM {table}""",
+                                      COUNT_IF(fb_days_since < 0), COUNT(*) - COUNT(DISTINCT tid, lot_id, bid_id), COUNT(*) FROM {table}""",
               fetch=True)[0]
-    integrity = dict(zip(["wins_gt_bids", "pair_gt_firm", "cpv_gt_firm", "nonpositive_days_since", "duplicate_bids", "rows"], map(int, chk)))
+    integrity = dict(zip(["wins_gt_bids", "pair_gt_firm", "cpv_gt_firm", "negative_days_since", "duplicate_bids", "rows"], map(int, chk)))
     print("  integrity", integrity)
+
+    # coverage by deadline month: lots with no award and no disqualification, and undecided lots. A source that stops
+    # storing cancelled tenders shows up as a cliff in the first share (review 2026-11-30, leakage-2).
+    prof = run("coverage", f"""WITH l AS (SELECT DATE_TRUNC(month, deadline) AS mo, IFF(method = 'priceQuotation', 'pq', 'auction') AS g,
+                                                 tid, lot_id, MAX(lot_awarded) AS aw, MAX(rejected) AS rj, MAX(outcome_pending) AS pend
+                                          FROM {table} GROUP BY 1, 2, 3, 4)
+                               SELECT TO_CHAR(mo, 'YYYY-MM'), g, COUNT(*), AVG(IFF(aw = 0 AND rj = 0 AND pend = 0, 1, 0)), AVG(pend)
+                               FROM l GROUP BY 1, 2 ORDER BY 2, 1""", fetch=True)
+    coverage = [{"month": r[0], "group": r[1], "lots": int(r[2]), "no_award_no_rejection": float(r[3]), "pending": float(r[4])} for r in prof]
+    alerts = []
+    for g in ("pq", "auction"):
+        rows = [c for c in coverage if c["group"] == g]
+        for i, c in enumerate(rows):
+            past = sorted(x["no_award_no_rejection"] for x in rows[max(0, i - 12):i])
+            if len(past) >= 6:
+                med = past[len(past) // 2]
+                if med > 0.005 and c["no_award_no_rejection"] < 0.25 * med and c["lots"] >= 500:
+                    alerts.append(f"{g} {c['month']}: lots with no award and no rejection {c['no_award_no_rejection']:.2%} "
+                                  f"vs trailing median {med:.2%}")
+            if c["pending"] > 0.004 and c["lots"] >= 500:
+                alerts.append(f"{g} {c['month']}: undecided lots {c['pending']:.2%}")
+    for a_ in alerts:
+        print("  COVERAGE ALERT", a_)
+    src = run("source recency", f"""SELECT MAX(bid_date), MAX(tender_modified), MAX(IFF(deadline <= CURRENT_TIMESTAMP(), deadline, NULL))
+                                     FROM {BIDS}""", fetch=True)[0]
+    source = {"max_bid_date": str(src[0]), "max_tender_modified": str(src[1]), "max_past_deadline": str(src[2])}
+    print("  source", source)
 
     where = " OR ".join(f"(y = {y} AND MOD(ABS(HASH(tid || lot_id)), 100) < {p})" for y, p in SAMPLE_PCT.items())
     n = run("sample size", f"SELECT COUNT(*) FROM {table} WHERE {where}", fetch=True)[0][0]
@@ -324,7 +368,8 @@ def main() -> None:
     sha = hashlib.sha256(sample.read_bytes()).hexdigest()[:16]
     manifest = {"variant": variant, "version": VERSION, "bids_table": BIDS, "pit_table": table,
                 "sql_sha256": {"bids": hashlib.sha256(BUILD_BIDS.encode()).hexdigest()[:16], "pit": hashlib.sha256(pit.encode()).hexdigest()[:16]},
-                "ledger_target_window": ledger, "integrity": integrity,
+                "ledger_target_window": ledger, "integrity": integrity, "coverage_by_month": coverage,
+                "coverage_alerts": alerts, "source_recency": source,
                 "counts_by_year_method": [[str(r[0]), r[1]] + [float(x) for x in r[2:]] for r in counts],
                 "sample_pct_by_year": SAMPLE_PCT, "sample_where": where, "rows": rows, "lots": int(stats[0]),
                 "date_range": [str(stats[1]), str(stats[2])], "duplicate_bid_rows": int(stats[3]),

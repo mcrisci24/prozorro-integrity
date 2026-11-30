@@ -1,15 +1,19 @@
 import {
   Briefcase,
+  Calculator,
   CalendarClock,
   ChartNoAxesCombined,
   FileSearch,
+  FileText,
   Gauge,
+  Handshake,
   Link2,
   type LucideIcon,
   Map,
   Network,
   Scale,
   ScanSearch,
+  ShieldCheck,
   Tags,
   Target,
   VolumeX,
@@ -18,7 +22,7 @@ import {
 export type NavItem = { href: string; n?: number; uk: string; en: string; icon: LucideIcon; flagship?: boolean };
 export type NavGroup = { uk: string; en: string; items: NavItem[] };
 
-/** The console's eleven sections, grouped by the job they do. Numbers are the console's tab numbers. */
+/** The console's sections, grouped by the job they do. Numbers are the console's tab numbers. */
 export const NAV: NavGroup[] = [
   {
     uk: "Огляд",
@@ -51,6 +55,16 @@ export const NAV: NavGroup[] = [
       { href: "/amcu", n: 2, uk: "Перевірка АМКУ", en: "AMCU check", icon: Scale },
       { href: "/dasu-codes", n: 4, uk: "Коди ДАСУ", en: "DASU codes", icon: Tags },
       { href: "/review-priority", n: 8, uk: "Пріоритет перевірки", en: "Review priority", icon: Gauge },
+    ],
+  },
+  {
+    uk: "Для бізнесу",
+    en: "For business",
+    items: [
+      { href: "/business/bid-pricing", uk: "Ціна пропозиції", en: "Bid pricing", icon: Calculator, flagship: true },
+      { href: "/business/bid-or-no-bid", uk: "Брати участь чи ні", en: "Bid or no bid", icon: Handshake },
+      { href: "/business/counterparty", uk: "Перевірка контрагента", en: "Counterparty check", icon: ShieldCheck },
+      { href: "/business/due-diligence", uk: "Звіт due diligence", en: "Due diligence", icon: FileText },
     ],
   },
   {

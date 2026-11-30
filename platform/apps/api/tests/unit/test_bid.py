@@ -1,4 +1,5 @@
 """Bid pricing service: offline tests on SYNTHETIC model files (a fixture, never a research result)."""
+import datetime as dt
 import json
 
 import numpy as np
@@ -40,7 +41,12 @@ def models(tmp_path, monkeypatch):
     return write
 
 
-def fake_query(sql, prm):
+RECENT = {"through": dt.datetime.now() - dt.timedelta(days=2)}
+
+
+def fake_query(sql, prm=None):
+    if sql == svc.H.RECENCY_SQL:
+        return pd.DataFrame([{"data_through": RECENT["through"]}])
     assert sql.lstrip().upper().startswith("WITH") and "%(firm)s" in sql
     return pd.DataFrame([ROW])
 
@@ -57,6 +63,7 @@ def test_recommendation_when_models_agree(models):
     assert out["state"] == "recommend"
     assert 0.5 <= out["optimum"]["best_ratio"] <= 1.0 and out["optimum"]["best_bid"] > 700_000
     assert len(out["p_win"]) == len(out["price_to_budget"]) == 101
+    assert out["freshness"]["stale"] is False and "sensitivity" in out
     json.dumps(out)                                   # serializable as returned
 
 
@@ -64,7 +71,7 @@ def test_explore_without_cost_and_no_bid_above_budget(models):
     models({"ranking": True, "calibration": True})
     assert call()["state"] == "explore"
     nb = call(cost=1_200_000.0)
-    assert nb["state"] == "no_bid" and nb["optimum"]["best_ratio"] is None
+    assert nb["state"] == "no_bid" and "optimum" not in nb and nb["reason"]
 
 
 def test_failed_calibration_withholds_numbers(models):
@@ -77,7 +84,37 @@ def test_failed_calibration_withholds_numbers(models):
 
 def test_disagreeing_alternative_gives_a_range(models):
     models({"ranking": True, "calibration": True}, alt_coef=-1.0)
-    assert call(cost=700_000.0)["state"] in ("range", "unstable")
+    out = call(cost=700_000.0)
+    assert out["state"] in ("range", "unstable")
+    assert "optimum" not in out and "sensitivity" not in out          # no single price outside 'recommend'
+    if out["state"] == "range":
+        assert out["range"]["lo"] <= out["range"]["hi"]
+
+
+def test_final_price_for_an_auction_is_conditional(models):
+    models({"ranking": True, "calibration": True})
+    out = call(cost=700_000.0, method="aboveThreshold", stage="final")
+    assert out["state"] == "conditional_auction" and "optimum" not in out and "note" in out
+
+
+def test_vat_basis_lowers_the_net_revenue(models):
+    models({"ranking": True, "calibration": True})
+    plain = call(cost=700_000.0)
+    vat = call(cost=700_000.0, budget_includes_vat=True, vat_payer=True)
+    assert vat["revenue_factor"] == pytest.approx(1 / 1.2)
+    assert vat["state"] in ("no_bid", "range", "recommend")
+    if vat["state"] == "recommend":
+        assert vat["optimum"]["best_expected_profit"] < plain["optimum"]["best_expected_profit"]
+
+
+def test_stale_history_is_flagged(models):
+    models({"ranking": True, "calibration": True})
+    RECENT["through"] = dt.datetime.now() - dt.timedelta(days=30)
+    try:
+        out = call(cost=700_000.0)
+    finally:
+        RECENT["through"] = dt.datetime.now() - dt.timedelta(days=2)
+    assert out["freshness"]["stale"] is True and out["warnings"]
 
 
 def test_extrapolation_outside_comparable_cells(models):

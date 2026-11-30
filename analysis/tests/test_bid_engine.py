@@ -61,6 +61,11 @@ def synth(n_lots: int = 600, seed: int = 0) -> pd.DataFrame:
     return df
 
 
+def pq_ctx(df):
+    """A price-quotation context: final prices are pre-bid only there (auctions return conditional_auction)."""
+    return df[df["method"] == "priceQuotation"].iloc[0].to_dict()
+
+
 @pytest.fixture(scope="module")
 def data():
     df = synth()
@@ -206,10 +211,10 @@ def test_structural_model_falls_with_price(data):
     rivals = {"__all__": np.sort(df["ratio_final"]).tolist()}
     b = {"kind": "structural", "params": params, "families": list(F.FAMILIES), "rivals": rivals,
          "win_if_lowest": q1, "win_if_not_lowest": q0}
-    ctx = df.iloc[0].to_dict()
-    p = E.curve(b, ctx)
+    ctx = pq_ctx(df)
+    p = E.curve(b, ctx, E.GRID)
     assert np.all(np.diff(p) <= 1e-12)
-    lone = E.curve(b, E.scenario(dict(ctx, b_lots=100, b_mean_bidders=1.0), 1.0))
+    lone = E.curve(b, E.scenario(dict(ctx, b_lots=100, b_mean_bidders=1.0), 1.0), E.GRID)
     assert lone[0] == pytest.approx(lone[-1], rel=0.06)   # almost no rivals: price barely matters
 
 
@@ -235,15 +240,15 @@ def test_optimizer_matches_brute_force():
 def test_no_bid_when_cost_exceeds_budget(data):
     df, params = data
     b = with_support(logistic_from(df, params)[0], df)
-    ctx = df.iloc[0].to_dict()
+    ctx = pq_ctx(df)
     res = E.recommend(b, ctx, cost=ctx["budget"] * 1.05, alternatives=[b])
-    assert res["state"] == "no_bid" and res["optimum"]["best"] is None
+    assert res["state"] == "no_bid" and "optimum" not in res and res["reason"]
 
 
 def test_no_bid_when_prep_cost_swamps_the_margin(data):
     df, params = data
     b = with_support(logistic_from(df, params)[0], df)
-    ctx = df.iloc[0].to_dict()
+    ctx = pq_ctx(df)
     res = E.recommend(b, ctx, cost=ctx["budget"] * 0.5, prep_cost=ctx["budget"] * 10, alternatives=[b])
     assert res["state"] == "no_bid"
 
@@ -251,16 +256,16 @@ def test_no_bid_when_prep_cost_swamps_the_margin(data):
 def test_abstains_outside_historical_support(data):
     df, params = data
     b = with_support(logistic_from(df, params)[0], df)
-    ctx = dict(df.iloc[0].to_dict(), cpv2="99")           # no comparable bids
+    ctx = dict(pq_ctx(df), cpv2="99")           # no comparable bids
     assert E.recommend(b, ctx, cost=ctx["budget"] * 0.6)["state"] == "extrapolation"
     thin = dict(b, support={k: dict(v, n=E.MIN_SUPPORT - 1) for k, v in b["support"].items()})
-    assert E.recommend(thin, df.iloc[0].to_dict(), cost=1.0)["state"] == "extrapolation"
+    assert E.recommend(thin, pq_ctx(df), cost=1.0)["state"] == "extrapolation"
 
 
 def test_failed_gates_withhold_probabilities(data):
     df, params = data
     b = with_support(logistic_from(df, params)[0], df)
-    ctx = df.iloc[0].to_dict()
+    ctx = pq_ctx(df)
     r1 = E.recommend(dict(b, gates={"ranking": False, "calibration": True}), ctx, cost=ctx["budget"] * 0.6)
     assert r1["state"] == "benchmarks_only" and "p" not in r1 and "optimum" not in r1
     r2 = E.recommend(dict(b, gates={"ranking": True, "calibration": False}), ctx, cost=ctx["budget"] * 0.6)
@@ -271,7 +276,7 @@ def test_failed_gates_withhold_probabilities(data):
 def test_recommendation_requires_agreement_across_models(data):
     df, params = data
     b = with_support(logistic_from(df, params)[0], df)
-    ctx = df.iloc[0].to_dict()
+    ctx = pq_ctx(df)
     cost = ctx["budget"] * 0.6
     base = E.recommend(b, ctx, cost=cost)
     assert base["state"] == "range"                       # no alternatives: never a point recommendation
@@ -285,7 +290,7 @@ def test_recommendation_requires_agreement_across_models(data):
 def test_sensitivity_is_reported_not_gating(data):
     df, params = data
     b = with_support(logistic_from(df, params)[0], df)
-    ctx = df.iloc[0].to_dict()
+    ctx = pq_ctx(df)
     res = E.recommend(b, ctx, cost=ctx["budget"] * 0.6, alternatives=[b])
     assert set(res["sensitivity"]["cost"]) == {"-10%", "-5%", "+5%", "+10%"}
     assert set(res["sensitivity"]["competition"]) == {"x0.5", "x2"}
@@ -360,13 +365,20 @@ def test_fit_validate_end_to_end_on_synthetic_sample(tmp_path, monkeypatch):
         assert len(alts) == (5 if primary["name"] in FV.ALTERNATIVES else 6) and primary["stage"] == stage
         ctx = df[df["deadline"] >= "2026-01-01"].iloc[0].to_dict()
         res = E.recommend(primary, ctx, cost=ctx["budget"] * 0.6, alternatives=alts)
-        assert res["state"] in ("benchmarks_only", "relative_only", "extrapolation", "no_bid", "range", "unstable", "recommend")
+        assert res["state"] in ("benchmarks_only", "relative_only", "conditional_auction", "extrapolation", "explore", "no_bid",
+                                "range", "unstable", "recommend")
         preds = pd.read_parquet(exp / "predictions_holdout.parquet")
         assert preds["edrpou"].str.len().eq(8).all() and "p_selected" in preds
     pol = out["final"]["holdout"]["policies"]
     assert pol["label"] == "simulated" and "model optimum (simulated)" in pol["results"]["cost = 80% of budget"]
     assert "policies" not in out["initial"]["holdout"]           # B1 section 8 compares policies on final prices
     assert set(out["final"]["holdout"]["ablations"]) == set(FV.ALTERNATIVES)
+    import report_b2 as RB                                        # the tables render from the experiment files
+    monkeypatch.setattr(RB, "EXP", tmp_path / "experiments")
+    for stage in ("final", "initial"):
+        md = "\n".join(RB.stage_section("smoke", stage))
+        assert "Mechanical choice" in md and "### Gates" in md and "Selected:" in md
+    assert "Fresh window" in "\n".join(RB.stage_section("smoke", "final"))
 
 
 # ------------------------------------------------------------------ evaluation and preservation
@@ -423,3 +435,53 @@ def test_experiments_are_immutable_and_keep_string_ids(tmp_path, data):
     with pytest.raises(FileExistsError):
         V.save_experiment(tmp_path, "exp_1", {"model": "M1"}, preds, {})
     assert len((tmp_path / "index.jsonl").read_text(encoding="utf-8").splitlines()) == 1
+
+
+# ------------------------------------------------------------------ review 2026-11-30 guarantees
+def test_auction_final_price_is_conditional(data):
+    df, params = data
+    b = with_support(logistic_from(df, params)[0], df)
+    ctx = df[df["method"] == "aboveThreshold"].iloc[0].to_dict()
+    res = E.recommend(b, ctx, cost=ctx["budget"] * 0.6, alternatives=[b])
+    assert res["state"] == "conditional_auction" and "optimum" not in res
+
+
+def test_only_recommend_carries_a_single_price(data):
+    df, params = data
+    b = with_support(logistic_from(df, params)[0], df)
+    ctx = pq_ctx(df)
+    shifted = dict(b, calibration={"kind": "platt", "a": 3.0, "b": 0.2})
+    for alts in ([], [shifted]):
+        res = E.recommend(b, ctx, cost=ctx["budget"] * 0.6, alternatives=alts)
+        if res["state"] != "recommend":
+            assert "optimum" not in res and "sensitivity" not in res
+
+
+def test_vat_payer_keeps_less_of_the_price():
+    r = E.GRID
+    p = np.full(len(r), 0.5)
+    plain = E.optimize(r, p, 1_000_000, cost=700_000)
+    vat = E.optimize(r, p, 1_000_000, cost=700_000, rev_factor=E.revenue_factor(True, True))
+    assert vat["best_expected_profit"] < plain["best_expected_profit"]
+    assert E.revenue_factor(True, False) == E.revenue_factor(False, True) == 1.0
+
+
+def test_unvalidated_procedure_withholds_probabilities(data):
+    df, params = data
+    b = with_support(logistic_from(df, params)[0], df)
+    b["gates"] = dict(b["gates"], unvalidated_procedures=["priceQuotation"])
+    res = E.recommend(b, pq_ctx(df), cost=1.0)
+    assert res["state"] == "relative_only" and "p" not in res
+
+
+def test_ablated_family_leaves_no_trace(data):
+    df, params = data
+    X = F.build(df, params, ("price", "familiarity"))          # no firm, no market
+    scr = df.assign(f_bids=0, f_wins=0, f_rejected=0, mk_win_ratio=0.5, mk_bidders=9.0)
+    pd.testing.assert_frame_equal(X, F.build(scr, params, ("price", "familiarity")))
+    assert "lr_rel" not in X.columns
+
+
+def test_competition_scenario_uses_the_market_prior_when_counts_are_missing():
+    c = E.scenario({"b_mean_bidders": None, "mk_bidders": None}, 2.0, {"mk_bidders": 3.0})
+    assert c["mk_bidders"] == pytest.approx(5.0)

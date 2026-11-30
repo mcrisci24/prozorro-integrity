@@ -1,0 +1,1069 @@
+{
+ "found": [
+  {
+   "findings": [
+    {
+     "id": "L1",
+     "title": "The stage-F price input is the post-auction price, which is set after the deadline and partly by rivals",
+     "file": "analysis/lib/bidintel/features.py",
+     "line": 27,
+     "severity": "major",
+     "category": "leakage",
+     "failure_scenario": "A two-bidder aboveThreshold lot. Before the deadline A offers 0.98 of budget and B offers 0.97. In the auction after the deadline A drops to 0.90 and B stops at 0.91, so A wins. The stage-F rows carry ratio_final 0.90 (won) and 0.91 (lost). Neither value existed at the deadline. A's 0.90 is where the runner-up stopped, not A's walk-away price. Any metric that ranks bidders inside a lot receives the auction result as an input: B1 section 6 top-scored-bidder accuracy and M4's 'lowest' training split (fit_validate.py:167). The engine then optimizes over a 'final price', which in an auction is an outcome of rivals' bids rather than a number the bidder sets.",
+     "evidence": "build_bid_dataset_v2.py:46,49,91 read value.amount. B0 section 2 (reported): the award always equals the final price, and 52% of aboveThreshold bids end below initialValue. features.py:27 maps stage 'final' to ratio_final, which feeds lr, the hinges and lr_rel at lines 56-63. Three documents say otherwise: features.py:5 says 'Every input is known at the bid deadline', fit_validate.py:2-4 calls these pre-bid models, and B1:10 equates the final price with the walk-away price. Reproduced offline on data/gold/bid/v2/actual/sample.parquet (sha b7e873a852fb12d8), using 2025-2026 bids that have both prices:\n- In auction-procedure lots with 2+ bids, 52.3% of bids end below their initial price. The rate is 0% in single-bid lots and price quotations.\n- In 73,514 such lots with one winner, the lowest final price identifies the winner in 75.1% of lots, against 66.5% for the lowest initial price.\n- Cross-lot price-only AUC is not inflated: 0.555 with the final price and 0.567 with the initial price (n=223,237).\nRows in 2+ bid auction lots are this share of stage-F-eligible sample rows: 63% (2022), 43% (2023), 26% (2024), 20% (2025), 18% (2026).",
+     "suggested_fix": "Treat stage F as conditional on the realized auction price:\n- Remove the 'known at the bid deadline' and 'pre-bid' wording for it, and replace B1's walk-away equivalence (new dated B1 plus a CORRECTIONS line).\n- Report stage-F metrics, including top-scored-bidder accuracy, separately for price quotations, single-bid lots and 2+ bid auction lots.\n- For auction procedures use stage I (initialValue) as the pre-bid model, and restrict final-price recommendations to price quotations."
+    },
+    {
+     "id": "L2",
+     "title": "From May 2026 the sample has no award-less lots, because the feed never stores cancelled tenders",
+     "file": "analysis/studies/14_bid_intelligence/build_bid_dataset_v2.py",
+     "line": 64,
+     "severity": "major",
+     "category": "leakage",
+     "failure_scenario": "A 2026 aboveThreshold lot gets 3 bids, and the buyer cancels the tender after the deadline without awarding it. The feed listing shows status 'cancelled', so refresh_live skips it. The tender is then in neither source, and its 3 all-loss bids never reach the PIT table. The identical lot in 2025 comes from BRONZE with status 'cancelled' and contributes 3 won=0 rows.\n\nTenders that were in BRONZE during qualification and were cancelled after 17 April 2026 stay frozen in their April snapshot and are dropped as outcome_pending.\n\nThe effect: the 2026 windows (all of stage I's holdout, and stage F's fresh window) are filtered on a post-deadline outcome that training years keep. The won base rate rises, and 2026 histories (f_bids, b_lots, b_award_rate) lose those lots.",
+     "evidence": "Cause:\n- refresh_live.py:88 sets KEEP_STATUS = {complete, active.awarded, active.qualification, unsuccessful}.\n- refresh_live.py:215-216 fetch only tenders whose status at listing time is in that set.\n- The 24 November catch-up listed each tender's current state (refresh_log.jsonl).\n- BRONZE-derived GOLD does contain 'cancelled' tenders: revenue_collapse.py:56 filters them out (inspected).\n\nMeasured offline on the same sample (reproduced). Share of decided bids in lots with no award and no rejected bid:\n- Auction procedures: 5.26% (2022-23), 2.57% (2024), 2.08% (2025), 1.76% (Jan-Mar 2026), 0.35% (Apr 2026), 0.00% (May-Oct 2026).\n- Price quotations: 2.13%, 1.61%, 1.19%, 0.82%, 0.48%, 0.00% for the same periods.\n\nIn 2025 these lots lower the won rate from 0.5554 to 0.5439 (auction procedures) and from 0.3177 to 0.3140 (price quotations). A model calibrated on 2025 therefore under-predicts May-Oct 2026 by about 2% and 1% from this cause alone.\n\nThe outcome_pending share of bids is 0.43% in Mar-Apr 2026 (stale BRONZE snapshots), against 0.06-0.07% in 2024 through Feb 2026 and in May-Sep 2026.\n\nB0:65 says its stage tables use 'completed, unsuccessful and cancelled' tenders from the feed, but the feed cannot hold cancelled tenders.",
+     "suggested_fix": "Fix the source, add a guard, then rebuild:\n- Add 'cancelled' to KEEP_STATUS and re-sync the feed from 17 April 2026, so cancelled tenders are fetched. Then rebuild BIDS and the PIT tables.\n- Until then, end the stage-I holdout and the stage-F fresh window at March 2026, or report them with this population gap stated.\n- Add a build check on the award-less-lot share and the outcome_pending share by deadline month that fails on a cliff. Record feed_reached and the feed status filter in the manifest.\n- Correct the B0 section 3-5 wording."
+    },
+    {
+     "id": "L3",
+     "title": "Lots without an active award become available at their earliest award decision, so later decisions leak",
+     "file": "analysis/studies/14_bid_intelligence/build_bid_dataset_v2.py",
+     "line": 103,
+     "severity": "minor",
+     "category": "leakage",
+     "failure_scenario": "A single-lot tender has bids from firms A, B and C. A is disqualified on day 3, B on day 9 and C on day 14, and the lot ends unsuccessful. first_award_date takes the minimum over all awards, which is day 3, so all three bids become available on day 3. A target bid by C with a deadline on day 5 already has f_rejected incremented by a disqualification decided on day 14. fb_rejected is incremented too if the target is with the same buyer.\n\nThe same mechanism covers an award that was active and later cancelled with no re-award, in a lot that also had an earlier rejection: the once-winner shows as a loser from the first rejection date.",
+     "evidence": "The lo CTE (line 103) takes MIN(adate) over every award status, and avail (line 114) uses it whenever no award is currently active. Reproduced offline: 14,804 of 901,876 decided sample lots (1.64%) have no active award and 2+ rejected bids. In them, 21,989 rejections after the first (1.10% of decided bids) are dated to the lot's first decision. Award dates are not in the sample, so the length of each leak window is unavailable here. Lots with an active award are unaffected, because their availability is the current active award's date, which comes after every earlier decision. No sample lot has 2+ winners.",
+     "suggested_fix": "For lots without an active award, use MAX(adate) (the last decision) instead of MIN. Alternatively, date each bid's won/rejected counts by that bid's own latest award decision."
+    },
+    {
+     "id": "L4",
+     "title": "Fixed-lag availability can precede the decision: the 30-day fallback and the lag30/60/90 variants",
+     "file": "analysis/studies/14_bid_intelligence/build_bid_dataset_v2.py",
+     "line": 126,
+     "severity": "minor",
+     "category": "leakage",
+     "failure_scenario": "Lag30 variant: an aboveThreshold lot awarded on day 45 enters history on day 30 with its final winner. A target with a deadline on day 35 therefore sees a win that was decided 10 days later.\n\nActual variant: a lot with no award record that is cancelled on day 60 counts as an all-loss lot from day 30. A lot awarded on day 45 stays out of history until day 45. So whether a lot is in a training history on days 30-45 depends on its future, while serving counts every still-undecided lot as a loss after 30 days.",
+     "evidence": "AVAIL (lines 126-127) and av (line 155) use DATEADD(day, k, deadline) for every lot in the lag variants. Line 114 falls back to deadline + 30 days when a lot has no award record, and cancellations[].date is never read. B0 section 5 (reported): the first active award comes after 30, 60 and 90 days for 1.2%, 0.2% and 0.03% of aboveThreshold lots (PQ 0.04%, 0.004%, 0). B1 section 2 labels the lags as sensitivity checks only. fit_validate.lag_check compares the lag variants with the actual-date run, so a better lag30 score partly reflects this leak.",
+     "suggested_fix": "For the lag variants use GREATEST(deadline + k days, actual availability), so a lag can only delay history. For award-less lots, date availability from the cancellation or unsuccessful-status date instead of a fixed 30 days."
+    },
+    {
+     "id": "L5",
+     "title": "Serving computes the month, market year and recency as of today, while training uses the deadline",
+     "file": "analysis/lib/bidintel/history.py",
+     "line": 69,
+     "severity": "minor",
+     "category": "train-serve",
+     "failure_scenario": "On 20 December 2026 a firm prices a lot whose deadline is 5 January 2027. Training rows with January deadlines used m = 1, market statistics from lots available in the deadline's previous year (2026), and fb_days_since counted to the deadline. Serving passes m = 12 and prev_year = 2025, and counts fb_days_since to 20 December. The month terms, mk_win_ratio (and so lr_rel) and the recency feature all shift for a row the training set never contains.",
+     "evidence": "history.py:68-69 set asof = now and prev_year = asof.year - 1; history.py:76 sets m = asof.month; history.py:37 counts DATEDIFF to asof. The build uses the deadline instead: MONTH(t.deadline) (build_bid_dataset_v2.py:197), mk.y_apply = YEAR(t.deadline) (build_bid_dataset_v2.py:211) and DATEDIFF to t.deadline (build_bid_dataset_v2.py:202). No caller passes a deadline: platform/apps/api/app/services/bid.py:89 and analysis/dashboard/bid_tool.py:44.",
+     "suggested_fix": "Take the lot's deadline as an input. Use it for m, prev_year and fb_days_since, and keep the history cutoff at min(now, deadline)."
+    }
+   ],
+   "checked_sound": [
+    "A bid never sees its own lot in its history. av = GREATEST(avail, deadline + 1 s), and every ASOF join is strict (t.deadline > x.av), at build_bid_dataset_v2.py:155 and 212-216. All lots of a tender share its deadline, so sibling lots are excluded too.",
+    "ASOF joins and cumulative windows are correct (reproduced offline on 2,002,992 sample rows). (key, av) is unique in fd, fbd, fcd, frd and bd, so ROWS UNBOUNDED PRECEDING behaves like a RANGE frame, and the ASOF match returns all history with av < deadline. f_bids by firm, fb_bids by firm and buyer, fc_bids by firm and CPV, and b_lots by buyer never decrease with a later deadline. Rows with the same key and deadline get identical history: 0 violations.",
+    "Market statistics use no information from on or after the deadline. y_apply = YEAR(av) + 1 = YEAR(deadline), so only lots available before 1 January of the target year count. The target's own lot becomes available in the target year or later.",
+    "Latest-snapshot fields used as features cannot change after the tender period: budget, cpv2, region, buyer_kind, method, n_lots and month. Bids made before a budget revision are invalidated.",
+    "The target filters barely select on outcome (manifest ledger): the bid_status filter removes 5,347 of 3,966,444 target-window bids, and the price-range filter removes 2,252.",
+    "eval_* columns are not model inputs: features.build never reads them, and test_evaluation_columns_are_not_features checks this. eval_cheapest_* only splits M4's training rows, and eval_n_bids only feeds lot_checks.",
+    "fb_days_since is never negative in the sample. 9,735 rows have 0 days, 96.3% of them price quotations awarded the same day. The manifest's 17,539 'nonpositive' rows are these zero-day cases, not a leak.",
+    "Re-awarded lots only delay history. Availability is the date of the currently active award, which comes after any cancelled award. No sample lot has two winning bids, so MIN(active_date) never picks an earlier co-winner.",
+    "Whether a bid has initialValue (stage I) depends only on the deadline month: 0% Jan-Apr 2025, 52% May, 100% from June. No 2025 lot mixes present and missing initial prices, so stage I is not selected on outcome. Its 2025 training data are effectively May-Dec.",
+    "The lot-hash sample is independent of outcome. MOD(ABS(HASH(tid||lot_id)),100) by deadline year keeps whole lots, and fit_validate's training subsample is drawn per lot too.",
+    "Splits, calibration and model choice are clean:\n- folds split whole lots by deadline;\n- calibrators are fit on development windows before the holdout;\n- selection.json is written before any holdout scoring;\n- the holdout support table comes from the training window;\n- LightGBM early stopping uses the last 10% of training rows by deadline.\nTraining labels decided after a fold cutoff carry no information about evaluation rows.",
+    "Timestamps are consistent. Prozorro strings carry +02:00/+03:00 (feed state file, saved API JSON), and TO_TIMESTAMP_NTZ keeps Kyiv wall-clock time. Ordering is exact except during the one-hour fall-back at the end of daylight saving. BRONZE's offset convention could not be checked offline; a mismatch would shift cross-source comparisons by hours, not days.",
+    "The build SQL and the serving SQL (history.py) define the firm, familiarity and buyer counts, b_mean_bidders and the market statistics identically."
+   ],
+   "summary": "No path lets a target see its own lot or any history dated at or after its deadline. The availability and ASOF logic holds in the code and in the existing actual-variant sample: 0 point-in-time violations over 2,002,992 rows.\n\nTwo issues are material:\n- **Stage F uses the post-auction price (L1).** For auction procedures this price is set after the deadline and partly by rivals. On 2025-2026 auction lots with 2+ bids, the lowest final price identifies the winner in 75.1% of lots against 66.5% for the initial price. Cross-lot price-only AUC is not inflated (0.555 against 0.567). Within-lot accuracy and the \"known at the deadline\" and \"walk-away price\" claims are affected.\n- **The feed never stores cancelled tenders (L2).** From May 2026 the sample has no award-less lots: 0.00% of bids, against 2.08% for auction procedures and 1.19% for price quotations in 2025. Mar-Apr 2026 also has frozen pending snapshots. This raises the 2026 win rate by about 2% and 1%, and biases all of stage I's holdout and stage F's fresh window.\n\nThree issues are minor:\n- **L3:** lots without an active award are dated to their earliest decision, so 1.1% of bids are later rejections that appear early.\n- **L4:** fixed-lag availability (the 30-day fallback and the lag variants) can precede the decision.\n- **L5:** serving computes the month, market year and recency as of today instead of the deadline.\n\nOne assumption could not be verified offline: that awards[].date is the time of the latest status change. If it is the creation time instead, same-day price-quotation history (9,735 sample rows) would leak. A point-in-time check of a few hundred tenders against the public API would settle it.\n\nAll sample figures were reproduced offline from data/gold/bid/v2/actual/sample.parquet (sha b7e873a852fb12d8). B0 figures are tagged reported. I ran no warehouse queries and edited no repository files. The scratch scripts are in C:\\Users\\markc\\AppData\\Local\\Temp\\claude\\02565c090ca90910\\fe028409-cd57-4d8d-b7cb-1c8b02f852a0\\scratchpad\\skeptic\\ (probe_sample.py, probe_months.py, probe_share.py, probe_cascade.py, inspect_api.py)."
+  },
+  {
+   "summary": "No blockers. No choice uses holdout data: selection.json is written (fit_validate.py:476) before the holdout split. The windows, the tie rule (0.002, in the order M1, M2, M4, M3), the calibration options and every gate threshold match B1. The evaluation math is correct apart from Brier skill: the lot Poisson bootstrap, the weighted AUC and log loss, ECE, the reliability table and the lot checks all check out.\n\nFour major issues:\n- F1: stage F ships a 2022-2025 refit whose calibrator was fitted on the 2025 holdout. Its product-state gates and holdout_summary come from the 2022-2024 model. Its own 2026 fresh-window gates are computed and thrown away, even though the bid-level win rate rose from 0.391 to 0.433.\n- F2: Brier skill \"against the training base rate\" divides by ref(1-ref) instead of mean((ref-y)^2). This misstates holdout skill and badly misstates slice skill.\n- F3: the \"no firm history\", \"no market\" and \"price only\" ablations keep the information they claim to remove. For the 37% of holdout bids that are new to the buyer, fb_win_rate equals the firm's overall win rate exactly. lr_rel lets the model recover the log market ratio exactly.\n- F4: M4's Poisson rate is the lot-level mean number of bidders minus one (mean 1.28), not the 3.53 rivals a bid actually faces. Its mean P(lowest) is 0.587 against 0.423 observed.\n\nThirteen minor deviations or omissions:\n- M4's form changed and the auxiliary targets were dropped, with no dated B1 revision.\n- The firm family is narrower than B1's.\n- The B0c and market cell is CPV division x procedure, not CPV division.\n- Cross-fitted calibration also runs backward in time.\n- The calibration gate skips procedure slices with fewer than 200 bids.\n- The calibration intercept comes from the joint fit, not calibration-in-the-large.\n- The policy sample is cut by deadline.\n- There is no economic-value comparison for stage I.\n- Nothing enforces \"holdout computed once\".\n- Preservation has gaps; the holdout field in index.jsonl is always empty.\n- lag_check reuses the actual-date run's calibrators.\n- The API has no freshness warning.\n- Bootstrap intervals cover only some metrics.\n\nNumbers marked \"reproduced offline\" come from the local sample data/gold/bid/v2/actual/sample.parquet (sha b7e873a852fb12d8) or from synthetic data. Scripts: C:/Users/markc/AppData/Local/Temp/claude/02565c090ca90910/fe028409-cd57-4d8d-b7cb-1c8b02f852a0/scratchpad/skeptic/data_checks.py, C:/Users/markc/AppData/Local/Temp/claude/02565c090ca90910/fe028409-cd57-4d8d-b7cb-1c8b02f852a0/scratchpad/skeptic/eval_math.py and C:/Users/markc/AppData/Local/Temp/claude/02565c090ca90910/fe028409-cd57-4d8d-b7cb-1c8b02f852a0/scratchpad/skeptic/intercept_check.py. They were run with py -B. I ran no warehouse query and changed no repository file.",
+   "findings": [
+    {
+     "id": "F1",
+     "title": "Stage F ships a refit whose product state comes from another model's gates; its own fresh-window gates are discarded",
+     "file": "C:/Users/markc/Downloads/ukraine/analysis/studies/14_bid_intelligence/fit_validate.py",
+     "line": 556,
+     "severity": "major",
+     "category": "protocol",
+     "failure_scenario": "For stage final, the bundle that ships (models/<run>/final_primary.json) is the 2022-2025 refit, scored through a calibrator fitted on the 2025 holdout predictions of a different model, the 2022-2024 fit (line 528). Its gates (line 556) and holdout_summary (line 559) belong to the 2022-2024 model with the pooled development calibrator. The only out-of-time test of the model that actually ships is the 2026 fresh window. Its gates are computed as gates_if_applied (line 542) and never used. Suppose the shipped model's 2026 predicted/observed falls below 0.9. That is plausible: the bid-level win rate rose from 0.3911 (2025) to 0.4325 (2026), +10.6%, wider than the \u00b110% band. The bundle would still say calibration passed. engine.recommend would show absolute probabilities and recommendations, and API status would report the 2022-2024 model's holdout metrics as if they belonged to the shipped model. Stage I does not have this problem: it ships exactly its gated model.",
+     "evidence": "Inspected: fit_validate.py:521-547 (refit; prod_cals = fit_cal(c, hold_raw[m], hold_y)), 555-559 (primary built from prod[winner] with gates from the holdout g and holdout_summary from rep), and main() line 633, which takes the summary gates from r['holdout']['gates']. B1 section 7 says 'rule (holdout)', so the code follows B1's wording literally. B1 never allows the gated model to differ from the shipped one. Reproduced offline: evaluation base rate 0.3911 (2025) vs 0.4325 (2026). Reported in the manifest's full-table counts: 0.3917 vs 0.4318.",
+     "suggested_fix": "Either ship the gated holdout model for stage F, or, with a dated B1 revision and a CORRECTIONS.md line, set the stage F gates and holdout_summary from the fresh-window evaluation of the exact shipped model and calibrator. Record in the bundle which window set the gates."
+    },
+    {
+     "id": "F2",
+     "title": "Brier skill against the training base rate divides by ref*(1-ref) instead of the base-rate forecast's Brier on the scored rows",
+     "file": "C:/Users/markc/Downloads/ukraine/analysis/studies/14_bid_intelligence/bid_eval.py",
+     "line": 55,
+     "severity": "major",
+     "category": "correctness",
+     "failure_scenario": "fit_validate always passes base_rate_train: for the folds, the holdout, the fresh window and every slice. The Brier score of always forecasting ref on rows with observed rate ybar is (ref-ybar)^2 + ybar(1-ybar). That equals ref(1-ref) only when ybar = ref. Slices suffer most. On the 2025 holdout, the new-supplier slice (ybar 0.3022) is scored against 0.2429 instead of 0.2237, so a slice Brier of 0.20 reports skill 0.177 instead of 0.106. For the stage I holdout the reference is understated (0.2389 vs 0.2469), which deflates skill. The wrong overall value is copied into the shipped bundle's holdout_summary.brier_skill and served by API status.",
+     "evidence": "Inspected: bid_eval.py:47 (ref = base_rate_train) and 55 (1 - brier/(ref*(1-ref))). Reproduced on synthetic data (eval_math.py), ybar 0.308: ref 0.25 gives 0.014 (code) vs 0.147 (correct); ref 0.42 gives 0.241 vs 0.181. A slice with ybar 0.107 scored against ref 0.35 gives 0.594 vs 0.403. Reproduced offline on the local sample: holdout reference 0.2429 (code) vs 0.2387 (correct); new-supplier slice 0.2429 vs 0.2237; returning-supplier slice 0.2429 vs 0.2477. Study 12 (phase3_analysis.py:100-102) uses ybar(1-ybar) with the evaluation base rate, which is correct for that reference. The bid code changed the reference rate but kept the denominator.",
+     "suggested_fix": "Use ref_brier = np.mean((ref - y) ** 2) and brier_skill = 1 - brier / ref_brier. Add a unit test with ref != ybar."
+    },
+    {
+     "id": "F3",
+     "title": "Three ablations keep the family they claim to remove (firm history through the familiarity prior; market ratio through lr_rel)",
+     "file": "C:/Users/markc/Downloads/ukraine/analysis/lib/bidintel/features.py",
+     "line": 84,
+     "severity": "major",
+     "category": "correctness",
+     "failure_scenario": "'No firm history' drops the firm family, but fb_win_rate is shrunk toward firm_rate. firm_rate is computed from f_wins/f_bids whatever the families are (line 73). For every bid that is new to the buyer (37.3% of 2025 holdout rows), fb_win_rate therefore equals the firm's shrunken overall win rate exactly, and across all rows the two correlate at 0.903. The reported AUC drop for firm history is biased toward zero. 'No market' drops log_mk_ratio and mk_bidders, but the price family keeps lr_rel = lr - log(mk_ratio) (line 63). M2 recovers log(mk_ratio) = lr - lr_rel exactly, so this ablation removes only mk_bidders, and mk_bidders also survives as the b_mean_bidders fallback (line 93). 'Price only' (fit_validate.py:67) includes lr_rel, so it is price plus the market ratio. It is not the price-only model B1 names, and it disagrees with M1 in the same report. The familiarity ablation is clean.",
+     "evidence": "Inspected: features.py:63, 73, 84, 93 and 97; fit_validate.py:63-67 and 333-352. Reproduced offline (data_checks.py, 200,000 holdout rows): max|lr - lr_rel - log_mk_ratio| = 2.2e-16. With the 'no firm history' families, max|fb_win_rate - f_win_rate| on rows with fb_bids == 0 is 1.1e-16, and the correlation is 0.903. The share of b_mean_bidders falling back to the market value is 0.0026.",
+     "suggested_fix": "Make each family self-contained. When 'firm' is ablated, shrink fb_win_rate toward params['base_win']. Move lr_rel into the market family (M1 already drops it). When 'market' is ablated, fall back to the constant params['mk_bidders']. Add tests that no removed-family column can be rebuilt from the kept columns."
+    },
+    {
+     "id": "F4",
+     "title": "M4's Poisson rate is lot-level mean bidders minus one, far below the rivals a bid actually faces",
+     "file": "C:/Users/markc/Downloads/ukraine/analysis/lib/bidintel/features.py",
+     "line": 107,
+     "severity": "major",
+     "category": "correctness",
+     "failure_scenario": "M4 sets P(lowest) = exp(-lambda*G(r)), with lambda = the buyer's (or market's) mean bids per lot minus 1. A bid sits in a size-biased lot, so the number of rivals it faces is E[N(N-1)]/E[N]. Under M4's own Poisson assumption, the rate that reproduces the observed share of lowest bids is the zero-truncated Poisson mean, about 2.09 at 2.384 bids per lot. On the 2025 holdout, mean lambda is 1.275, while bids face 3.526 rivals on average. M4's implied mean P(lowest) is 0.587 against an observed share of 0.423, an overstatement of about 39%. Its price curve is also too flat: exp(-1.3G) runs from 1 to 0.27 instead of from 1 to about 0.12. Out-of-fold Platt or isotonic calibration is monotone in the score, so it cannot restore the price shape. M4 is handicapped in the mechanical choice, and if it were selected its expected-profit optimum would be pushed toward higher prices.",
+     "evidence": "Inspected: features.py:103-108; model.py:84, 92 and 95; fit_validate.py:156-173. Reproduced offline (data_checks.py, stage final holdout evaluation rows, holdout-training params): mean of (1-e^-lambda)/lambda = 0.5870; lots/bids = 0.4194; share of bids flagged eval_cheapest_final = 0.4226; lot-level mean bidders 2.384; bid-level mean of (eval_n_bids - 1) = 3.526; mean lambda 1.275. B0b uses the same lambda, and for B0b 1/(1+lambda) is both the B1 definition and correct on average.",
+     "suggested_fix": "For M4, set lambda to the zero-truncated Poisson mean solving lambda/(1-exp(-lambda)) = mean bidders per lot, or to the size-biased mean from buyer history (this needs the sum of n_bids^2 in the PIT table). Record it as a correction. Check on the training window that mean P(lowest) matches the observed share of lowest bids."
+    },
+    {
+     "id": "F5",
+     "title": "M4's second factor and the auxiliary targets differ from B1, with no dated revision",
+     "file": "C:/Users/markc/Downloads/ukraine/analysis/lib/bidintel/model.py",
+     "line": 95,
+     "severity": "minor",
+     "category": "protocol",
+     "failure_scenario": "B1 section 4 freezes M4 as P(lowest) x P(not rejected | features), and section 1 lists P(rejected) and P(no award) as auxiliary targets. The code instead mixes two price-free logistic models fitted on bids that were or were not the cheapest: P(win) = q0 + P(lowest) * max(q1 - q0, 0). It never fits or reports a rejection or no-award model: 'rejected' only feeds base_reject, and 'lot_awarded' is loaded and never used. The M4 in the mechanical choice is therefore not the frozen M4, and if it won, the shipped structural model would be one B1 never fixed. The mixture is defensible (a runner-up can win after a disqualification; some lots go unawarded), but B1's header requires a dated version and a CORRECTIONS.md line for any change, and CORRECTIONS.md has no bid entry.",
+     "evidence": "Inspected: model.py:7-10 and 92-95; fit_validate.py:156-173 (q1 and q0 fitted on eval_cheapest_{stage}) and 69 (KEEP list); features.py:36 (the only use of 'rejected'). B1 was committed in 16815ea at 00:32 and the engine in 60b9b56 at 01:24 the same day; B1 has not changed since.",
+     "suggested_fix": "Either implement B1's M4 (fit P(not rejected | features) plus the no-award model as auxiliary targets and report their metrics), or issue a dated B1 v2 describing the mixture and the dropped auxiliary targets, with a CORRECTIONS.md line."
+    },
+    {
+     "id": "F6",
+     "title": "The M2/M3 firm family is narrower than frozen: no CPV-division rejections, no region wins or rejections",
+     "file": "C:/Users/markc/Downloads/ukraine/analysis/lib/bidintel/features.py",
+     "line": 74,
+     "severity": "minor",
+     "category": "protocol",
+     "failure_scenario": "B1 section 4 defines the firm family as bids, wins and rejections overall, in the CPV division and in the region. The PIT table computes only fc_bids, fc_wins and fr_bids, and build() uses only those. M2, M3 and the 'no firm history' ablation are therefore fitted on a feature set B1 did not freeze, and any reported firm-history effect leaves out three of the nine components.",
+     "evidence": "Inspected: features.py:74-80; build_bid_dataset_v2.py:172-178 (fcd sums won only; frd only counts bids).",
+     "suggested_fix": "Add fc_rejected, fr_wins and fr_rejected to the PIT SQL and to the firm family, or record the narrower family in a dated B1 revision."
+    },
+    {
+     "id": "F7",
+     "title": "B0c and the market family use the CPV-division-by-procedure median, not the CPV-division median B1 names",
+     "file": "C:/Users/markc/Downloads/ukraine/analysis/studies/14_bid_intelligence/build_bid_dataset_v2.py",
+     "line": 192,
+     "severity": "minor",
+     "category": "protocol",
+     "failure_scenario": "B1 defines B0c as win rate by price relative to last year's median winning ratio in the CPV division. The mk table is keyed by (cpv2, method, year) and joined on all three (line 211). So the B0c bins, the 'market median' pricing policy and lr_rel all use a per-procedure cell. When that cell has no prior-year lots (13,648 sample rows have a null mk_win_ratio), they fall back to the global training median instead of the division's median.",
+     "evidence": "Inspected: build_bid_dataset_v2.py:192 and 211; features.py:57-58 and 63; fit_validate.py:197-204 and 365. Reported in the sample manifest: 13,648 null mk_win_ratio.",
+     "suggested_fix": "Compute a CPV-division median for B0c, with a division-level fallback when the division-by-procedure cell is empty, or record the cell change in a dated B1 revision."
+    },
+    {
+     "id": "F8",
+     "title": "Cross-fitted calibration scores fold A with a calibrator fitted on the later fold B",
+     "file": "C:/Users/markc/Downloads/ukraine/analysis/studies/14_bid_intelligence/fit_validate.py",
+     "line": 462,
+     "severity": "minor",
+     "category": "leakage",
+     "failure_scenario": "For Platt and isotonic, llA comes from a calibrator fitted on fold B (2024 H2 for stage F, 2025 Q4 for stage I) and applied to fold A (2024 H1, 2025 Q3). Half of each calibration's selection criterion therefore comes from a direction that never happens in production, where calibrators are always fitted on the past. That half also feeds the model choice whenever a model's best calibration is not 'none'. In addition, the fold B model was trained on fold A's evaluation window. B1 says only 'fitted out of fold', so this is compliant, but outcomes from a later window reach the score of the earlier fold.",
+     "evidence": "Inspected: fit_validate.py:457-463. Reproduced offline: stage F evaluation base rates 0.3980 (fold A) and 0.3892 (fold B); stage I 0.3906 (fold A) and 0.4022 (fold B). The two directions face opposite drifts.",
+     "suggested_fix": "Choose the calibration forward only (fit on A, score on B), or report both directions and decide on the forward one. Record the rule in B1."
+    },
+    {
+     "id": "F9",
+     "title": "The calibration gate silently skips procedure slices with fewer than 200 bids",
+     "file": "C:/Users/markc/Downloads/ukraine/analysis/studies/14_bid_intelligence/bid_eval.py",
+     "line": 141,
+     "severity": "minor",
+     "category": "protocol",
+     "failure_scenario": "slice_table drops slices with fewer than 200 rows, and gates() checks only the slices that remain. B1's 'every procedure' rule is therefore never checked for aboveThresholdUA or aboveThresholdEU, yet the engine serves those procedures under a calibration pass. The skipped slices are not listed in calibration_detail.",
+     "evidence": "Inspected: bid_eval.py:141; fit_validate.py:300-302. Reproduced offline, procedure rows in the 2025 holdout evaluation: priceQuotation 312,549; aboveThreshold 127,681; belowThreshold 30,033; aboveThresholdUA 13; aboveThresholdEU 6. In 2026: aboveThresholdUA 18, aboveThresholdEU 4.",
+     "suggested_fix": "List skipped procedure slices in calibration_detail and treat those procedures as not validated (relative_only), or state the 200-bid minimum in B1."
+    },
+    {
+     "id": "F10",
+     "title": "The calibration intercept is the joint-fit intercept, not calibration-in-the-large, so the \u00b10.2 gate is confounded with the slope",
+     "file": "C:/Users/markc/Downloads/ukraine/analysis/studies/14_bid_intelligence/bid_eval.py",
+     "line": 40,
+     "severity": "minor",
+     "category": "correctness",
+     "failure_scenario": "calibration_line returns a from the fit y ~ a + b*logit(p). That is the miscalibration at p = 0.5, and it moves with the slope. The project's forecast code reports the calibration intercept as calibration-in-the-large: the log-odds shift at a fixed slope of 1. Two examples where the joint intercept fails the gate while calibration-in-the-large passes: at a base rate of 0.398, a model with slope 1.175 and a calibration-in-the-large of +0.15 (pred/obs 0.928, inside its gate) gets a joint intercept of +0.235. At a base rate of 0.286, slope 0.82 with -0.15 gives -0.249. The calibration gate can therefore fail when the miscalibration is only in the slope. The 'calibration intercept' in B1 also means something different from what the F-series reports.",
+     "evidence": "Inspected: bid_eval.py:33-41; analysis/studies/12_sanction_forecast/phase3_analysis.py:84-88 (calib_intercept, documented as calibration-in-the-large). Reproduced on synthetic data (intercept_check.py): base 0.398, slope 1.175, calibration-in-the-large +0.150 gives a joint intercept of +0.235, which fails the gate where the other definition passes; base 0.286, slope 0.818, -0.150 gives -0.249.",
+     "suggested_fix": "Report and gate on the calibration-in-the-large intercept (an offset logistic fit, or the brentq shift used in phase3_analysis), keep the joint-fit slope, and state the definition in B1."
+    },
+    {
+     "id": "F11",
+     "title": "The pricing-policy sample is cut by deadline, dropping late-November and December holdout lots",
+     "file": "C:/Users/markc/Downloads/ukraine/analysis/studies/14_bid_intelligence/fit_validate.py",
+     "line": 360,
+     "severity": "minor",
+     "category": "correctness",
+     "failure_scenario": "policies() picks 10,000 random holdout lots, then keeps ev[...].head(20000) in file order, which is sorted by deadline. The picked lots hold 23,534 bids, so the last 3,534 bids are cut, all of them with the latest deadlines. Kept bids end on 2025-11-19, while the picked lots run to 2025-12-31; 8,474 of the 10,000 lots survive and one lot is split. The section 8 comparison therefore leaves out year-end procurement and is not a random sample of holdout lots.",
+     "evidence": "Inspected: fit_validate.py:357-360. Reproduced offline with SEED 20261130 on the local sample: 10,000 lots picked holding 23,534 bids; 20,000 bids kept in 8,474 lots; latest deadline kept 2025-11-19 vs 2025-12-31 picked; 1 lot split.",
+     "suggested_fix": "Shuffle the picked lots and keep whole lots while the cumulative bid count stays at or below n_bids. Never call head() on a frame sorted by time."
+    },
+    {
+     "id": "F12",
+     "title": "The economic-value comparison is omitted for stage I",
+     "file": "C:/Users/markc/Downloads/ukraine/analysis/studies/14_bid_intelligence/fit_validate.py",
+     "line": 511,
+     "severity": "minor",
+     "category": "protocol",
+     "failure_scenario": "B1 section 8 requires a simulated policy comparison on holdout lots and does not restrict it to one stage. policies() runs only when stage == 'final'. The end-to-end test asserts this omission, citing 'B1 section 8 compares policies on final prices', which B1 does not say. The stage I product (initial-submission recommendations) ships with no section 8 evidence.",
+     "evidence": "Inspected: fit_validate.py:511-515; analysis/tests/test_bid_engine.py:368; B1 section 8.",
+     "suggested_fix": "Run policies() for stage I on its 2026 holdout, or record in a dated B1 revision why an initial-price comparison is not meaningful (profit depends on the final price)."
+    },
+    {
+     "id": "F13",
+     "title": "Nothing enforces 'holdout computed once': every rerun gets a new id and repoints current.json",
+     "file": "C:/Users/markc/Downloads/ukraine/analysis/studies/14_bid_intelligence/fit_validate.py",
+     "line": 637,
+     "severity": "minor",
+     "category": "protocol",
+     "failure_scenario": "run_id is a timestamp (line 626), and main() overwrites the stage pointers in current.json after every run (lines 634-637). If a run fails the ranking gate, a small change and a rerun produce a second holdout evaluation, and the second run silently becomes the production model. Nothing checks index.jsonl for an earlier completed holdout of the same stage and protocol. The index line such a check would read has an empty holdout field anyway (F14).",
+     "evidence": "Inspected: fit_validate.py:626-637; bid_eval.py:192-196 (only an existing id is refused).",
+     "suggested_fix": "Before scoring the holdout, read index.jsonl and refuse to continue when a completed experiment for the same stage and protocol exists, unless --correction <reason> is given. Record the reason in the experiment and in CORRECTIONS.md."
+    },
+    {
+     "id": "F14",
+     "title": "Preservation gaps: the holdout summary in index.jsonl is always empty; the parquet lacks the stage, auxiliary outcomes and calibrated development scores; development-fold models are not saved",
+     "file": "C:/Users/markc/Downloads/ukraine/analysis/studies/14_bid_intelligence/bid_eval.py",
+     "line": 221,
+     "severity": "minor",
+     "category": "protocol",
+     "failure_scenario": "finish() writes results.get('holdout', {}).get('overall', {}), but fit_validate stores the holdout under results['holdout']['selected']['overall'], so every index line records holdout: {}. B1 section 9 also requires the stage, the outcomes, raw and calibrated scores, the dataset manifest and the model artifacts. save_preds writes no stage column, only the 'won' outcome, and raw-only predictions for folds A and B. config keeps 6 manifest keys instead of the manifest itself (no ledger, integrity checks, SQL hashes or query ids). Fold A/B models and ablation models are never written.",
+     "evidence": "Inspected: bid_eval.py:219-222; fit_validate.py:420-429, 504 and 571-572. Files written: predictions_{A,B,holdout,fresh}.parquet, selection.json, model_holdout_*.json, calibrators.json, model_production_*.json, config.json, metrics.json and manifest.json.",
+     "suggested_fix": "Index results['holdout']['selected']['overall']. Add stage, rejected and lot_awarded columns and the out-of-fold calibrated development scores. Copy the dataset manifest.json into the experiment. Write the fold models as JSON."
+    },
+    {
+     "id": "F15",
+     "title": "lag_check reuses the actual-date run's calibrators, although its docstring says it refits the calibration",
+     "file": "C:/Users/markc/Downloads/ukraine/analysis/studies/14_bid_intelligence/fit_validate.py",
+     "line": 604,
+     "severity": "minor",
+     "category": "correctness",
+     "failure_scenario": "lag_check refits the chosen model on each lag sample but applies the development_pooled calibrator fitted on the actual-date model's fold predictions. Differences between actual dates and each lag in log loss, pred/obs and slope therefore mix two effects: the history lag itself, and a calibrator fitted to a different model. That can make a lag look better or worse than it is.",
+     "evidence": "Inspected: fit_validate.py:582-584 (docstring: 'refit its chosen model and calibration'), 591 and 604.",
+     "suggested_fix": "Refit folds A and B on each variant and fit that variant's own pooled calibrator, or compare raw-score metrics only (AUC, raw log loss) and say so."
+    },
+    {
+     "id": "F16",
+     "title": "The freshness gate is missing from the API path",
+     "file": "C:/Users/markc/Downloads/ukraine/platform/apps/api/app/services/bid.py",
+     "line": 95,
+     "severity": "minor",
+     "category": "train-serve",
+     "failure_scenario": "B1 section 7 requires a warning when live feature data are more than 14 days old. The dashboard checks data_age_days, but the API's price() never does. API callers get recommendations from a static table (MC_BIDV2_BIDS_V20261130 is built once) with no staleness signal. data_age_days also measures when the table was created, not how recent the source feed was at build time.",
+     "evidence": "Inspected: platform/apps/api/app/services/bid.py:83-114 (no age check); analysis/lib/bidintel/history.py:96-110; analysis/dashboard/bid_tool.py:102-105 (the dashboard's warning).",
+     "suggested_fix": "Call H.data_age_days in price() and return a freshness warning field when the age exceeds 14 days. Base the age on the source's MAX(dateModified) or on the feed sync time recorded at build."
+    },
+    {
+     "id": "F17",
+     "title": "Lot-bootstrap intervals cover only AUC, pred/obs, log loss, Brier and AUC minus M1",
+     "file": "C:/Users/markc/Downloads/ukraine/analysis/studies/14_bid_intelligence/fit_validate.py",
+     "line": 282,
+     "severity": "minor",
+     "category": "protocol",
+     "failure_scenario": "B1 section 6 lists 95% lot-bootstrap intervals among the reported results. stats() bootstraps only five quantities. PR AUC, Brier skill, calibration slope and intercept, ECE and top-scored-bidder accuracy are reported as bare point estimates for both the holdout and the fresh window. The calibration slope and intercept are then read without their uncertainty.",
+     "evidence": "Inspected: fit_validate.py:281-288.",
+     "suggested_fix": "Add weighted versions of these statistics to stats(): average precision with sample_weight, weighted Brier skill, a weighted logistic calibration line, weighted ECE and weighted top-bidder accuracy."
+    }
+   ],
+   "checked_sound": [
+    "Windows (fit_validate.py:54-58) match B1 section 3 for both stages. Stage F: fold A trains on 2022-2023 and evaluates 2024 H1; fold B trains on 2022 to 2024 H1 and evaluates 2024 H2; holdout 2025; fresh 2026 Jan-Oct. Stage I: fold A trains on 2025 H1 and evaluates 2025 Q3; fold B trains on 2025 Jan-Sep and evaluates 2025 Q4; holdout 2026 Jan-Oct; no fresh window. Splits use the tender deadline, so lots stay whole.",
+    "Evaluation sample: the dataset samples 40% of lots for 2024-2025 and 100% for 2026 by lot hash, and every sampled row in an evaluation window is scored, with no cap. Reproduced offline, stage F evaluation lots: fold A 69,518; fold B 87,247; holdout 197,245; fresh 427,874. Stage I: fold A 45,538; fold B 60,184; holdout 427,874.",
+    "The training subsample is lot-clustered (one uniform draw per lot, TRAIN_CAP). Caveat: because the dataset samples years at different rates, 2024 is 61% of the stage F holdout training rows but 50% of that window's bids. The training base rate is 0.4156 against 0.4213 for the whole window (manifest counts), a small difference.",
+    "Population (TARGET_FILTER plus the PIT target window): single-lot tenders, UAH, budget > 0, the five procedures, bid status active or unsuccessful, bidder code present, ratio in (0.05, 1.2], deadlines 2022-01-01 to 2026-10-31. Stage I also requires initialValue in range. Undecided outcomes excluded: 4,671 bids (manifest ledger), negligible.",
+    "Availability: COALESCE(first active award, first award, deadline + 30 days), never earlier than deadline + 1 s. All five history ASOF joins are strictly before the deadline (t.deadline > av). Market statistics come from the previous availability year. The 30/60/90-day lags are used only in lag_check, as a sensitivity check.",
+    "No choice uses holdout data. selection.json (model and calibration) is written at line 476, before the holdout split. Every later use of the holdout is one B1 defines: reporting, gates, ablations and policies. fit_params, knots, categories, price bins, M3 early stopping (on the last 10% of training by deadline) and M4 rival quantiles all use training rows only.",
+    "Mechanical choice: mean of fold A and fold B log loss; ties within 0.002 go to the simpler model in the order M1, M2, M4, M3; calibration is chosen the same way in the order none, Platt, isotonic (fit_validate.py:464-470). Calibration options are fitted out of fold for the choice, and on pooled fold A+B predictions, all from before 2025, for the holdout.",
+    "M1 is price only: lr plus a hinge spline, with lr_rel dropped at line 181. M3 carries -1 monotone constraints on lr, every hinge and lr_rel. All of these rise with price, so the model's output cannot rise with price.",
+    "B0a is the training base rate. B0b is 1/(1 + expected rivals), using buyer history when b_lots >= 5 and the market otherwise, as B1 defines it. B0c is decile win rates of relative price shrunk toward the base rate (see F7 for the cell). The market, buyer and firm median policies match B1 section 8, which is also labeled simulated, uses holdout bids, takes support from the holdout training window and reports observed win rates of the chosen bins.",
+    "Gate thresholds match B1 section 7 exactly:",
+    "- Ranking: AUC >= 0.70 and the lot-bootstrap lower bound > M1's AUC.",
+    "- Calibration: pred/obs 0.9-1.1 with its interval containing 1, slope 0.8-1.2, |intercept| <= 0.2, procedure and new/returning slices 0.8-1.25.",
+    "- Support: >= 200 comparable bids in the CPV division x procedure x budget-band cell, price inside the 5th-95th percentiles. The SQL budget band equals the Python one.",
+    "- Recommendation: optimum moves at most 2 points across the primary and the M2/M3 calibration variants, inside support.",
+    "- Freshness: the dashboard warns past 14 days.",
+    "Stage I ships exactly the model and calibrator its gates were computed on.",
+    "Evaluation math:",
+    "- lot_bootstrap draws one Poisson(1) weight per lot, shared by all its bids.",
+    "- Weighted AUC and log loss equal their duplicated-row values: 0.847018 = 0.847018 and 0.482601 = 0.482601.",
+    "- AUC minus M1 is computed on paired resamples.",
+    "- ECE (10 equal-width bins), the reliability table (deciles), pred/obs, PR AUC and log loss are correct: a calibrated synthetic score gives ECE 0.0014 and slope 0.999.",
+    "Isotonic ties barely change AUC (0.7227 raw vs 0.7225 calibrated on 150,000 synthetic rows), so using M1's calibrated AUC in the ranking gate is harmless.",
+    "lot_checks takes the top-scored bidder among lots with 2+ bids and exactly one winner, and sums each lot's probabilities. No stage I evaluation window has partial lots: in 2025 Q3/Q4 and 2026, every bid of a lot has an initial price.",
+    "Slice definitions match B1 section 6: new/returning supplier by fb_bids; budget terciles from training; fewer than 20 earlier buyer lots; the 10 largest CPV divisions; region; procedure; expected-competition terciles from training; quarter.",
+    "Experiments are write-once (FileExistsError on an existing id), ids are stored as strings in parquet, and the checksum manifest is written last, with selection.json listed before the holdout files.",
+    "Training labels: because splits are by deadline, lots in the last weeks before a cutoff carry outcomes decided after it (B0: p99 of 34 days to award). This is what B1 specifies, and evaluation features see those outcomes only after their availability date, so the effect is negligible.",
+    "The ranking gate compares the selected model's lower bound with M1's point AUC, exactly as B1 words it. The paired AUC-minus-M1 interval is also computed and reported."
+   ]
+  },
+  {
+   "findings": [
+    {
+     "id": "E1",
+     "title": "Range and unstable states still return and display the single-price optimum",
+     "file": "platform/apps/api/app/services/bid.py",
+     "line": 109,
+     "severity": "major",
+     "category": "protocol",
+     "failure_scenario": "An alternative calibration moves the expected-profit optimum by 19 points. The state is 'unstable', which B1 section 7 and the engine docstring define as abstain. svc.price still returns optimum.best_ratio 0.81, best_bid 52,221, best_p 0.811, best_expected_profit 10,973 and the cost-sensitivity prices. The dashboard (bid_tool.py 177-196) shows the best_p and expected-profit KPIs, draws a vertical line at 81% and writes 'Best price 81.0% of budget' into the downloadable report. When an alternative finds no profitable price (agree_on_bidding False), stab has no min/max, so the 'range' KPI collapses to the primary's point price. In state 'range' the API also returns the point price instead of only a range.",
+     "evidence": "reproduced: scratchpad/skeptic/exp4_states.py gives API state 'unstable' with spread_pp 19.0 and the optimum present. engine.recommend attaches out['optimum'] (line 167) and out['sensitivity'] (line 170) before the stability gate (171-182). svc.price copies optimum, sensitivity and the expected-profit curve whenever present (106-113), with no state check. The API docstring (lines 9-10) claims that numbers a failed gate withholds are absent. The API test test_disagreeing_alternative_gives_a_range asserts only the state.",
+     "suggested_fix": "In engine.recommend, for 'range' replace the optimum with {'range': (min, max)} and drop best_* and the sensitivity point prices. For 'unstable' drop optimum, sensitivity and expected_profit. In the dashboard, show the vline, best_p, expected profit and the 'Best price' report line only when state == 'recommend'. Add engine and API tests asserting these keys are absent for range and unstable."
+    },
+    {
+     "id": "E2",
+     "title": "The shipped final-stage model and calibrator are not the pair the gates certified",
+     "file": "analysis/studies/14_bid_intelligence/fit_validate.py",
+     "line": 556,
+     "severity": "major",
+     "category": "protocol",
+     "failure_scenario": "Stage final ships prod[winner], refit on 2022-2025, with prod_cals fitted on the 2025 scores of a different model, the holdout fit (line 528). Its gates come from g: the 2022-2024 holdout model with development-fold calibrators (line 556). The out-of-time check of the shipped pair (results['fresh']['gates_if_applied'], line 542) is computed but only printed by report_b2. Suppose the refit M3 trains more rounds and sharpens its scores, so the transferred calibrator pushes 2026 predicted/observed outside 0.9-1.1 and the fresh calibration gate fails. The product still shows calibrated probabilities and recommendations. The dashboard (bid_tool.py 212-217) and /bid/status (services/bid.py 64-67) print 'trained on 2022-01-01..2026-01-01' next to 'Held-out year: ROC AUC ...'. That held-out year is 2025, which lies inside the shipped model's training window.",
+     "evidence": "inspected: code path at fit_validate.py 521-560. grep shows gates_if_applied is used only at fit_validate.py 542 and report_b2.py 116. unavailable: the size of the shift, because no run artifacts exist locally (data/gold/bid/models is absent).",
+     "suggested_fix": "For stage final, set primary['gates'] from the fresh evaluation of the shipped pair (gates_if_applied), or ship the holdout model. Store the fresh metrics as the bundle's evaluation summary and label the holdout metrics as belonging to the 2022-2024 fit."
+    },
+    {
+     "id": "E3",
+     "title": "expected_rivals is a per-lot mean used as the number of rivals a bid faces (B0b, M4, rivals KPI)",
+     "file": "analysis/lib/bidintel/features.py",
+     "line": 107,
+     "severity": "major",
+     "category": "correctness",
+     "failure_scenario": "lambda = b_mean_bidders - 1 (else mk_bidders - 1) is a mean over lots. Bids sit disproportionately in crowded lots, so the rivals a bid faces average E[N^2]/E[N] - 1. Two places treat lambda as the bid's rival count. B0b = 1/(1+lambda) (engine.py 85, fit_validate.py 214) therefore overstates win chances. M4's P(lowest) = exp(-lambda G(r)) (model.py 84, 92) is too flat in price and handicapped in the mechanical choice. The benchmarks_only KPI ('rivals expected'), the competition scenarios and every API response (benchmarks.expected_rivals, b0b) carry the understated value.",
+     "evidence": "inspected: scratchpad/skeptic/exp3_sample.py and exp3b_b0b.py on data/gold/bid/v2/actual/sample.parquet. The manifest SQL hashes match the current code. On the 2025 holdout, mean expected_rivals is 1.28, while the mean rivals actually faced (eval_n_bids - 1) is 3.53. B0b mean 0.468 vs observed win rate 0.391, pred/obs 1.20. By procedure: priceQuotation 0.452 vs 0.314 (pred/obs 1.44), aboveThreshold 0.91, belowThreshold 0.97. Over the whole sample, the lot-level mean(n)-1 is 1.218 and the bid-level mean(n-1) is 3.022.",
+     "suggested_fix": "In both pit_sql and history.SQL, compute the bid-level rival mean per buyer and per market cell as SUM(n_bids*(n_bids-1))/SUM(n_bids). Use it in expected_rivals and keep b_mean_bidders as a feature. Re-run the M4 and B0b candidates."
+    },
+    {
+     "id": "E4",
+     "title": "Expected profit subtracts a cost of unspecified VAT basis from a bid on the tender's VAT basis",
+     "file": "analysis/lib/bidintel/engine.py",
+     "line": 103,
+     "severity": "major",
+     "category": "correctness",
+     "failure_scenario": "When the tender's budget includes VAT, the bid does too (B0: bid/budget needs no VAT adjustment). The cost input carries no VAT basis: 'Your cost, UAH' in bid_tool.py line 81, 'cost to deliver' in routers/bid.py line 23. The context has no VAT flag. Take a VAT payer entering a net cost of 900,000 against a VAT-inclusive budget of 1,200,000. The tool recommends 84% with simulated EP +60,715, but the real net EP at that price is -33,731, and the optimum on a consistent basis is 94.5%. At a net cost of 1,020,000 the engine recommends 90% (EP +13,362) where the correct answer is no_bid.",
+     "evidence": "reproduced: scratchpad/skeptic/exp5_vat.py, using the test curve p = 1/(1+exp(25(r-0.85))). grep finds no VAT handling in engine.py, bid_tool.py, services/bid.py or routers/bid.py.",
+     "suggested_fix": "Ask whether the budget includes VAT and whether the bidder pays VAT, or require the cost on the budget's basis. Convert the cost before optimize, and state the basis in the report and the API response."
+    },
+    {
+     "id": "E5",
+     "title": "The API skips the freshness gate; the dashboard measures table build time, not data recency",
+     "file": "platform/apps/api/app/services/bid.py",
+     "line": 97,
+     "severity": "major",
+     "category": "protocol",
+     "failure_scenario": "B1 section 7 requires a warning when live feature data are older than 14 days. svc.price never calls history.data_age_days. Its response has no asof, history_through or data age, so an API caller pricing a lot weeks after the V20261130 snapshot gets no warning. The dashboard's check (history.py 96-97) reads INFORMATION_SCHEMA.TABLES.created. A rebuild from a stale MC_FEED_TENDERS therefore reads as fresh.",
+     "evidence": "inspected: grep for data_age and fresh in services/bid.py and routers/bid.py finds nothing. history.SQL already returns history_through = MAX(av) (history.py line 54), but the API discards it.",
+     "suggested_fix": "In svc.price, compute data age from history_through or from the source feed's MAX(dateModified). Return data_age_days, history_through, asof and a stale flag. Use the same measure in the dashboard."
+    },
+    {
+     "id": "E6",
+     "title": "Live history counts lots that have no decision in the snapshot as decided non-wins",
+     "file": "analysis/lib/bidintel/history.py",
+     "line": 29,
+     "severity": "minor",
+     "category": "train-serve",
+     "failure_scenario": "When the snapshot has no active award for a lot, avail falls back to its first award decision, else deadline + 30 days. In training, a lot awarded later enters history only at its actual active-award date, with its final outcome. At serving, a lot still undecided in the snapshot (or rejected once with no active award yet) enters h once that fallback is earlier than asof, with won = 0 for the eventual winner. The effects: f_bids and fb_bids rise without wins, b_award_rate falls, and fb_new can flip to 0. The effect grows with snapshot age.",
+     "evidence": "inspected: history.py 23-29 vs build_bid_dataset_v2.py 114 and 155. The manifest lists 1,542 target bids from 2026 still pending at the snapshot (aboveThreshold 1,129, belowThreshold 152, priceQuotation 261). Serving counts these as non-wins once deadline + 30 days has passed. reported (docs/bid/B0_data_audit.md section 5): aboveThreshold award delay has median 4 days, p90 11, and 1.2% above 30 days. This bounds the effect when asof equals the snapshot date.",
+     "suggested_fix": "Add tender_status, lot_status and lot_awarded to s. Treat lots pending at the snapshot as not yet available, in history.SQL and, for symmetry, in pit_sql's h."
+    },
+    {
+     "id": "E7",
+     "title": "Live features are dated at 'now'; training features are dated at the bid deadline",
+     "file": "analysis/lib/bidintel/history.py",
+     "line": 76,
+     "severity": "minor",
+     "category": "train-serve",
+     "failure_scenario": "Four reference dates differ between live and training features. m is asof.month instead of MONTH(deadline). fb_days_since is counted to asof instead of the deadline (line 37). prev_year is asof.year - 1 instead of YEAR(deadline) - 1 (line 69). History is cut at asof, not at the deadline. A lot priced on 28 December with a 5 January deadline gets December seasonality and market statistics from two years back.",
+     "evidence": "inspected (scratchpad/skeptic/exp3_sample.py, local sample): publication-to-deadline is 4 days at the median (p90 10). For 11.8% of bids, the midpoint of the bidding window falls in a different month from the deadline.",
+     "suggested_fix": "Take the lot's deadline (or tender id) as an input and use it for m, prev_year and the DATEDIFF reference. Keep asof only as the availability cutoff."
+    },
+    {
+     "id": "E8",
+     "title": "Sensitivity table ignores the user's minimum margin and minimum win chance",
+     "file": "analysis/lib/bidintel/engine.py",
+     "line": 142,
+     "severity": "minor",
+     "category": "correctness",
+     "failure_scenario": "With min_p = 0.8 the recommendation is 81% (p 0.811). sensitivity() calls _best_ratio without min_margin or min_p. Its 'cost +5%' and '+10%' rows show 81.5%, where p = 0.791 is below the user's minimum.",
+     "evidence": "reproduced: the min_p=0.8 check in scratchpad/skeptic/exp4_states.py failed. sensitivity (139-144), called at line 170, passes no constraints, while model_stability (171-172) does.",
+     "suggested_fix": "Pass min_margin and min_p through sensitivity() to _best_ratio."
+    },
+    {
+     "id": "E9",
+     "title": "Optimum clamped at the 50% grid floor is reported as an 'ok' optimum and passes the stability gate",
+     "file": "analysis/lib/bidintel/engine.py",
+     "line": 27,
+     "severity": "minor",
+     "category": "correctness",
+     "failure_scenario": "GRID starts at 0.50, but support cells can extend lower. Take a cell whose 5th percentile is 0.38, with cost at 15% of budget. The primary and four alternative calibrations all return 0.50 with reason 'ok', so the spread is 0.0 points and the state is 'recommend'. The optimum over the support band is 0.435, with expected profit 16,162 against 13,060 at 0.50.",
+     "evidence": "reproduced: scratchpad/skeptic/exp7_floor.py (synthetic steep price-only logistic). inspected (local sample, exp3_sample.py): 89 of 340 cells with at least 200 bids have q5 < 0.5 (442,993 bids), and 3.6% of bids are priced below half the budget.",
+     "suggested_fix": "Build the grid over the support band, e.g. max(0.05, q1) to min(1.2, q99). Alternatively, flag best at either grid end as a boundary solution and never return 'recommend' for it."
+    },
+    {
+     "id": "E10",
+     "title": "Competition scenarios do nothing when buyer and market bidder counts are missing",
+     "file": "analysis/lib/bidintel/engine.py",
+     "line": 57,
+     "severity": "minor",
+     "category": "correctness",
+     "failure_scenario": "Consider a new buyer (b_mean_bidders None) in a CPV/procedure cell with no prior-year market rows (mk_bidders None). scenario() leaves the context unchanged, and features and expected_rivals fall back to params['mk_bidders']. The 'half' and 'twice the competition' curves then equal the base curve, and sensitivity x0.5/x2 equals the recommendation, implying robustness that was never tested. Separately, a b_mean_bidders below 1 is raised to 1.0 even at x1.",
+     "evidence": "reproduced: scratchpad/skeptic/exp4_states.py gives identical x0.5, x1 and x2 curves, and sensitivity competition {'x0.5': 0.815, 'x2': 0.815} equal to the best price 0.815. inspected (manifest nulls, sample): b_mean_bidders is null in 6,126 rows and mk_bidders in 13,640.",
+     "suggested_fix": "In scenario(), fill the fallbacks first (b_mean_bidders, then mk_bidders, then params['mk_bidders']), then scale. Leave values below 1 unchanged at competition 1."
+    },
+    {
+     "id": "E11",
+     "title": "policies() cuts the holdout sample with head(), dropping the end of the year",
+     "file": "analysis/studies/14_bid_intelligence/fit_validate.py",
+     "line": 360,
+     "severity": "minor",
+     "category": "protocol",
+     "failure_scenario": "The n_bids // 2 randomly picked lots usually carry more than n_bids bids. .head(n_bids) on the deadline-ordered frame then drops the latest part of 2025 and splits lots. The simulated policy comparison omits the last weeks of the holdout year.",
+     "evidence": "inspected (scratchpad/skeptic/exp3_sample.py section e, local sample): a replica keeps 20,000 of 23,981 bids and drops every bid after 2025-11-14. Counts are approximate because lot codes differ from fit_validate.load().",
+     "suggested_fix": "Shuffle the picked lots and add whole lots until n_bids is reached, or drop the row cap."
+    },
+    {
+     "id": "E12",
+     "title": "Budget band at exact powers of ten may differ between Python and Snowflake",
+     "file": "analysis/studies/14_bid_intelligence/fit_validate.py",
+     "line": 322,
+     "severity": "minor",
+     "category": "train-serve",
+     "failure_scenario": "engine.budget_band uses np.log10, so 1,000,000 gives 6.0 and band 6. The support table uses FLOOR(LOG(10, budget)). If Snowflake evaluates this as ln(x)/ln(10), 1,000,000 gives 5.999999999999999 and band 5. Bids with a budget of exactly 1,000,000 would then sit in band 5, while a live query with that budget reads band 6.",
+     "evidence": "unavailable (not verified; no warehouse query allowed now). In Python, math.log(1e6)/math.log(10) = 5.999999999999999. inspected: 3,080 bids in the local sample have a budget of exactly 1,000,000. To verify: SELECT FLOOR(LOG(10, 1000000)).",
+     "suggested_fix": "Define bands by explicit thresholds in both places: CASE WHEN budget < 1e4 THEN 3 WHEN budget < 1e5 THEN 4 ... in SQL, and np.searchsorted on the same edges in Python."
+    }
+   ],
+   "checked_sound": [
+    "history.SQL vs pit_sql (actual variant): these features use the same row sets, the same availability rule (GREATEST(avail, deadline + 1s), strictly before the cutoff), the same TARGET_FILTER for market lots and the same previous-year rule: f_bids, f_wins, f_rejected, fb_bids, fb_wins, fb_rejected, fc_bids, fc_wins, fr_bids, b_lots, b_mean_bidders, b_award_rate (AVG equals SUM/COUNT because awarded is never NULL), b_rejection_rate, mk_win_ratio, mk_bidders, mk_lots. Empty-set NULL/0 results match the PIT's COALESCE/NULLIF. Region and buyer_kind come from the same raw fields. Only the reference date (E7) and the treatment of undecided lots (E6) differ.",
+    "The API path lower-cases Snowflake column names (warehouse/snowflake.py line 114) like the dashboard cursor path, so history.assemble finds every key. Decimal, None and empty results become float or None (exp6_edges.py).",
+    "numpy LightGBM scorer vs booster.predict: max difference under 1e-9 with fit_validate's LGB settings (monotone advanced, basic and intermediate; bagging; feature_fraction; float32 training). This holds on the serving path too, where float64 context rows are rounded to float32. Every node is missing_type None, decision_type '<=', default_left True. Curves are monotone in price (exp1_lgbm.py, 9/9 checks).",
+    "Latent only: _tree sends NaN to default_left, while LightGBM maps NaN to 0 for missing_type None (max difference 0.62 on NaN inputs). This is unreachable because features.build replaces NaN and inf with 0.",
+    "Structural math: exp(-lambda G(r)) is the Poisson identity for P(no rival at or below r). q0 + P(lowest) * max(q1-q0, 0) is non-increasing in price. Rival distributions are keyed cpv2|method identically in fit_structural and _structural.",
+    "Calibration maps: Platt matches sklearn exactly (max difference 2.2e-16). Isotonic via np.interp on 7-decimal knots matches IsotonicRegression.predict except within about 1e-7 of a jump (max 0.0038; 0.16% of uniform inputs differ by more than 1e-6). Validation (M.calibrate in fit_validate) and serving use the same rounded map, so there is no skew.",
+    "Engine gates: benchmarks_only and relative_only return no p, scenarios or optimum in the engine, the API (test_failed_calibration_withholds_numbers) or the dashboard. Extrapolation gives no recommendation. no_bid covers a cost above every feasible price and non-positive expected profit. The optimizer matches brute force. Support uses q5..q95 of at least 200 bids, the QUANTILES order matches the PERCENTILE_CONT list, and the cpv2|method|band key format and the band clip to [3, 8] are identical in Python and SQL.",
+    "features.build at serving gives finite features and a valid state for: None, Decimal, missing keys, an empty row, unseen categories (mapped to the reference column), a missing or NaN month (filled with 6), and a zero budget (log10 clipped to 0, band 3) (exp6_edges.py, 4/4).",
+    "No leakage found. params, knots, categories, price bins, slice terciles, the support table used by policies (training window) and the calibrators (development folds) are all fitted before the holdout is scored. ASOF joins are strict. The existing test suite passes offline (25/25).",
+    "policies(): costs, support (training-window table), chosen bins (training edges, holdout outcomes) and the 'simulated' label are as documented. Caveat: the expected-profit comparison scores each policy with the same model it optimizes, so the model optimum wins by construction. Only the observed bin win rate is independent evidence.",
+    "Calibration gate intercept: it is the joint-fit intercept, not calibration-in-the-large. At this problem's per-bid win rates (0.29-0.60 by procedure in the manifest) the difference is small. For a slope of 0.85, exp2_cal.py gives -0.16 at mean logit -1.4 and -0.24 at -2.2.",
+    "The local sample's SQL hashes (bids e624c5b7ba0099d7, pit e5170ae81144dd100) match the current build code."
+   ],
+   "summary": "No blocker found: the model maths and the training-to-serving path hold up, but the product layer has five major defects and seven minor ones. What holds: the live history SQL builds the same features as the training dataset SQL, the numpy LightGBM scorer reproduces LightGBM to under 1e-9 with this model's settings (including float32 rounding and the monotone constraints), and the Platt and isotonic maps are applied exactly as fitted. The existing tests pass offline (25/25). Major: (E1) the 'range' and 'unstable' states still return and display the single recommended price, its win chance and expected profit, in both the API and the dashboard. This breaks B1's 'show a range or abstain' and the API docstring's claim that withheld numbers are absent. (E2) For the final-price stage, the shipped model and calibrator are not the pair the gates certified; the 2026 check of the shipped pair is computed but never used, and 'held-out year' metrics are shown for a year inside the shipped model's training window. (E3) expected_rivals is an average per lot, but it is used as the number of rivals a bid faces. On the local sample's 2025 holdout it averages 1.28 against 3.53 rivals actually faced, so B0b overstates win rates (predicted/observed 1.20 overall, 1.44 for price quotations) and M4 is biased. (E4) Expected profit does not say whether cost includes VAT: a VAT payer entering a net cost against a VAT-inclusive budget gets a recommendation that actually loses money, or a bid where the answer should be no_bid. (E5) The API has no freshness warning, and the dashboard measures freshness by when the table was built. Minor: undecided lots counted as losses at serving (E6); live features dated at 'now' instead of the deadline (E7); the sensitivity table ignores the user's constraints (E8); an optimum stuck at the 50% grid floor still passes the stability gate (E9); the competition scenarios do nothing when bidder counts are missing (E10); head() drops the last weeks of the holdout year in policies() (E11); the budget band at exact powers of ten may differ between Python and Snowflake, unverified pending one query (E12). Every number comes from offline scripts in C:\\Users\\markc\\AppData\\Local\\Temp\\claude\\02565c090ca90910\\fe028409-cd57-4d8d-b7cb-1c8b02f852a0\\scratchpad\\skeptic\\ (exp1_lgbm.py through exp7_floor.py) or from the existing local file data/gold/bid/v2/actual/sample.parquet. I ran no warehouse query and changed no repository file."
+  }
+ ],
+ "all": [
+  {
+   "id": "leakage-1",
+   "title": "The stage-F price input is the post-auction price, which is set after the deadline and partly by rivals",
+   "file": "analysis/lib/bidintel/features.py",
+   "line": 27,
+   "severity": "major",
+   "category": "leakage",
+   "failure_scenario": "A two-bidder aboveThreshold lot. Before the deadline A offers 0.98 of budget and B offers 0.97. In the auction after the deadline A drops to 0.90 and B stops at 0.91, so A wins. The stage-F rows carry ratio_final 0.90 (won) and 0.91 (lost). Neither value existed at the deadline. A's 0.90 is where the runner-up stopped, not A's walk-away price. Any metric that ranks bidders inside a lot receives the auction result as an input: B1 section 6 top-scored-bidder accuracy and M4's 'lowest' training split (fit_validate.py:167). The engine then optimizes over a 'final price', which in an auction is an outcome of rivals' bids rather than a number the bidder sets.",
+   "evidence": "build_bid_dataset_v2.py:46,49,91 read value.amount. B0 section 2 (reported): the award always equals the final price, and 52% of aboveThreshold bids end below initialValue. features.py:27 maps stage 'final' to ratio_final, which feeds lr, the hinges and lr_rel at lines 56-63. Three documents say otherwise: features.py:5 says 'Every input is known at the bid deadline', fit_validate.py:2-4 calls these pre-bid models, and B1:10 equates the final price with the walk-away price. Reproduced offline on data/gold/bid/v2/actual/sample.parquet (sha b7e873a852fb12d8), using 2025-2026 bids that have both prices:\n- In auction-procedure lots with 2+ bids, 52.3% of bids end below their initial price. The rate is 0% in single-bid lots and price quotations.\n- In 73,514 such lots with one winner, the lowest final price identifies the winner in 75.1% of lots, against 66.5% for the lowest initial price.\n- Cross-lot price-only AUC is not inflated: 0.555 with the final price and 0.567 with the initial price (n=223,237).\nRows in 2+ bid auction lots are this share of stage-F-eligible sample rows: 63% (2022), 43% (2023), 26% (2024), 20% (2025), 18% (2026).",
+   "suggested_fix": "Treat stage F as conditional on the realized auction price:\n- Remove the 'known at the bid deadline' and 'pre-bid' wording for it, and replace B1's walk-away equivalence (new dated B1 plus a CORRECTIONS line).\n- Report stage-F metrics, including top-scored-bidder accuracy, separately for price quotations, single-bid lots and 2+ bid auction lots.\n- For auction procedures use stage I (initialValue) as the pre-bid model, and restrict final-price recommendations to price quotations."
+  },
+  {
+   "id": "leakage-2",
+   "title": "From May 2026 the sample has no award-less lots, because the feed never stores cancelled tenders",
+   "file": "analysis/studies/14_bid_intelligence/build_bid_dataset_v2.py",
+   "line": 64,
+   "severity": "major",
+   "category": "leakage",
+   "failure_scenario": "A 2026 aboveThreshold lot gets 3 bids, and the buyer cancels the tender after the deadline without awarding it. The feed listing shows status 'cancelled', so refresh_live skips it. The tender is then in neither source, and its 3 all-loss bids never reach the PIT table. The identical lot in 2025 comes from BRONZE with status 'cancelled' and contributes 3 won=0 rows.\n\nTenders that were in BRONZE during qualification and were cancelled after 17 April 2026 stay frozen in their April snapshot and are dropped as outcome_pending.\n\nThe effect: the 2026 windows (all of stage I's holdout, and stage F's fresh window) are filtered on a post-deadline outcome that training years keep. The won base rate rises, and 2026 histories (f_bids, b_lots, b_award_rate) lose those lots.",
+   "evidence": "Cause:\n- refresh_live.py:88 sets KEEP_STATUS = {complete, active.awarded, active.qualification, unsuccessful}.\n- refresh_live.py:215-216 fetch only tenders whose status at listing time is in that set.\n- The 24 November catch-up listed each tender's current state (refresh_log.jsonl).\n- BRONZE-derived GOLD does contain 'cancelled' tenders: revenue_collapse.py:56 filters them out (inspected).\n\nMeasured offline on the same sample (reproduced). Share of decided bids in lots with no award and no rejected bid:\n- Auction procedures: 5.26% (2022-23), 2.57% (2024), 2.08% (2025), 1.76% (Jan-Mar 2026), 0.35% (Apr 2026), 0.00% (May-Oct 2026).\n- Price quotations: 2.13%, 1.61%, 1.19%, 0.82%, 0.48%, 0.00% for the same periods.\n\nIn 2025 these lots lower the won rate from 0.5554 to 0.5439 (auction procedures) and from 0.3177 to 0.3140 (price quotations). A model calibrated on 2025 therefore under-predicts May-Oct 2026 by about 2% and 1% from this cause alone.\n\nThe outcome_pending share of bids is 0.43% in Mar-Apr 2026 (stale BRONZE snapshots), against 0.06-0.07% in 2024 through Feb 2026 and in May-Sep 2026.\n\nB0:65 says its stage tables use 'completed, unsuccessful and cancelled' tenders from the feed, but the feed cannot hold cancelled tenders.",
+   "suggested_fix": "Fix the source, add a guard, then rebuild:\n- Add 'cancelled' to KEEP_STATUS and re-sync the feed from 17 April 2026, so cancelled tenders are fetched. Then rebuild BIDS and the PIT tables.\n- Until then, end the stage-I holdout and the stage-F fresh window at March 2026, or report them with this population gap stated.\n- Add a build check on the award-less-lot share and the outcome_pending share by deadline month that fails on a cliff. Record feed_reached and the feed status filter in the manifest.\n- Correct the B0 section 3-5 wording."
+  },
+  {
+   "id": "leakage-3",
+   "title": "Lots without an active award become available at their earliest award decision, so later decisions leak",
+   "file": "analysis/studies/14_bid_intelligence/build_bid_dataset_v2.py",
+   "line": 103,
+   "severity": "minor",
+   "category": "leakage",
+   "failure_scenario": "A single-lot tender has bids from firms A, B and C. A is disqualified on day 3, B on day 9 and C on day 14, and the lot ends unsuccessful. first_award_date takes the minimum over all awards, which is day 3, so all three bids become available on day 3. A target bid by C with a deadline on day 5 already has f_rejected incremented by a disqualification decided on day 14. fb_rejected is incremented too if the target is with the same buyer.\n\nThe same mechanism covers an award that was active and later cancelled with no re-award, in a lot that also had an earlier rejection: the once-winner shows as a loser from the first rejection date.",
+   "evidence": "The lo CTE (line 103) takes MIN(adate) over every award status, and avail (line 114) uses it whenever no award is currently active. Reproduced offline: 14,804 of 901,876 decided sample lots (1.64%) have no active award and 2+ rejected bids. In them, 21,989 rejections after the first (1.10% of decided bids) are dated to the lot's first decision. Award dates are not in the sample, so the length of each leak window is unavailable here. Lots with an active award are unaffected, because their availability is the current active award's date, which comes after every earlier decision. No sample lot has 2+ winners.",
+   "suggested_fix": "For lots without an active award, use MAX(adate) (the last decision) instead of MIN. Alternatively, date each bid's won/rejected counts by that bid's own latest award decision."
+  },
+  {
+   "id": "leakage-4",
+   "title": "Fixed-lag availability can precede the decision: the 30-day fallback and the lag30/60/90 variants",
+   "file": "analysis/studies/14_bid_intelligence/build_bid_dataset_v2.py",
+   "line": 126,
+   "severity": "minor",
+   "category": "leakage",
+   "failure_scenario": "Lag30 variant: an aboveThreshold lot awarded on day 45 enters history on day 30 with its final winner. A target with a deadline on day 35 therefore sees a win that was decided 10 days later.\n\nActual variant: a lot with no award record that is cancelled on day 60 counts as an all-loss lot from day 30. A lot awarded on day 45 stays out of history until day 45. So whether a lot is in a training history on days 30-45 depends on its future, while serving counts every still-undecided lot as a loss after 30 days.",
+   "evidence": "AVAIL (lines 126-127) and av (line 155) use DATEADD(day, k, deadline) for every lot in the lag variants. Line 114 falls back to deadline + 30 days when a lot has no award record, and cancellations[].date is never read. B0 section 5 (reported): the first active award comes after 30, 60 and 90 days for 1.2%, 0.2% and 0.03% of aboveThreshold lots (PQ 0.04%, 0.004%, 0). B1 section 2 labels the lags as sensitivity checks only. fit_validate.lag_check compares the lag variants with the actual-date run, so a better lag30 score partly reflects this leak.",
+   "suggested_fix": "For the lag variants use GREATEST(deadline + k days, actual availability), so a lag can only delay history. For award-less lots, date availability from the cancellation or unsuccessful-status date instead of a fixed 30 days."
+  },
+  {
+   "id": "leakage-5",
+   "title": "Serving computes the month, market year and recency as of today, while training uses the deadline",
+   "file": "analysis/lib/bidintel/history.py",
+   "line": 69,
+   "severity": "minor",
+   "category": "train-serve",
+   "failure_scenario": "On 20 December 2026 a firm prices a lot whose deadline is 5 January 2027. Training rows with January deadlines used m = 1, market statistics from lots available in the deadline's previous year (2026), and fb_days_since counted to the deadline. Serving passes m = 12 and prev_year = 2025, and counts fb_days_since to 20 December. The month terms, mk_win_ratio (and so lr_rel) and the recency feature all shift for a row the training set never contains.",
+   "evidence": "history.py:68-69 set asof = now and prev_year = asof.year - 1; history.py:76 sets m = asof.month; history.py:37 counts DATEDIFF to asof. The build uses the deadline instead: MONTH(t.deadline) (build_bid_dataset_v2.py:197), mk.y_apply = YEAR(t.deadline) (build_bid_dataset_v2.py:211) and DATEDIFF to t.deadline (build_bid_dataset_v2.py:202). No caller passes a deadline: platform/apps/api/app/services/bid.py:89 and analysis/dashboard/bid_tool.py:44.",
+   "suggested_fix": "Take the lot's deadline as an input. Use it for m, prev_year and fb_days_since, and keep the history cutoff at min(now, deadline)."
+  },
+  {
+   "id": "protocol-1",
+   "title": "Stage F ships a refit whose product state comes from another model's gates; its own fresh-window gates are discarded",
+   "file": "C:/Users/markc/Downloads/ukraine/analysis/studies/14_bid_intelligence/fit_validate.py",
+   "line": 556,
+   "severity": "major",
+   "category": "protocol",
+   "failure_scenario": "For stage final, the bundle that ships (models/<run>/final_primary.json) is the 2022-2025 refit, scored through a calibrator fitted on the 2025 holdout predictions of a different model, the 2022-2024 fit (line 528). Its gates (line 556) and holdout_summary (line 559) belong to the 2022-2024 model with the pooled development calibrator. The only out-of-time test of the model that actually ships is the 2026 fresh window. Its gates are computed as gates_if_applied (line 542) and never used. Suppose the shipped model's 2026 predicted/observed falls below 0.9. That is plausible: the bid-level win rate rose from 0.3911 (2025) to 0.4325 (2026), +10.6%, wider than the \u00b110% band. The bundle would still say calibration passed. engine.recommend would show absolute probabilities and recommendations, and API status would report the 2022-2024 model's holdout metrics as if they belonged to the shipped model. Stage I does not have this problem: it ships exactly its gated model.",
+   "evidence": "Inspected: fit_validate.py:521-547 (refit; prod_cals = fit_cal(c, hold_raw[m], hold_y)), 555-559 (primary built from prod[winner] with gates from the holdout g and holdout_summary from rep), and main() line 633, which takes the summary gates from r['holdout']['gates']. B1 section 7 says 'rule (holdout)', so the code follows B1's wording literally. B1 never allows the gated model to differ from the shipped one. Reproduced offline: evaluation base rate 0.3911 (2025) vs 0.4325 (2026). Reported in the manifest's full-table counts: 0.3917 vs 0.4318.",
+   "suggested_fix": "Either ship the gated holdout model for stage F, or, with a dated B1 revision and a CORRECTIONS.md line, set the stage F gates and holdout_summary from the fresh-window evaluation of the exact shipped model and calibrator. Record in the bundle which window set the gates."
+  },
+  {
+   "id": "protocol-2",
+   "title": "Brier skill against the training base rate divides by ref*(1-ref) instead of the base-rate forecast's Brier on the scored rows",
+   "file": "C:/Users/markc/Downloads/ukraine/analysis/studies/14_bid_intelligence/bid_eval.py",
+   "line": 55,
+   "severity": "major",
+   "category": "correctness",
+   "failure_scenario": "fit_validate always passes base_rate_train: for the folds, the holdout, the fresh window and every slice. The Brier score of always forecasting ref on rows with observed rate ybar is (ref-ybar)^2 + ybar(1-ybar). That equals ref(1-ref) only when ybar = ref. Slices suffer most. On the 2025 holdout, the new-supplier slice (ybar 0.3022) is scored against 0.2429 instead of 0.2237, so a slice Brier of 0.20 reports skill 0.177 instead of 0.106. For the stage I holdout the reference is understated (0.2389 vs 0.2469), which deflates skill. The wrong overall value is copied into the shipped bundle's holdout_summary.brier_skill and served by API status.",
+   "evidence": "Inspected: bid_eval.py:47 (ref = base_rate_train) and 55 (1 - brier/(ref*(1-ref))). Reproduced on synthetic data (eval_math.py), ybar 0.308: ref 0.25 gives 0.014 (code) vs 0.147 (correct); ref 0.42 gives 0.241 vs 0.181. A slice with ybar 0.107 scored against ref 0.35 gives 0.594 vs 0.403. Reproduced offline on the local sample: holdout reference 0.2429 (code) vs 0.2387 (correct); new-supplier slice 0.2429 vs 0.2237; returning-supplier slice 0.2429 vs 0.2477. Study 12 (phase3_analysis.py:100-102) uses ybar(1-ybar) with the evaluation base rate, which is correct for that reference. The bid code changed the reference rate but kept the denominator.",
+   "suggested_fix": "Use ref_brier = np.mean((ref - y) ** 2) and brier_skill = 1 - brier / ref_brier. Add a unit test with ref != ybar."
+  },
+  {
+   "id": "protocol-3",
+   "title": "Three ablations keep the family they claim to remove (firm history through the familiarity prior; market ratio through lr_rel)",
+   "file": "C:/Users/markc/Downloads/ukraine/analysis/lib/bidintel/features.py",
+   "line": 84,
+   "severity": "major",
+   "category": "correctness",
+   "failure_scenario": "'No firm history' drops the firm family, but fb_win_rate is shrunk toward firm_rate. firm_rate is computed from f_wins/f_bids whatever the families are (line 73). For every bid that is new to the buyer (37.3% of 2025 holdout rows), fb_win_rate therefore equals the firm's shrunken overall win rate exactly, and across all rows the two correlate at 0.903. The reported AUC drop for firm history is biased toward zero. 'No market' drops log_mk_ratio and mk_bidders, but the price family keeps lr_rel = lr - log(mk_ratio) (line 63). M2 recovers log(mk_ratio) = lr - lr_rel exactly, so this ablation removes only mk_bidders, and mk_bidders also survives as the b_mean_bidders fallback (line 93). 'Price only' (fit_validate.py:67) includes lr_rel, so it is price plus the market ratio. It is not the price-only model B1 names, and it disagrees with M1 in the same report. The familiarity ablation is clean.",
+   "evidence": "Inspected: features.py:63, 73, 84, 93 and 97; fit_validate.py:63-67 and 333-352. Reproduced offline (data_checks.py, 200,000 holdout rows): max|lr - lr_rel - log_mk_ratio| = 2.2e-16. With the 'no firm history' families, max|fb_win_rate - f_win_rate| on rows with fb_bids == 0 is 1.1e-16, and the correlation is 0.903. The share of b_mean_bidders falling back to the market value is 0.0026.",
+   "suggested_fix": "Make each family self-contained. When 'firm' is ablated, shrink fb_win_rate toward params['base_win']. Move lr_rel into the market family (M1 already drops it). When 'market' is ablated, fall back to the constant params['mk_bidders']. Add tests that no removed-family column can be rebuilt from the kept columns."
+  },
+  {
+   "id": "protocol-4",
+   "title": "M4's Poisson rate is lot-level mean bidders minus one, far below the rivals a bid actually faces",
+   "file": "C:/Users/markc/Downloads/ukraine/analysis/lib/bidintel/features.py",
+   "line": 107,
+   "severity": "major",
+   "category": "correctness",
+   "failure_scenario": "M4 sets P(lowest) = exp(-lambda*G(r)), with lambda = the buyer's (or market's) mean bids per lot minus 1. A bid sits in a size-biased lot, so the number of rivals it faces is E[N(N-1)]/E[N]. Under M4's own Poisson assumption, the rate that reproduces the observed share of lowest bids is the zero-truncated Poisson mean, about 2.09 at 2.384 bids per lot. On the 2025 holdout, mean lambda is 1.275, while bids face 3.526 rivals on average. M4's implied mean P(lowest) is 0.587 against an observed share of 0.423, an overstatement of about 39%. Its price curve is also too flat: exp(-1.3G) runs from 1 to 0.27 instead of from 1 to about 0.12. Out-of-fold Platt or isotonic calibration is monotone in the score, so it cannot restore the price shape. M4 is handicapped in the mechanical choice, and if it were selected its expected-profit optimum would be pushed toward higher prices.",
+   "evidence": "Inspected: features.py:103-108; model.py:84, 92 and 95; fit_validate.py:156-173. Reproduced offline (data_checks.py, stage final holdout evaluation rows, holdout-training params): mean of (1-e^-lambda)/lambda = 0.5870; lots/bids = 0.4194; share of bids flagged eval_cheapest_final = 0.4226; lot-level mean bidders 2.384; bid-level mean of (eval_n_bids - 1) = 3.526; mean lambda 1.275. B0b uses the same lambda, and for B0b 1/(1+lambda) is both the B1 definition and correct on average.",
+   "suggested_fix": "For M4, set lambda to the zero-truncated Poisson mean solving lambda/(1-exp(-lambda)) = mean bidders per lot, or to the size-biased mean from buyer history (this needs the sum of n_bids^2 in the PIT table). Record it as a correction. Check on the training window that mean P(lowest) matches the observed share of lowest bids."
+  },
+  {
+   "id": "protocol-5",
+   "title": "M4's second factor and the auxiliary targets differ from B1, with no dated revision",
+   "file": "C:/Users/markc/Downloads/ukraine/analysis/lib/bidintel/model.py",
+   "line": 95,
+   "severity": "minor",
+   "category": "protocol",
+   "failure_scenario": "B1 section 4 freezes M4 as P(lowest) x P(not rejected | features), and section 1 lists P(rejected) and P(no award) as auxiliary targets. The code instead mixes two price-free logistic models fitted on bids that were or were not the cheapest: P(win) = q0 + P(lowest) * max(q1 - q0, 0). It never fits or reports a rejection or no-award model: 'rejected' only feeds base_reject, and 'lot_awarded' is loaded and never used. The M4 in the mechanical choice is therefore not the frozen M4, and if it won, the shipped structural model would be one B1 never fixed. The mixture is defensible (a runner-up can win after a disqualification; some lots go unawarded), but B1's header requires a dated version and a CORRECTIONS.md line for any change, and CORRECTIONS.md has no bid entry.",
+   "evidence": "Inspected: model.py:7-10 and 92-95; fit_validate.py:156-173 (q1 and q0 fitted on eval_cheapest_{stage}) and 69 (KEEP list); features.py:36 (the only use of 'rejected'). B1 was committed in 16815ea at 00:32 and the engine in 60b9b56 at 01:24 the same day; B1 has not changed since.",
+   "suggested_fix": "Either implement B1's M4 (fit P(not rejected | features) plus the no-award model as auxiliary targets and report their metrics), or issue a dated B1 v2 describing the mixture and the dropped auxiliary targets, with a CORRECTIONS.md line."
+  },
+  {
+   "id": "protocol-6",
+   "title": "The M2/M3 firm family is narrower than frozen: no CPV-division rejections, no region wins or rejections",
+   "file": "C:/Users/markc/Downloads/ukraine/analysis/lib/bidintel/features.py",
+   "line": 74,
+   "severity": "minor",
+   "category": "protocol",
+   "failure_scenario": "B1 section 4 defines the firm family as bids, wins and rejections overall, in the CPV division and in the region. The PIT table computes only fc_bids, fc_wins and fr_bids, and build() uses only those. M2, M3 and the 'no firm history' ablation are therefore fitted on a feature set B1 did not freeze, and any reported firm-history effect leaves out three of the nine components.",
+   "evidence": "Inspected: features.py:74-80; build_bid_dataset_v2.py:172-178 (fcd sums won only; frd only counts bids).",
+   "suggested_fix": "Add fc_rejected, fr_wins and fr_rejected to the PIT SQL and to the firm family, or record the narrower family in a dated B1 revision."
+  },
+  {
+   "id": "protocol-7",
+   "title": "B0c and the market family use the CPV-division-by-procedure median, not the CPV-division median B1 names",
+   "file": "C:/Users/markc/Downloads/ukraine/analysis/studies/14_bid_intelligence/build_bid_dataset_v2.py",
+   "line": 192,
+   "severity": "minor",
+   "category": "protocol",
+   "failure_scenario": "B1 defines B0c as win rate by price relative to last year's median winning ratio in the CPV division. The mk table is keyed by (cpv2, method, year) and joined on all three (line 211). So the B0c bins, the 'market median' pricing policy and lr_rel all use a per-procedure cell. When that cell has no prior-year lots (13,648 sample rows have a null mk_win_ratio), they fall back to the global training median instead of the division's median.",
+   "evidence": "Inspected: build_bid_dataset_v2.py:192 and 211; features.py:57-58 and 63; fit_validate.py:197-204 and 365. Reported in the sample manifest: 13,648 null mk_win_ratio.",
+   "suggested_fix": "Compute a CPV-division median for B0c, with a division-level fallback when the division-by-procedure cell is empty, or record the cell change in a dated B1 revision."
+  },
+  {
+   "id": "protocol-8",
+   "title": "Cross-fitted calibration scores fold A with a calibrator fitted on the later fold B",
+   "file": "C:/Users/markc/Downloads/ukraine/analysis/studies/14_bid_intelligence/fit_validate.py",
+   "line": 462,
+   "severity": "minor",
+   "category": "leakage",
+   "failure_scenario": "For Platt and isotonic, llA comes from a calibrator fitted on fold B (2024 H2 for stage F, 2025 Q4 for stage I) and applied to fold A (2024 H1, 2025 Q3). Half of each calibration's selection criterion therefore comes from a direction that never happens in production, where calibrators are always fitted on the past. That half also feeds the model choice whenever a model's best calibration is not 'none'. In addition, the fold B model was trained on fold A's evaluation window. B1 says only 'fitted out of fold', so this is compliant, but outcomes from a later window reach the score of the earlier fold.",
+   "evidence": "Inspected: fit_validate.py:457-463. Reproduced offline: stage F evaluation base rates 0.3980 (fold A) and 0.3892 (fold B); stage I 0.3906 (fold A) and 0.4022 (fold B). The two directions face opposite drifts.",
+   "suggested_fix": "Choose the calibration forward only (fit on A, score on B), or report both directions and decide on the forward one. Record the rule in B1."
+  },
+  {
+   "id": "protocol-9",
+   "title": "The calibration gate silently skips procedure slices with fewer than 200 bids",
+   "file": "C:/Users/markc/Downloads/ukraine/analysis/studies/14_bid_intelligence/bid_eval.py",
+   "line": 141,
+   "severity": "minor",
+   "category": "protocol",
+   "failure_scenario": "slice_table drops slices with fewer than 200 rows, and gates() checks only the slices that remain. B1's 'every procedure' rule is therefore never checked for aboveThresholdUA or aboveThresholdEU, yet the engine serves those procedures under a calibration pass. The skipped slices are not listed in calibration_detail.",
+   "evidence": "Inspected: bid_eval.py:141; fit_validate.py:300-302. Reproduced offline, procedure rows in the 2025 holdout evaluation: priceQuotation 312,549; aboveThreshold 127,681; belowThreshold 30,033; aboveThresholdUA 13; aboveThresholdEU 6. In 2026: aboveThresholdUA 18, aboveThresholdEU 4.",
+   "suggested_fix": "List skipped procedure slices in calibration_detail and treat those procedures as not validated (relative_only), or state the 200-bid minimum in B1."
+  },
+  {
+   "id": "protocol-10",
+   "title": "The calibration intercept is the joint-fit intercept, not calibration-in-the-large, so the \u00b10.2 gate is confounded with the slope",
+   "file": "C:/Users/markc/Downloads/ukraine/analysis/studies/14_bid_intelligence/bid_eval.py",
+   "line": 40,
+   "severity": "minor",
+   "category": "correctness",
+   "failure_scenario": "calibration_line returns a from the fit y ~ a + b*logit(p). That is the miscalibration at p = 0.5, and it moves with the slope. The project's forecast code reports the calibration intercept as calibration-in-the-large: the log-odds shift at a fixed slope of 1. Two examples where the joint intercept fails the gate while calibration-in-the-large passes: at a base rate of 0.398, a model with slope 1.175 and a calibration-in-the-large of +0.15 (pred/obs 0.928, inside its gate) gets a joint intercept of +0.235. At a base rate of 0.286, slope 0.82 with -0.15 gives -0.249. The calibration gate can therefore fail when the miscalibration is only in the slope. The 'calibration intercept' in B1 also means something different from what the F-series reports.",
+   "evidence": "Inspected: bid_eval.py:33-41; analysis/studies/12_sanction_forecast/phase3_analysis.py:84-88 (calib_intercept, documented as calibration-in-the-large). Reproduced on synthetic data (intercept_check.py): base 0.398, slope 1.175, calibration-in-the-large +0.150 gives a joint intercept of +0.235, which fails the gate where the other definition passes; base 0.286, slope 0.818, -0.150 gives -0.249.",
+   "suggested_fix": "Report and gate on the calibration-in-the-large intercept (an offset logistic fit, or the brentq shift used in phase3_analysis), keep the joint-fit slope, and state the definition in B1."
+  },
+  {
+   "id": "protocol-11",
+   "title": "The pricing-policy sample is cut by deadline, dropping late-November and December holdout lots",
+   "file": "C:/Users/markc/Downloads/ukraine/analysis/studies/14_bid_intelligence/fit_validate.py",
+   "line": 360,
+   "severity": "minor",
+   "category": "correctness",
+   "failure_scenario": "policies() picks 10,000 random holdout lots, then keeps ev[...].head(20000) in file order, which is sorted by deadline. The picked lots hold 23,534 bids, so the last 3,534 bids are cut, all of them with the latest deadlines. Kept bids end on 2025-11-19, while the picked lots run to 2025-12-31; 8,474 of the 10,000 lots survive and one lot is split. The section 8 comparison therefore leaves out year-end procurement and is not a random sample of holdout lots.",
+   "evidence": "Inspected: fit_validate.py:357-360. Reproduced offline with SEED 20261130 on the local sample: 10,000 lots picked holding 23,534 bids; 20,000 bids kept in 8,474 lots; latest deadline kept 2025-11-19 vs 2025-12-31 picked; 1 lot split.",
+   "suggested_fix": "Shuffle the picked lots and keep whole lots while the cumulative bid count stays at or below n_bids. Never call head() on a frame sorted by time."
+  },
+  {
+   "id": "protocol-12",
+   "title": "The economic-value comparison is omitted for stage I",
+   "file": "C:/Users/markc/Downloads/ukraine/analysis/studies/14_bid_intelligence/fit_validate.py",
+   "line": 511,
+   "severity": "minor",
+   "category": "protocol",
+   "failure_scenario": "B1 section 8 requires a simulated policy comparison on holdout lots and does not restrict it to one stage. policies() runs only when stage == 'final'. The end-to-end test asserts this omission, citing 'B1 section 8 compares policies on final prices', which B1 does not say. The stage I product (initial-submission recommendations) ships with no section 8 evidence.",
+   "evidence": "Inspected: fit_validate.py:511-515; analysis/tests/test_bid_engine.py:368; B1 section 8.",
+   "suggested_fix": "Run policies() for stage I on its 2026 holdout, or record in a dated B1 revision why an initial-price comparison is not meaningful (profit depends on the final price)."
+  },
+  {
+   "id": "protocol-13",
+   "title": "Nothing enforces 'holdout computed once': every rerun gets a new id and repoints current.json",
+   "file": "C:/Users/markc/Downloads/ukraine/analysis/studies/14_bid_intelligence/fit_validate.py",
+   "line": 637,
+   "severity": "minor",
+   "category": "protocol",
+   "failure_scenario": "run_id is a timestamp (line 626), and main() overwrites the stage pointers in current.json after every run (lines 634-637). If a run fails the ranking gate, a small change and a rerun produce a second holdout evaluation, and the second run silently becomes the production model. Nothing checks index.jsonl for an earlier completed holdout of the same stage and protocol. The index line such a check would read has an empty holdout field anyway (F14).",
+   "evidence": "Inspected: fit_validate.py:626-637; bid_eval.py:192-196 (only an existing id is refused).",
+   "suggested_fix": "Before scoring the holdout, read index.jsonl and refuse to continue when a completed experiment for the same stage and protocol exists, unless --correction <reason> is given. Record the reason in the experiment and in CORRECTIONS.md."
+  },
+  {
+   "id": "protocol-14",
+   "title": "Preservation gaps: the holdout summary in index.jsonl is always empty; the parquet lacks the stage, auxiliary outcomes and calibrated development scores; development-fold models are not saved",
+   "file": "C:/Users/markc/Downloads/ukraine/analysis/studies/14_bid_intelligence/bid_eval.py",
+   "line": 221,
+   "severity": "minor",
+   "category": "protocol",
+   "failure_scenario": "finish() writes results.get('holdout', {}).get('overall', {}), but fit_validate stores the holdout under results['holdout']['selected']['overall'], so every index line records holdout: {}. B1 section 9 also requires the stage, the outcomes, raw and calibrated scores, the dataset manifest and the model artifacts. save_preds writes no stage column, only the 'won' outcome, and raw-only predictions for folds A and B. config keeps 6 manifest keys instead of the manifest itself (no ledger, integrity checks, SQL hashes or query ids). Fold A/B models and ablation models are never written.",
+   "evidence": "Inspected: bid_eval.py:219-222; fit_validate.py:420-429, 504 and 571-572. Files written: predictions_{A,B,holdout,fresh}.parquet, selection.json, model_holdout_*.json, calibrators.json, model_production_*.json, config.json, metrics.json and manifest.json.",
+   "suggested_fix": "Index results['holdout']['selected']['overall']. Add stage, rejected and lot_awarded columns and the out-of-fold calibrated development scores. Copy the dataset manifest.json into the experiment. Write the fold models as JSON."
+  },
+  {
+   "id": "protocol-15",
+   "title": "lag_check reuses the actual-date run's calibrators, although its docstring says it refits the calibration",
+   "file": "C:/Users/markc/Downloads/ukraine/analysis/studies/14_bid_intelligence/fit_validate.py",
+   "line": 604,
+   "severity": "minor",
+   "category": "correctness",
+   "failure_scenario": "lag_check refits the chosen model on each lag sample but applies the development_pooled calibrator fitted on the actual-date model's fold predictions. Differences between actual dates and each lag in log loss, pred/obs and slope therefore mix two effects: the history lag itself, and a calibrator fitted to a different model. That can make a lag look better or worse than it is.",
+   "evidence": "Inspected: fit_validate.py:582-584 (docstring: 'refit its chosen model and calibration'), 591 and 604.",
+   "suggested_fix": "Refit folds A and B on each variant and fit that variant's own pooled calibrator, or compare raw-score metrics only (AUC, raw log loss) and say so."
+  },
+  {
+   "id": "protocol-16",
+   "title": "The freshness gate is missing from the API path",
+   "file": "C:/Users/markc/Downloads/ukraine/platform/apps/api/app/services/bid.py",
+   "line": 95,
+   "severity": "minor",
+   "category": "train-serve",
+   "failure_scenario": "B1 section 7 requires a warning when live feature data are more than 14 days old. The dashboard checks data_age_days, but the API's price() never does. API callers get recommendations from a static table (MC_BIDV2_BIDS_V20261130 is built once) with no staleness signal. data_age_days also measures when the table was created, not how recent the source feed was at build time.",
+   "evidence": "Inspected: platform/apps/api/app/services/bid.py:83-114 (no age check); analysis/lib/bidintel/history.py:96-110; analysis/dashboard/bid_tool.py:102-105 (the dashboard's warning).",
+   "suggested_fix": "Call H.data_age_days in price() and return a freshness warning field when the age exceeds 14 days. Base the age on the source's MAX(dateModified) or on the feed sync time recorded at build."
+  },
+  {
+   "id": "protocol-17",
+   "title": "Lot-bootstrap intervals cover only AUC, pred/obs, log loss, Brier and AUC minus M1",
+   "file": "C:/Users/markc/Downloads/ukraine/analysis/studies/14_bid_intelligence/fit_validate.py",
+   "line": 282,
+   "severity": "minor",
+   "category": "protocol",
+   "failure_scenario": "B1 section 6 lists 95% lot-bootstrap intervals among the reported results. stats() bootstraps only five quantities. PR AUC, Brier skill, calibration slope and intercept, ECE and top-scored-bidder accuracy are reported as bare point estimates for both the holdout and the fresh window. The calibration slope and intercept are then read without their uncertainty.",
+   "evidence": "Inspected: fit_validate.py:281-288.",
+   "suggested_fix": "Add weighted versions of these statistics to stats(): average precision with sample_weight, weighted Brier skill, a weighted logistic calibration line, weighted ECE and weighted top-bidder accuracy."
+  },
+  {
+   "id": "engine-1",
+   "title": "Range and unstable states still return and display the single-price optimum",
+   "file": "platform/apps/api/app/services/bid.py",
+   "line": 109,
+   "severity": "major",
+   "category": "protocol",
+   "failure_scenario": "An alternative calibration moves the expected-profit optimum by 19 points. The state is 'unstable', which B1 section 7 and the engine docstring define as abstain. svc.price still returns optimum.best_ratio 0.81, best_bid 52,221, best_p 0.811, best_expected_profit 10,973 and the cost-sensitivity prices. The dashboard (bid_tool.py 177-196) shows the best_p and expected-profit KPIs, draws a vertical line at 81% and writes 'Best price 81.0% of budget' into the downloadable report. When an alternative finds no profitable price (agree_on_bidding False), stab has no min/max, so the 'range' KPI collapses to the primary's point price. In state 'range' the API also returns the point price instead of only a range.",
+   "evidence": "reproduced: scratchpad/skeptic/exp4_states.py gives API state 'unstable' with spread_pp 19.0 and the optimum present. engine.recommend attaches out['optimum'] (line 167) and out['sensitivity'] (line 170) before the stability gate (171-182). svc.price copies optimum, sensitivity and the expected-profit curve whenever present (106-113), with no state check. The API docstring (lines 9-10) claims that numbers a failed gate withholds are absent. The API test test_disagreeing_alternative_gives_a_range asserts only the state.",
+   "suggested_fix": "In engine.recommend, for 'range' replace the optimum with {'range': (min, max)} and drop best_* and the sensitivity point prices. For 'unstable' drop optimum, sensitivity and expected_profit. In the dashboard, show the vline, best_p, expected profit and the 'Best price' report line only when state == 'recommend'. Add engine and API tests asserting these keys are absent for range and unstable."
+  },
+  {
+   "id": "engine-2",
+   "title": "The shipped final-stage model and calibrator are not the pair the gates certified",
+   "file": "analysis/studies/14_bid_intelligence/fit_validate.py",
+   "line": 556,
+   "severity": "major",
+   "category": "protocol",
+   "failure_scenario": "Stage final ships prod[winner], refit on 2022-2025, with prod_cals fitted on the 2025 scores of a different model, the holdout fit (line 528). Its gates come from g: the 2022-2024 holdout model with development-fold calibrators (line 556). The out-of-time check of the shipped pair (results['fresh']['gates_if_applied'], line 542) is computed but only printed by report_b2. Suppose the refit M3 trains more rounds and sharpens its scores, so the transferred calibrator pushes 2026 predicted/observed outside 0.9-1.1 and the fresh calibration gate fails. The product still shows calibrated probabilities and recommendations. The dashboard (bid_tool.py 212-217) and /bid/status (services/bid.py 64-67) print 'trained on 2022-01-01..2026-01-01' next to 'Held-out year: ROC AUC ...'. That held-out year is 2025, which lies inside the shipped model's training window.",
+   "evidence": "inspected: code path at fit_validate.py 521-560. grep shows gates_if_applied is used only at fit_validate.py 542 and report_b2.py 116. unavailable: the size of the shift, because no run artifacts exist locally (data/gold/bid/models is absent).",
+   "suggested_fix": "For stage final, set primary['gates'] from the fresh evaluation of the shipped pair (gates_if_applied), or ship the holdout model. Store the fresh metrics as the bundle's evaluation summary and label the holdout metrics as belonging to the 2022-2024 fit."
+  },
+  {
+   "id": "engine-3",
+   "title": "expected_rivals is a per-lot mean used as the number of rivals a bid faces (B0b, M4, rivals KPI)",
+   "file": "analysis/lib/bidintel/features.py",
+   "line": 107,
+   "severity": "major",
+   "category": "correctness",
+   "failure_scenario": "lambda = b_mean_bidders - 1 (else mk_bidders - 1) is a mean over lots. Bids sit disproportionately in crowded lots, so the rivals a bid faces average E[N^2]/E[N] - 1. Two places treat lambda as the bid's rival count. B0b = 1/(1+lambda) (engine.py 85, fit_validate.py 214) therefore overstates win chances. M4's P(lowest) = exp(-lambda G(r)) (model.py 84, 92) is too flat in price and handicapped in the mechanical choice. The benchmarks_only KPI ('rivals expected'), the competition scenarios and every API response (benchmarks.expected_rivals, b0b) carry the understated value.",
+   "evidence": "inspected: scratchpad/skeptic/exp3_sample.py and exp3b_b0b.py on data/gold/bid/v2/actual/sample.parquet. The manifest SQL hashes match the current code. On the 2025 holdout, mean expected_rivals is 1.28, while the mean rivals actually faced (eval_n_bids - 1) is 3.53. B0b mean 0.468 vs observed win rate 0.391, pred/obs 1.20. By procedure: priceQuotation 0.452 vs 0.314 (pred/obs 1.44), aboveThreshold 0.91, belowThreshold 0.97. Over the whole sample, the lot-level mean(n)-1 is 1.218 and the bid-level mean(n-1) is 3.022.",
+   "suggested_fix": "In both pit_sql and history.SQL, compute the bid-level rival mean per buyer and per market cell as SUM(n_bids*(n_bids-1))/SUM(n_bids). Use it in expected_rivals and keep b_mean_bidders as a feature. Re-run the M4 and B0b candidates."
+  },
+  {
+   "id": "engine-4",
+   "title": "Expected profit subtracts a cost of unspecified VAT basis from a bid on the tender's VAT basis",
+   "file": "analysis/lib/bidintel/engine.py",
+   "line": 103,
+   "severity": "major",
+   "category": "correctness",
+   "failure_scenario": "When the tender's budget includes VAT, the bid does too (B0: bid/budget needs no VAT adjustment). The cost input carries no VAT basis: 'Your cost, UAH' in bid_tool.py line 81, 'cost to deliver' in routers/bid.py line 23. The context has no VAT flag. Take a VAT payer entering a net cost of 900,000 against a VAT-inclusive budget of 1,200,000. The tool recommends 84% with simulated EP +60,715, but the real net EP at that price is -33,731, and the optimum on a consistent basis is 94.5%. At a net cost of 1,020,000 the engine recommends 90% (EP +13,362) where the correct answer is no_bid.",
+   "evidence": "reproduced: scratchpad/skeptic/exp5_vat.py, using the test curve p = 1/(1+exp(25(r-0.85))). grep finds no VAT handling in engine.py, bid_tool.py, services/bid.py or routers/bid.py.",
+   "suggested_fix": "Ask whether the budget includes VAT and whether the bidder pays VAT, or require the cost on the budget's basis. Convert the cost before optimize, and state the basis in the report and the API response."
+  },
+  {
+   "id": "engine-5",
+   "title": "The API skips the freshness gate; the dashboard measures table build time, not data recency",
+   "file": "platform/apps/api/app/services/bid.py",
+   "line": 97,
+   "severity": "major",
+   "category": "protocol",
+   "failure_scenario": "B1 section 7 requires a warning when live feature data are older than 14 days. svc.price never calls history.data_age_days. Its response has no asof, history_through or data age, so an API caller pricing a lot weeks after the V20261130 snapshot gets no warning. The dashboard's check (history.py 96-97) reads INFORMATION_SCHEMA.TABLES.created. A rebuild from a stale MC_FEED_TENDERS therefore reads as fresh.",
+   "evidence": "inspected: grep for data_age and fresh in services/bid.py and routers/bid.py finds nothing. history.SQL already returns history_through = MAX(av) (history.py line 54), but the API discards it.",
+   "suggested_fix": "In svc.price, compute data age from history_through or from the source feed's MAX(dateModified). Return data_age_days, history_through, asof and a stale flag. Use the same measure in the dashboard."
+  },
+  {
+   "id": "engine-6",
+   "title": "Live history counts lots that have no decision in the snapshot as decided non-wins",
+   "file": "analysis/lib/bidintel/history.py",
+   "line": 29,
+   "severity": "minor",
+   "category": "train-serve",
+   "failure_scenario": "When the snapshot has no active award for a lot, avail falls back to its first award decision, else deadline + 30 days. In training, a lot awarded later enters history only at its actual active-award date, with its final outcome. At serving, a lot still undecided in the snapshot (or rejected once with no active award yet) enters h once that fallback is earlier than asof, with won = 0 for the eventual winner. The effects: f_bids and fb_bids rise without wins, b_award_rate falls, and fb_new can flip to 0. The effect grows with snapshot age.",
+   "evidence": "inspected: history.py 23-29 vs build_bid_dataset_v2.py 114 and 155. The manifest lists 1,542 target bids from 2026 still pending at the snapshot (aboveThreshold 1,129, belowThreshold 152, priceQuotation 261). Serving counts these as non-wins once deadline + 30 days has passed. reported (docs/bid/B0_data_audit.md section 5): aboveThreshold award delay has median 4 days, p90 11, and 1.2% above 30 days. This bounds the effect when asof equals the snapshot date.",
+   "suggested_fix": "Add tender_status, lot_status and lot_awarded to s. Treat lots pending at the snapshot as not yet available, in history.SQL and, for symmetry, in pit_sql's h."
+  },
+  {
+   "id": "engine-7",
+   "title": "Live features are dated at 'now'; training features are dated at the bid deadline",
+   "file": "analysis/lib/bidintel/history.py",
+   "line": 76,
+   "severity": "minor",
+   "category": "train-serve",
+   "failure_scenario": "Four reference dates differ between live and training features. m is asof.month instead of MONTH(deadline). fb_days_since is counted to asof instead of the deadline (line 37). prev_year is asof.year - 1 instead of YEAR(deadline) - 1 (line 69). History is cut at asof, not at the deadline. A lot priced on 28 December with a 5 January deadline gets December seasonality and market statistics from two years back.",
+   "evidence": "inspected (scratchpad/skeptic/exp3_sample.py, local sample): publication-to-deadline is 4 days at the median (p90 10). For 11.8% of bids, the midpoint of the bidding window falls in a different month from the deadline.",
+   "suggested_fix": "Take the lot's deadline (or tender id) as an input and use it for m, prev_year and the DATEDIFF reference. Keep asof only as the availability cutoff."
+  },
+  {
+   "id": "engine-8",
+   "title": "Sensitivity table ignores the user's minimum margin and minimum win chance",
+   "file": "analysis/lib/bidintel/engine.py",
+   "line": 142,
+   "severity": "minor",
+   "category": "correctness",
+   "failure_scenario": "With min_p = 0.8 the recommendation is 81% (p 0.811). sensitivity() calls _best_ratio without min_margin or min_p. Its 'cost +5%' and '+10%' rows show 81.5%, where p = 0.791 is below the user's minimum.",
+   "evidence": "reproduced: the min_p=0.8 check in scratchpad/skeptic/exp4_states.py failed. sensitivity (139-144), called at line 170, passes no constraints, while model_stability (171-172) does.",
+   "suggested_fix": "Pass min_margin and min_p through sensitivity() to _best_ratio."
+  },
+  {
+   "id": "engine-9",
+   "title": "Optimum clamped at the 50% grid floor is reported as an 'ok' optimum and passes the stability gate",
+   "file": "analysis/lib/bidintel/engine.py",
+   "line": 27,
+   "severity": "minor",
+   "category": "correctness",
+   "failure_scenario": "GRID starts at 0.50, but support cells can extend lower. Take a cell whose 5th percentile is 0.38, with cost at 15% of budget. The primary and four alternative calibrations all return 0.50 with reason 'ok', so the spread is 0.0 points and the state is 'recommend'. The optimum over the support band is 0.435, with expected profit 16,162 against 13,060 at 0.50.",
+   "evidence": "reproduced: scratchpad/skeptic/exp7_floor.py (synthetic steep price-only logistic). inspected (local sample, exp3_sample.py): 89 of 340 cells with at least 200 bids have q5 < 0.5 (442,993 bids), and 3.6% of bids are priced below half the budget.",
+   "suggested_fix": "Build the grid over the support band, e.g. max(0.05, q1) to min(1.2, q99). Alternatively, flag best at either grid end as a boundary solution and never return 'recommend' for it."
+  },
+  {
+   "id": "engine-10",
+   "title": "Competition scenarios do nothing when buyer and market bidder counts are missing",
+   "file": "analysis/lib/bidintel/engine.py",
+   "line": 57,
+   "severity": "minor",
+   "category": "correctness",
+   "failure_scenario": "Consider a new buyer (b_mean_bidders None) in a CPV/procedure cell with no prior-year market rows (mk_bidders None). scenario() leaves the context unchanged, and features and expected_rivals fall back to params['mk_bidders']. The 'half' and 'twice the competition' curves then equal the base curve, and sensitivity x0.5/x2 equals the recommendation, implying robustness that was never tested. Separately, a b_mean_bidders below 1 is raised to 1.0 even at x1.",
+   "evidence": "reproduced: scratchpad/skeptic/exp4_states.py gives identical x0.5, x1 and x2 curves, and sensitivity competition {'x0.5': 0.815, 'x2': 0.815} equal to the best price 0.815. inspected (manifest nulls, sample): b_mean_bidders is null in 6,126 rows and mk_bidders in 13,640.",
+   "suggested_fix": "In scenario(), fill the fallbacks first (b_mean_bidders, then mk_bidders, then params['mk_bidders']), then scale. Leave values below 1 unchanged at competition 1."
+  },
+  {
+   "id": "engine-11",
+   "title": "policies() cuts the holdout sample with head(), dropping the end of the year",
+   "file": "analysis/studies/14_bid_intelligence/fit_validate.py",
+   "line": 360,
+   "severity": "minor",
+   "category": "protocol",
+   "failure_scenario": "The n_bids // 2 randomly picked lots usually carry more than n_bids bids. .head(n_bids) on the deadline-ordered frame then drops the latest part of 2025 and splits lots. The simulated policy comparison omits the last weeks of the holdout year.",
+   "evidence": "inspected (scratchpad/skeptic/exp3_sample.py section e, local sample): a replica keeps 20,000 of 23,981 bids and drops every bid after 2025-11-14. Counts are approximate because lot codes differ from fit_validate.load().",
+   "suggested_fix": "Shuffle the picked lots and add whole lots until n_bids is reached, or drop the row cap."
+  },
+  {
+   "id": "engine-12",
+   "title": "Budget band at exact powers of ten may differ between Python and Snowflake",
+   "file": "analysis/studies/14_bid_intelligence/fit_validate.py",
+   "line": 322,
+   "severity": "minor",
+   "category": "train-serve",
+   "failure_scenario": "engine.budget_band uses np.log10, so 1,000,000 gives 6.0 and band 6. The support table uses FLOOR(LOG(10, budget)). If Snowflake evaluates this as ln(x)/ln(10), 1,000,000 gives 5.999999999999999 and band 5. Bids with a budget of exactly 1,000,000 would then sit in band 5, while a live query with that budget reads band 6.",
+   "evidence": "unavailable (not verified; no warehouse query allowed now). In Python, math.log(1e6)/math.log(10) = 5.999999999999999. inspected: 3,080 bids in the local sample have a budget of exactly 1,000,000. To verify: SELECT FLOOR(LOG(10, 1000000)).",
+   "suggested_fix": "Define bands by explicit thresholds in both places: CASE WHEN budget < 1e4 THEN 3 WHEN budget < 1e5 THEN 4 ... in SQL, and np.searchsorted on the same edges in Python."
+  }
+ ],
+ "verdict": {
+  "verdicts": [
+   {
+    "id": "leakage-1",
+    "real": true,
+    "severity": "major",
+    "reasoning": "Confirmed. build_bid_dataset_v2.py:46/49/91 take value.amount, the post-auction price, as final_amount. features.py:27 maps stage final to ratio_final. That makes features.py:5 ('every input is known at the bid deadline') and B1 Q1 ('final price = walk-away price') false for auction procedures. Reproduced offline on the local sample (sha b7e873a852fb12d8), 2025-26 bids with both prices. 52.3% of bids in 2+ bid auction lots end below their initial price; the share is 0.01% in single-bid auction lots and 0% in price quotations. In 73,505 complete 2+ bid auction lots with one winner, the lowest final price picks the winner in 74.9% of lots, against 66.0% for the lowest initial price. So the auction inflates B1 section 6 top-scored-bidder accuracy for these lots. Cross-lot price-only AUC is 0.555 for the final price and 0.567 for the initial price, so the ranking and calibration gate metrics are not inflated. 2+ bid auction rows are 62.7, 43.3, 26.2, 20.4 and 17.6% of stage-F rows for 2022-2026. The material problem is in the product: the optimizer treats the final price as the bidder's choice, but in an auction the runner-up sets the winner's final price. P(win | final=r) is not P(win | walk-away=r), so the expected-profit optimum for auction lots is biased. The M4 'lowest' split is a training-label partition, not a prediction-time input, so that part of the claim is not a leak. Not a blocker: price quotations (66% of 2025 evaluation rows) and single-bid lots are unaffected. Verifier scripts are in C:\\Users\\markc\\AppData\\Local\\Temp\\claude\\02565c090ca90910\\fe028409-cd57-4d8d-b7cb-1c8b02f852a0\\scratchpad\\skeptic\\verify\\ (this check: v_sample.py).",
+    "fix": "Issue a dated B1 v2 with a CORRECTIONS.md line that drops the walk-away equivalence, and correct features.py:5 and fit_validate.py:2-4. Report the stage-F lot checks (top-scored-bidder accuracy, summed p per lot) separately for price quotations, single-bid lots and 2+ bid auction lots. For auction procedures, either withhold the stage-F point recommendation and send users to stage I, or label it as conditional on the realized auction price. Keep stage-F recommendations for price quotations."
+   },
+   {
+    "id": "leakage-2",
+    "real": true,
+    "severity": "major",
+    "reasoning": "Confirmed. refresh_live.py:88 KEEP_STATUS leaves out 'cancelled', and lines 215-216 filter on the listing's current status. refresh_log.jsonl shows the whole catch-up from 17 Apr to 25 Nov ran on 24 Nov 2026, so every tender was seen in its November state. Cancelled tenders created after the BRONZE cut never reach MC_FEED_TENDERS, and BRONZE tenders cancelled later stay frozen and are dropped as outcome_pending. Reproduced exactly on the sample. Share of decided bids in lots with no award and no rejection, for 2022-23, 2024, 2025, 2026 Q1, Apr 2026 and May-Oct 2026: auction procedures 5.26, 2.57, 2.08, 1.76, 0.35 and 0.00%; price quotations 2.13, 1.61, 1.19, 0.82, 0.48 and 0.00%. In 2025 the won rate is 0.5439 with these lots and 0.5554 without them (auctions), and 0.3140 vs 0.3177 (price quotations). The pending share is 0.29% in Mar 2026 and 0.57% in Apr 2026, against 0.05-0.07% in other months. Why it matters: the lot-bootstrap 95% CI of pred/obs on the 2026 windows is only about \u00b10.25% (v_ci.py). This roughly 1% base-rate shift can therefore decide on its own whether the 'interval contains 1' calibration condition passes, for the stage-I holdout and the stage-F fresh window. 2026 history features (b_award_rate, f_bids, b_lots) also lose these lots.",
+    "fix": "Add 'cancelled' to KEEP_STATUS and re-sync the feed from 17 April 2026. This also refreshes BRONZE tenders cancelled after the cut. Then rebuild BIDS and the PIT tables. Until then, end the stage-I holdout and the stage-F fresh window at 2026-03-31, or report them with the gap stated. Add a build check that fails on a month-to-month cliff in the share of no-award, no-rejection lots and in the outcome_pending share. Record feed_reached and the status filter in the manifest. Correct the B0 section 3 wording."
+   },
+   {
+    "id": "leakage-3",
+    "real": true,
+    "severity": "minor",
+    "reasoning": "Confirmed. The lo CTE (line 103) takes MIN(adate) over every award status, and avail (line 114) uses it when there is no active award. Later rejections and the lot's final no-award status (feeding f_rejected, fb_rejected and b_award_rate) are therefore dated to the first decision. B1 section 2 prescribes 'first award decision', so the code follows the protocol and the protocol leaks. Reproduced: 14,804 of 901,876 decided lots (1.64%) are affected, with 21,989 later rejections (1.10% of decided bids). No sample lot has 2+ winners, which fits lots with an active award being unaffected (checked, sound). Leak-window lengths cannot be measured locally because the sample has no award dates. Rejection cascades typically take days, so the effect is small.",
+    "fix": "For lots without an active award, use MAX(adate), the last decision, as the availability date. Record the change in a dated B1 revision."
+   },
+   {
+    "id": "leakage-4",
+    "real": true,
+    "severity": "minor",
+    "reasoning": "Confirmed. In the lag variants, AVAIL (lines 126-127) and av (line 155) use deadline + k for every lot, so a lot decided after k days enters history early with its final outcome. The 30-day fallback at line 114 likewise counts award-less lots as all-loss from day 30, while lots awarded later wait for their award date. B0 section 5 (reported) bounds the size: the first active award comes after 30, 60 and 90 days for 1.2, 0.2 and 0.03% of aboveThreshold lots. The lags are sensitivity checks only, but lag_check compares them with the actual-date run, so lag30 is slightly flattered.",
+    "fix": "For the lag variants use GREATEST(DATEADD(day, k, deadline), avail), so a lag can only delay history. For award-less lots, take availability from the cancellation or unsuccessful-status date instead of deadline + 30."
+   },
+   {
+    "id": "leakage-5",
+    "real": true,
+    "severity": "minor",
+    "reasoning": "Confirmed. history.py:68-69 sets asof = now and prev_year = asof.year - 1, :76 sets m = asof.month, and :37 counts DATEDIFF to asof. The build uses the deadline at build_bid_dataset_v2.py:197, 202 and 211. Neither caller passes a deadline (services/bid.py:89, bid_tool.py:44). The effects are small because deadlines are usually only days away, and prev_year differs only across New Year. Also checked and sound: the PIT ASOF joins are strict (t.deadline > av, with av at least deadline + 1 s), so no bid sees its own lot, and market statistics use YEAR(av)+1.",
+    "fix": "Add the lot's deadline (or tender id) as an input to H.params/assemble and both callers. Use it for m, prev_year and the fb_days_since reference, and keep asof as the availability cutoff."
+   },
+   {
+    "id": "protocol-1",
+    "real": true,
+    "severity": "major",
+    "reasoning": "Confirmed. For stage final, the shipped bundle is the 2022-2025 refit (prod[winner]) scored through prod_cals, which were fitted on the 2022-2024 model's 2025 scores (line 528). Its gates, gate_detail and holdout_summary come from g and rep, which describe the 2022-2024 model with the dev-pooled calibrator (lines 555-559). gates_if_applied (line 542) is only printed (report_b2.py:116), and main() line 633 copies the holdout gates. Base rates reproduced: 0.3911 in 2025 vs 0.4325 in 2026 (manifest full table: 0.3917 vs 0.4318). I replicated this exact path offline with M2 and Platt calibration (v_prod_gate.py). The gated pair on 2025 has pred/obs 0.997 (CI 0.995-0.999) and slope 1.012. The shipped pair on 2026 has pred/obs 0.956 (CI 0.955-0.958), slope 0.962 and intercept +0.091. The pair that ships is materially less well calibrated than the pair the gate certified. In addition, the dashboard (bid_tool.py:212-217) and /bid/status label 2025 metrics as 'held-out' next to a trained_window of 2022-01-01..2026-01-01, which contains 2025 (engine-2's point). Stage I is sound: it ships exactly its gated model and calibrator.",
+    "fix": "Either ship the gated 2022-2024 model with its calibrator for stage final, or, with a dated B1 v2 and a CORRECTIONS line, set primary gates, gate_detail and the evaluation summary from results['fresh'] for the exact shipped model and calibrator. Record in the bundle which window set the gates. Relabel the dashboard and API so 'held-out' metrics always come from a window outside trained_window."
+   },
+   {
+    "id": "protocol-2",
+    "real": true,
+    "severity": "minor",
+    "reasoning": "Confirmed formula error at bid_eval.py:55. The Brier score of always forecasting ref on rows with rate ybar is (ref-ybar)^2 + ybar(1-ybar), not ref(1-ref), and fit_validate always passes the training base rate. Reproduced reference values (code vs correct): stage-F holdout 0.2429 vs 0.2387; its new-supplier slice 0.2429 vs 0.2237 and returning slice 0.2429 vs 0.2477; stage-F fresh 0.2409 vs 0.2462; stage-I holdout 0.2389 vs 0.2469. A sanity check fails too: B0a, the reference forecast itself, gets skill +0.017 (stage F) and -0.033 (stage I) instead of 0. I grade it minor rather than major: no gate, selection or product state uses Brier skill. For models with AUC around 0.8 the headline skill is off by about 0.01-0.025, and slices by more. The wrong value is still served in holdout_summary.",
+    "fix": "Set ref_brier = np.mean((ref - y) ** 2) and brier_skill = 1 - brier / ref_brier. Add unit tests that B0a's skill is exactly 0 and that a case with ref != ybar gives the right value."
+   },
+   {
+    "id": "protocol-3",
+    "real": true,
+    "severity": "major",
+    "reasoning": "Confirmed and measured. The identities reproduce: max|lr - lr_rel - log_mk_ratio| = 2.2e-16. With 'firm' removed, fb_win_rate equals the firm's shrunken overall win rate on new-to-buyer rows, 37.3% of the 2025 holdout (max diff 1.1e-16; correlation 0.903 over all rows). Offline M2 refits on the stage-F holdout (v_ablation.py) give a full-model AUC of 0.7975. 'No firm history' as coded drops AUC by 0.0022 (log loss +0.0021). With fb_win_rate shrunk to the base rate instead, the drop is 0.0366 (log loss +0.0320), so the coded ablation understates firm history about 17-fold. 'Price only' as coded keeps lr_rel and reaches AUC 0.5985, against 0.5652 with M1's columns: it is price plus the market ratio and disagrees with M1. The 'no market' leak is real in mechanism but immaterial for M2 here (drop about 0 either way). The familiarity ablation, B1's headline, is clean (checked, sound). The ablations are reported only, but this changes the qualitative conclusion about firm history.",
+    "fix": "Make each family self-contained. When 'firm' is absent, shrink fb_win_rate toward params['base_win']. Compute lr_rel only when 'market' is present, and give 'price only' exactly M1's columns. When 'market' is absent, fall back to the constant params['mk_bidders'] for b_mean_bidders. Update the B0c callers that read lr_rel from F.build(..., ('price',)): engine.benchmarks, fit_price_bins, benchmarks and policies. Add a test that no removed-family column can be rebuilt from the kept columns."
+   },
+   {
+    "id": "protocol-4",
+    "real": false,
+    "severity": "none",
+    "reasoning": "The premise is true but the consequence is refuted. Reproduced: mean (1-e^-lam)/lam is 0.5870 against an observed cheapest share of 0.4226, and the ZTP rate is 2.089 against a mean lambda of 1.275. But I fitted M4 exactly as fit_structural does and scored it with the ZTP-corrected lambda (v_m4_folds.py). That makes M4 worse on B1's own criterion in every window (ZTP vs shipped): fold A AUC 0.6420 vs 0.6604, Platt log loss 0.6411 vs 0.6333, isotonic 0.6385 vs 0.6320; fold B 0.6698 vs 0.6833, 0.6259 vs 0.6189, 0.6231 vs 0.6171; 2025 holdout 0.6799 vs 0.6946, 0.6211 vs 0.6128, 0.6172 vs 0.6105. Calibration absorbs the level error, and calibration is always a candidate in the mechanical choice, so M4 is not handicapped. The proposed fix would lose by 3-4 times the 0.002 tie margin. The 'too flat' claim is not supported either: after the same Platt map, both variants have nearly the same residuals by price decile (-0.21 to +0.26 vs -0.22 to +0.27). The code also matches B1's wording ('the buyer's or market's expected number of rivals').",
+    "fix": "None needed for validity. Optionally note in model.py that lambda is lot-level mean bidders minus one: a scale that calibration absorbs, not a fitted Poisson rate."
+   },
+   {
+    "id": "protocol-5",
+    "real": true,
+    "severity": "minor",
+    "reasoning": "Confirmed. model.py:92-95 mixes q0 and q1 instead of B1 section 4's P(lowest) x P(not rejected | features). No P(rejected) or P(no award) model is fitted or reported: 'rejected' only feeds base_reject, and lot_awarded is loaded and never used. docs/CORRECTIONS.md has no B1 entry. B1 was committed at 16815ea (00:32) and the engine at 60b9b56 (01:24) the same day, and B1 has not changed since.",
+    "fix": "Either issue a dated B1 v2 that describes the mixture and the dropped auxiliary targets, with a CORRECTIONS.md line, or implement B1's M4 and fit and report P(rejected) and P(no award)."
+   },
+   {
+    "id": "protocol-6",
+    "real": true,
+    "severity": "minor",
+    "reasoning": "Confirmed. In pit_sql, fcd (line 172) sums only won and frd (line 176) only counts bids. features.py:74-80 uses f_*, fc_bids, fc_wins and fr_bids. B1 section 4 lists bids, wins and rejections overall, in the CPV division and in the region. Three components are missing (fc_rejected, fr_wins, fr_rejected), and no dated revision exists.",
+    "fix": "Add fc_rejected, fr_wins and fr_rejected to pit_sql, history.SQL and the firm family, or record the narrower family in a dated B1 revision."
+   },
+   {
+    "id": "protocol-7",
+    "real": true,
+    "severity": "minor",
+    "reasoning": "Confirmed. mk is keyed by (cpv2, method, y_apply) at line 192 and joined on all three at line 211, while B1 defines B0c on the CPV division. Null cells fall back to the global training median (features.py:57-58); the sample manifest has 13,648 null mk_win_ratio rows (0.68%). The finer cell is arguably a stronger benchmark, so this is a protocol-fidelity issue, not a bias.",
+    "fix": "Record the division-by-procedure cell, with its fallback, in a dated B1 revision. Alternatively compute B0c from a division-level median with a division fallback."
+   },
+   {
+    "id": "protocol-8",
+    "real": true,
+    "severity": "minor",
+    "reasoning": "Confirmed at lines 461-462: llA scores fold A (2024 H1 for stage F, 2025 Q3 for stage I) with a calibrator fitted on the later fold B. Fold base rates reproduced: stage F 0.3980 / 0.3892 and stage I 0.3906 / 0.4022, so the two directions face opposite drifts. B1 says only 'fitted out of fold', so the code is compliant. The impact is limited to the choice among none, Platt and isotonic in close cases.",
+    "fix": "Choose the calibration forward only (fit on A, score on B), and record the rule in a dated B1 revision."
+   },
+   {
+    "id": "protocol-9",
+    "real": true,
+    "severity": "minor",
+    "reasoning": "Confirmed. slice_table (bid_eval.py:141) drops slices under 200 rows, and gates() (fit_validate.py:300-302) checks only the slices that remain without listing the skipped ones. Reproduced: the 2025 holdout has 13 aboveThresholdUA and 6 aboveThresholdEU rows (2026: 18 and 4). For stage F, the production support window (2022-2025) includes about 98.5k aboveThresholdUA bids from 2022 (manifest full-table counts). Support cells can therefore pass, and such lots can receive probabilities and recommendations under a calibration pass that never examined them. These procedures are rare in current data, so the finding is minor.",
+    "fix": "List procedures with fewer than 200 evaluation rows in calibration_detail and treat them as not validated (relative_only for those methods), or state the minimum in B1."
+   },
+   {
+    "id": "protocol-10",
+    "real": false,
+    "severity": "none",
+    "reasoning": "The two intercept definitions do differ, but the difference cannot change the gate outcome. The lot-bootstrap 95% CI of pred/obs on the real windows is about \u00b10.4% for the stage-F holdout and \u00b10.25% for the stage-F fresh window and the stage-I holdout (v_ci.py). The calibration gate can therefore pass only when calibration-in-the-large is within about \u00b10.01 logit. With calibration-in-the-large at 0 and slopes at the gate edges (0.8 and 1.2), the joint-fit intercept is -0.08 to +0.08 at base rates 0.39-0.43 and -0.12 to +0.14 at 0.30 (v_intercept.py), always inside \u00b10.2. The finding's examples (calibration-in-the-large \u00b10.15) have pred/obs 0.92-0.93 and fail the pred/obs-interval condition anyway. B1 does not define the intercept, and the joint (Cox) intercept is a standard definition. Side observation outside this list: at these CI widths the 'interval contains 1' rule is very strict. The gated M2+Platt pair already fails it on 2025 (pred/obs 0.997, CI 0.995-0.999).",
+    "fix": "None required. Optionally define the intercept in B1."
+   },
+   {
+    "id": "protocol-11",
+    "real": true,
+    "severity": "minor",
+    "reasoning": "Reproduced exactly with fit_validate's own load, split and seed. 10,000 lots holding 23,534 bids are picked. head(20000) keeps 20,000 bids in 8,474 lots. The latest kept deadline is 2025-11-19, against 2025-12-31 among the picked lots, and 1 lot is split. The parquet is sorted by deadline (verified monotonic).",
+    "fix": "Shuffle the picked lots and add whole lots while the cumulative bid count stays at or below n_bids, or drop the head() cap."
+   },
+   {
+    "id": "protocol-12",
+    "real": true,
+    "severity": "minor",
+    "reasoning": "Confirmed. fit_validate.py:511 runs policies() only for stage final, while B1 section 8 has no stage restriction. test_bid_engine.py:368 asserts the omission and cites a B1 sentence that does not exist. The stage-I product ships without section-8 evidence. Minor, because section-8 results are simulated and gate nothing.",
+    "fix": "Run policies() for stage I on its 2026 holdout, with support from the stage-I window, or record the omission and its reason in a dated B1 revision. Fix the test comment."
+   },
+   {
+    "id": "protocol-13",
+    "real": true,
+    "severity": "minor",
+    "reasoning": "Confirmed. run_id is a timestamp (line 626), ExperimentWriter refuses only an existing id (bid_eval.py:192-196), and main() repoints current.json after every run (lines 634-637). Nothing checks for an earlier completed holdout of the same stage and protocol, so B1 section 5.4 ('computed once') is not enforced, and a rerun silently becomes production. Checked and sound: ExperimentWriter never overwrites an id and writes manifest.json last.",
+    "fix": "Before scoring the holdout, check the experiment index for a completed run of the same stage and protocol, and refuse unless --correction <reason> is given. Record the reason in the experiment and in CORRECTIONS.md."
+   },
+   {
+    "id": "protocol-14",
+    "real": true,
+    "severity": "minor",
+    "reasoning": "Confirmed. finish() (bid_eval.py:221) reads results['holdout']['overall'], but fit_validate stores it under results['holdout']['selected']['overall'], so every index line records holdout {}. save_preds (lines 420-429) writes only OUT_IDS plus won (no stage, rejected or lot_awarded columns) and raw-only scores for folds A and B. config keeps 6 manifest keys, and fold and ablation models are never written. The stage can be recovered from the experiment id and config, so that item is cosmetic.",
+    "fix": "Index results['holdout']['selected']['overall'] and the gates. Add stage, rejected and lot_awarded columns and the out-of-fold calibrated development scores. Copy the dataset manifest.json into the experiment, and write the fold A/B models as JSON."
+   },
+   {
+    "id": "protocol-15",
+    "real": true,
+    "severity": "minor",
+    "reasoning": "Confirmed. The docstring (lines 582-584) says lag_check refits the calibration, but line 591 loads the actual-date run's development_pooled calibrators and line 604 applies them to each lag refit. Differences in log loss, pred/obs and slope therefore mix the lag effect with calibrator transfer. AUC comparisons are unaffected, because Platt calibration is monotone.",
+    "fix": "Refit folds A and B on each variant and fit that variant's own pooled calibrator, or compare raw-score metrics only. Correct the docstring."
+   },
+   {
+    "id": "protocol-16",
+    "real": true,
+    "severity": "major",
+    "reasoning": "Confirmed. services/bid.py price() (lines 83-114) and routers/bid.py never compute data age. history.SQL returns history_through (line 54), but price() calls H.assemble, which drops it, so responses carry no asof, age or stale flag. The dashboard's check (history.py:96-110, bid_tool.py:102-105) reads INFORMATION_SCHEMA.TABLES.created, which is build time. MC_BIDV2_BIDS_V20261130 is a fixed-version CREATE TABLE IF NOT EXISTS snapshot, so from about 14 Dec 2026 every API response will be past B1 section 7's 14-day limit with no warning. Graded major: a B1 gate is missing from the customer-facing path and will fire on every call. Note that history_through = MAX(av) is inflated by the deadline + 30 fallback, so it can overstate recency by up to 30 days. Covers engine-5.",
+    "fix": "In svc.price, compute data age from a source-recency stamp recorded at build: MAX(dateModified) of the snapshot, or the feed_reached value. Return data_age_days, data_through, asof and a stale flag with a warning when the age exceeds 14 days. Use the same measure in the dashboard instead of TABLES.created, and add an API test."
+   },
+   {
+    "id": "protocol-17",
+    "real": true,
+    "severity": "minor",
+    "reasoning": "Confirmed. stats() (lines 281-288) bootstraps only AUC, pred/obs, log loss, Brier and AUC minus M1. PR AUC, Brier skill, calibration slope and intercept, ECE and top-scored-bidder accuracy are bare point estimates, so the slope and intercept gate conditions are read without their uncertainty.",
+    "fix": "Add weighted versions to stats(): average precision with sample_weight, weighted Brier skill, a weighted logistic calibration line, weighted ECE and weighted top-scored-bidder accuracy."
+   },
+   {
+    "id": "engine-1",
+    "real": true,
+    "severity": "major",
+    "reasoning": "Reproduced through the real svc.price with the repo's synthetic fixture (v_engine.py). In state 'unstable' (spread 19.0 points), the response includes optimum.best_ratio 0.81, best_p 0.811, best_expected_profit and the sensitivity point prices. With no alternatives loaded, the state is 'range' and the API still returns the single price. engine.recommend attaches optimum (line 167) and sensitivity (line 170) before the stability gate (lines 171-182), and svc.price copies them whenever present (lines 106-113), contradicting its own docstring (lines 9-10). In the dashboard (bid_tool.py:177-196), range and unstable states still show best_p and expected profit, draw the vline at the point price and write 'Best price ...' into the downloadable report. When agree_on_bidding is False, stab has no min or max, so the range KPI shows the best price twice. The API unit test (tests/unit/test_bid.py:78-80) asserts only the state. Checked and sound: benchmarks_only and relative_only do withhold p and optimum.",
+    "fix": "In engine.recommend, attach optimum and sensitivity only when the state is 'recommend'. For 'range', attach just (stability min, max), or near_ratio when no alternatives are loaded, with no best_* fields. For 'unstable', attach neither. In bid_tool.py, render best_p, expected profit, the vline and the 'Best price' line only for 'recommend'. Add engine and API tests that these keys are absent for range and unstable."
+   },
+   {
+    "id": "engine-2",
+    "real": false,
+    "severity": "none",
+    "reasoning": "Duplicate of protocol-1 (same code path, fit_validate.py:521-560). Its extra point is confirmed and folded into protocol-1's fix: the dashboard and status label a 'held-out year' that lies inside trained_window. protocol-1 is kept because it carries the reproduced evidence.",
+    "fix": "See protocol-1."
+   },
+   {
+    "id": "engine-3",
+    "real": false,
+    "severity": "none",
+    "reasoning": "The M4 part duplicates protocol-4, whose claimed handicap is refuted: the ZTP lambda lowers M4's AUC and worsens its calibrated log loss in folds A and B and in the holdout. The B0b part is wrong. With a lot-level mean, 1/(1+lambda) is the correct mean win share: on the 2025 holdout, the mean over bids of 1/n is 0.4194, equal to lots/bids. B0b's observed excess (0.468 vs a won rate of 0.391) has three causes: buyer-history lambda is below current lot sizes (1.275 vs 1.384), Jensen's inequality over heterogeneous lambda, and 5% of bids sit in unawarded lots. Size bias is not one of them. The proposed size-biased lambda (3.526) would give B0b of about 0.221 (pred/obs 0.57). The 'rivals expected' KPI matches B1's B0b definition.",
+    "fix": "None. Do not apply the proposed change to expected_rivals."
+   },
+   {
+    "id": "engine-4",
+    "real": true,
+    "severity": "major",
+    "reasoning": "Reproduced exactly (v_engine.py), using the test curve with a VAT-inclusive budget of 1,200,000. With a net cost of 900,000, the engine picks 84% with a simulated expected profit of 60,715, while the real net expected profit at that price is -33,731 and the optimum on a consistent basis is 94.5%. With a net cost of 1,020,000, it picks 90% (expected profit 13,362) where the consistent answer is no_bid. engine.optimize (line 103) subtracts the cost from a bid on the tender's VAT basis (B0 section 3). Neither input (bid_tool.py:81, routers/bid.py:23) nor the context states a basis. vat_included exists in the BIDS table but is not carried to the PIT table or the context. For a VAT payer entering a net cost, the phantom margin is 1/6 of the bid.",
+    "fix": "Carry vat_included into the context, or ask whether the budget includes VAT. Ask whether the bidder pays VAT, or require the cost on the budget's basis. Convert the cost (for example, cost x 1.2 for a VAT payer on a VAT-inclusive budget) before optimize, and state the basis in the API response and the report."
+   },
+   {
+    "id": "engine-5",
+    "real": false,
+    "severity": "none",
+    "reasoning": "Duplicate of protocol-16: the same missing freshness check in svc.price and the same build-time age measure in the dashboard. Its useful detail, that history_through is returned but discarded, is folded into protocol-16's reasoning and fix.",
+    "fix": "See protocol-16."
+   },
+   {
+    "id": "engine-6",
+    "real": true,
+    "severity": "minor",
+    "reasoning": "Confirmed. history.SQL's s and h (lines 23-29) keep every lot with av < asof. av falls back to the first award record and then to deadline + 30 days. first_award_date is a MIN over all award statuses, including 'pending', so a lot still in qualification at the snapshot enters serving history as all-loss from its pending award's date, and a lot with no award record enters after 30 days. Training lots instead enter at their eventual award date with their true outcome. The manifest lists 1,542 pending 2026 target bids (aboveThreshold 1,129, belowThreshold 152, priceQuotation 261). The effect grows as the snapshot ages.",
+    "fix": "Add tender_status, lot_status and lot_awarded to s, and treat lots pending at the snapshot as not yet available. Do this in history.SQL and, for symmetry, in pit_sql's h."
+   },
+   {
+    "id": "engine-7",
+    "real": false,
+    "severity": "none",
+    "reasoning": "Duplicate of leakage-5: the same asof-vs-deadline skew in history.py (month, prev_year, DATEDIFF reference). leakage-5 is kept because it gives the exact lines on both sides and the callers.",
+    "fix": "See leakage-5."
+   },
+   {
+    "id": "engine-8",
+    "real": true,
+    "severity": "minor",
+    "reasoning": "Reproduced. With min_p = 0.8 the recommendation is 0.81 (p 0.811), but the sensitivity rows for cost +5% and +10% show 0.815 with p 0.791. sensitivity() (lines 139-144) calls _best_ratio without min_margin or min_p, while model_stability (lines 171-172) passes them. The table is reported only, never gating.",
+    "fix": "Pass min_margin and min_p from recommend() through sensitivity() to _best_ratio."
+   },
+   {
+    "id": "engine-9",
+    "real": true,
+    "severity": "minor",
+    "reasoning": "Reproduced with a steep price-only curve, a support q5 of 0.38 and a cost of 15% of budget. The state is 'recommend' at 0.50 with reason 'ok', and all four alternatives also return 0.50 (spread 0), while the optimum over the support band is 0.435 (expected profit 16,162 vs 13,060). On such a curve the floor binds only when the cost is below about 40% of budget (cost 0.30 gives an optimum of 0.465; cost 0.40 gives 0.50). On the sample, 89 of 340 cells with at least 200 bids have q5 < 0.5 (442,993 bids), and 3.6% of usable bids are below half the budget.",
+    "fix": "Build the grid over the support band (for example from max(0.05, q1) to min(1.0, q99)), or flag an optimum at either grid edge as a boundary solution and never return 'recommend' for it."
+   },
+   {
+    "id": "engine-10",
+    "real": true,
+    "severity": "minor",
+    "reasoning": "Reproduced. With b_mean_bidders and mk_bidders both None, the x0.5, x1 and x2 curves are identical, and the competition sensitivity equals the best price (0.815). Separately, b_mean_bidders of 0.6 becomes 1.0 at x1. The first case needs a new buyer in a CPV/procedure cell with no prior-year lots; both values null is rarer than either one (6,126 and 13,640 null sample rows respectively).",
+    "fix": "In scenario(), fill b_mean_bidders, then mk_bidders, then the bundle's params['mk_bidders'] before scaling, which means passing params in. Return the context unchanged when competition == 1."
+   },
+   {
+    "id": "engine-11",
+    "real": false,
+    "severity": "none",
+    "reasoning": "Duplicate of protocol-11: the same head() cut in policies(). protocol-11 is kept because it reproduces the exact counts with fit_validate's own lot codes.",
+    "fix": "See protocol-11."
+   },
+   {
+    "id": "engine-12",
+    "real": false,
+    "severity": "none",
+    "reasoning": "Unverified (no warehouse query allowed) and negligible even if true. In double precision, ln(x)/ln(10) is inexact only at 1e3 (2.9999999999999996, clipped to band 3 anyway) and at 1e6 (5.999999999999999); 1e4, 1e5, 1e7 and 1e8 are exact. If Snowflake's LOG(10, x) behaves that way, the 3,090 sample bids (0.15%) with a budget of exactly 1,000,000 move into band 5 of the support quantiles. A live 1,000,000 query still reads the band-6 cell, whose quantiles barely move. No realistic gate or output change follows.",
+    "fix": "Optional: define bands by explicit thresholds in both SQL and Python."
+   }
+  ]
+ }
+}

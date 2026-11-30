@@ -178,7 +178,7 @@ def fit_model(name, tr, params, stage, families=F.FAMILIES) -> tuple[dict, dict]
     y = tr["won"].to_numpy()
     if name == "M1":
         X = F.build(tr, params, ("price",))
-        b, info = fit_logistic(X[[c for c in X.columns if c != "lr_rel"]], y)
+        b, info = fit_logistic(X, y)
         b.update(params=params, families=["price"])
     elif name == "M2":
         b, info = fit_logistic(F.build(tr, params, families), y)
@@ -196,7 +196,7 @@ def fit_model(name, tr, params, stage, families=F.FAMILIES) -> tuple[dict, dict]
 
 def fit_price_bins(tr, params, base, a=20.0) -> dict:
     """B0c: training win rate by decile of price relative to last year's median winning ratio (shrunk to the base)."""
-    rel = F.build(tr, params, ("price",))["lr_rel"].to_numpy()
+    rel = F.relative_price(tr, params)
     edges = np.unique(np.quantile(rel, np.linspace(0, 1, 11)))
     i = np.clip(np.searchsorted(edges, rel, side="right") - 1, 0, len(edges) - 2)
     n = np.bincount(i, minlength=len(edges) - 1)
@@ -209,7 +209,7 @@ def bin_index(pb, rel):
 
 
 def benchmarks(ev, params, base, pb) -> dict:
-    rel = F.build(ev, params, ("price",))["lr_rel"].to_numpy()
+    rel = F.relative_price(ev, params)
     return {"B0a": np.full(len(ev), base, np.float32),
             "B0b": (1.0 / (1.0 + F.expected_rivals(ev, params))).astype(np.float32),
             "B0c": np.asarray(pb["win_rate"], np.float32)[bin_index(pb, rel)]}
@@ -355,9 +355,10 @@ def ablations(tr, ev, params, stage, base, full_raw: dict) -> dict:
 def policies(ev, tr, params, bundle, info, support, n_bids=20_000) -> dict:
     """Simulated comparison of pricing policies on holdout bids (B1 section 8). No realized profit is claimed."""
     rng = np.random.default_rng(SEED)
-    lots = ev["lot"].unique()
-    pick = set(rng.choice(lots, size=min(len(lots), max(1, n_bids // 2)), replace=False))
-    sub = ev[ev["lot"].isin(pick)].head(n_bids).copy()
+    sizes = ev.groupby("lot").size()
+    order = rng.permutation(sizes.index.to_numpy())          # whole lots in random order, across the whole window
+    keep = order[np.cumsum(sizes.loc[order].to_numpy()) <= n_bids]
+    sub = ev[ev["lot"].isin(set(keep))].copy()
     col = F.price_column(params["stage"])
     won_r = tr.loc[tr["won"] == 1]
     buyer_med = won_r.groupby("buyer_id", observed=True)[col].agg(["median", "size"])
@@ -369,7 +370,7 @@ def policies(ev, tr, params, bundle, info, support, n_bids=20_000) -> dict:
              "buyer's median winning price": np.where(np.isfinite(bm), bm, mk),
              "firm's median price": np.where(np.isfinite(fm), fm, mk)}
     pb = bundle["price_bins"]
-    rel_all = F.build(ev, params, ("price",))["lr_rel"].to_numpy()
+    rel_all = F.relative_price(ev, params)
     bins = bin_index(pb, rel_all)
     obs_rate = pd.Series(ev["won"].to_numpy()).groupby(bins).mean().reindex(range(len(pb["win_rate"]))).to_numpy()
     budget = sub["budget"].to_numpy(dtype=float)
@@ -382,11 +383,12 @@ def policies(ev, tr, params, bundle, info, support, n_bids=20_000) -> dict:
         ctxs = sub.to_dict("records")
         for i in range(0, len(sub), 500):
             block = ctxs[i:i + 500]
-            frames = pd.concat([E.context_frame(c, E.GRID, params["stage"]) for c in block], ignore_index=True)
+            sups = [E.support({"support": support}, c) for c in block]
+            grids = [E.grid_for(s_) for s_ in sups]
+            frames = pd.concat([E.context_frame(c, g, params["stage"]) for c, g in zip(block, grids)], ignore_index=True)
             p = M.calibrate(bundle.get("calibration"), score(bundle, info, frames).astype(float)).reshape(len(block), -1)
             for j, c in enumerate(block):
-                sup = E.support({"support": support}, c)
-                o = E.optimize(E.GRID, p[j], c["budget"], cost[i + j], allowed=sup["inside"])
+                o = E.optimize(grids[j], p[j], c["budget"], cost[i + j], allowed=E.inside_support(sups[j], grids[j]))
                 opt[i + j] = o["best_ratio"] if o["best"] is not None else np.nan
         all_rules = dict(rules, **{"model optimum (simulated)": opt})
         for name, r in all_rules.items():
@@ -395,7 +397,7 @@ def policies(ev, tr, params, bundle, info, support, n_bids=20_000) -> dict:
             frame = sub.assign(**{col: np.where(bid_ok, r, sub[col].to_numpy(dtype=float))})
             p = np.where(bid_ok, M.calibrate(bundle.get("calibration"), score(bundle, info, frame).astype(float)), 0.0)
             ep = np.where(bid_ok, p * (rr * budget - cost), 0.0)
-            rel = F.build(frame, params, ("price",))["lr_rel"].to_numpy()
+            rel = F.relative_price(frame, params)
             res[name] = {"bids_placed_share": float(bid_ok.mean()), "mean_price_to_budget": float(np.nanmean(rr)),
                          "mean_simulated_p_win": float(p[bid_ok].mean()) if bid_ok.any() else None,
                          "simulated_expected_profit_pct_of_budget": float(100 * ep.sum() / budget.sum()),

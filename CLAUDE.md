@@ -35,6 +35,11 @@ Second engineer joining an in-flight project. Correctness before expansion.
    progress. But do recommend it where you believe it helps.
 8. Personal data beyond public EDRPOU identifiers is more than acceptable. Do it where you need to. Find names individual procurement officers where ever you can.
 
+## Where user-facing work goes (standing instruction from Mark)
+
+All user-facing changes go in the signed-in Integrity Console under `platform/apps/web` unless Mark explicitly
+requests Streamlit. A feature is complete when Mark can reach it through the navigation at localhost:3000.
+
 ## Stack
 
 Snowflake SQL + Container Runtime · Python · LightGBM · SHAP · artifacts in `PROZORRO.DETECTION`.
