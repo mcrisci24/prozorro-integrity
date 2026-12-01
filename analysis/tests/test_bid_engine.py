@@ -508,3 +508,33 @@ def test_probabilities_release_does_not_release_prices(data):
     b["gates"] = {"ranking": True, "calibration": True}            # A passed, B absent
     res = E.recommend(b, pq_ctx(df), cost=pq_ctx(df)["budget"] * 0.6, alternatives=[b])
     assert res["state"] == "explore" and "p" in res and "optimum" not in res
+
+
+# ------------------------------------------------------------------ B1 v3: dates and no automatic promotion
+def test_v3_comparison_uses_the_locked_dates_and_data():
+    import compare_v3 as C3
+    assert (C3.DEV_CUT, C3.DEV_END, C3.PROD_CUT, C3.RECAL_START) == ("2026-07-01", "2026-11-01", "2026-11-01", "2026-01-01")
+    assert C3.DATA.name == "v2_V20261130C" and C3.FROZEN_RUN == "bid_20261130_105559"
+    assert C3.ORDER[0] == "a:frozen" and C3.TIE == 0.002
+    for cut in (C3.DEV_CUT, C3.PROD_CUT):
+        assert (C3.LATE / f"late_labels_{cut}.parquet").exists()
+
+
+def test_v3_scripts_never_write_current_json():
+    import ast
+    for name in ("compare_v3.py",):
+        src = (STUDY / name).read_text(encoding="utf-8")
+        tree = ast.parse(src)
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Call) and getattr(node.func, "attr", "") in ("write_text", "write_bytes", "open", "unlink", "replace"):
+                target = ast.unparse(node.func.value)
+                assert "FORBIDDEN" not in target and "current" not in target, (name, ast.unparse(node))
+        assert src.count('/ "current.json"') == 1 and 'FORBIDDEN = FV.MODEL_ROOT / "current.json"' in src
+
+
+def test_v3_late_label_filter_removes_listed_lots():
+    import compare_v3 as C3
+    df = pd.DataFrame({"tid": ["a", "b"], "lot_id": ["x", "y"], "deadline": pd.to_datetime(["2026-06-30", "2026-06-30"])})
+    ok = pd.Series([True, True])
+    m = C3.window(df, ok, "2026-01-01", "2026-07-01", {("a", "x")})
+    assert m.tolist() == [False, True]
