@@ -132,3 +132,21 @@ model as a retrospective check, labeled as such, reported next to the prospectiv
 ## 9. Changes logged
 
 `CORRECTIONS.md` records this as a planned revision; the prospective scripts refuse to write `current.json`.
+
+## 10. Revision v3.1 (2026-12-01, after the November check; logged before any prospective scoring)
+
+**What November showed.** The frozen bundle `bid_v3_20261201_112946` passed the calibration gate on November in both
+stages (price quotations: predicted / observed 0.969 [0.962, 0.976], slope 1.116; auction procedures: 0.944
+[0.936, 0.953], slope 1.137) but failed ranking. ROC AUC was 0.778 and 0.772, above 0.70, but below the
+"price-position-only baseline" by 0.139-0.148 and 0.053-0.069. As implemented, that baseline was whether a bid turned
+out to be the lowest in its lot, which uses rivals' prices revealed only after bidding (AUC about 0.92 for price
+quotations). No pre-bid model can beat it by construction, so the rule tested the wrong thing.
+
+**Rule change.** Section 7A.1 now reads: prospective ROC AUC >= 0.70, and its lot-bootstrap lower bound above the AUC of
+a **pre-bid price-only baseline**: M1 (logistic regression on the bidder's own log price / budget, hinge basis), fitted
+on the same production training rows as the frozen model. This is the comparator B1 v2 used. The post-bid
+price-position AUC stays in the reports for context, never as a gate.
+
+**Re-freeze.** The model files are unchanged (byte-identical, same hashes); the M1 baselines are added and the bundle is
+frozen again with a new timestamp and this protocol's hash. November is not evidence for the revised rule and is not
+re-scored under it. Prospective eligibility starts after the new freeze timestamp. No other rule changed.
