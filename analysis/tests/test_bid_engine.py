@@ -522,14 +522,17 @@ def test_v3_comparison_uses_the_locked_dates_and_data():
 
 def test_v3_scripts_never_write_current_json():
     import ast
-    for name in ("compare_v3.py",):
+    for name in ("compare_v3.py", "nov_check.py", "prospective_bid.py"):
         src = (STUDY / name).read_text(encoding="utf-8")
         tree = ast.parse(src)
         for node in ast.walk(tree):
             if isinstance(node, ast.Call) and getattr(node.func, "attr", "") in ("write_text", "write_bytes", "open", "unlink", "replace"):
                 target = ast.unparse(node.func.value)
                 assert "FORBIDDEN" not in target and "current" not in target, (name, ast.unparse(node))
-        assert src.count('/ "current.json"') == 1 and 'FORBIDDEN = FV.MODEL_ROOT / "current.json"' in src
+        if name == "compare_v3.py":
+            assert src.count('/ "current.json"') == 1 and 'FORBIDDEN = FV.MODEL_ROOT / "current.json"' in src
+        else:
+            assert '"current.json"' not in src.split('"""', 2)[2]
 
 
 def test_v3_late_label_filter_removes_listed_lots():
@@ -538,3 +541,26 @@ def test_v3_late_label_filter_removes_listed_lots():
     ok = pd.Series([True, True])
     m = C3.window(df, ok, "2026-01-01", "2026-07-01", {("a", "x")})
     assert m.tolist() == [False, True]
+
+
+def test_gates_v3_equivalence_rule():
+    rng = np.random.default_rng(9)
+    n = 40_000
+    p = rng.uniform(0.05, 0.8, n)
+    y = (rng.random(n) < p).astype(int)
+    d = pd.DataFrame({"won": y, "lot": np.arange(n) // 2, "method": np.where(np.arange(n) % 2, "priceQuotation", "aboveThreshold"),
+                      "fb_bids": np.arange(n) % 3, "eval_cheapest": (p > 0.5).astype(int)})
+    good = V.gates_v3(d, p, y.mean(), reps=40)
+    assert good["calibration"] and good["ranking"] is not None
+    bad = V.gates_v3(d, np.clip(p * 1.3, 0, 0.99), y.mean(), reps=40)
+    assert not bad["calibration"]
+    near = V.gates_v3(d, p * 0.96, y.mean(), reps=40)                 # 4% low in total: inside the +-10% band
+    assert near["calibration"]
+
+
+def test_prospective_snapshot_reads_the_feed_only_after_the_bids_build():
+    import prospective_bid as PB
+    sql = PB.feed_bids_sql("PROZORRO.DEV.X", "2026-12-01 10:00:00")
+    assert "BRONZE_RAW_TENDERS" not in sql and "FETCHED_AT > '2026-12-01 10:00:00'" in sql and sql.startswith("CREATE TABLE IF NOT EXISTS")
+    assert PB.BIDS_C.endswith("V20261130C") and PB.BIDS_C in PB.union_source("X") and PB.WINDOW_END == "2027-02-01" and str(PB.DECISION_DATE) == "2027-04-01"
+    assert "UNION ALL" in PB.union_source("PROZORRO.DEV.INC")

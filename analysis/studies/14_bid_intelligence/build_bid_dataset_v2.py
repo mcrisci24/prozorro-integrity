@@ -160,7 +160,7 @@ STRING_COLS = {"tid", "tender_id", "lot_id", "bid_id", "edrpou", "buyer_id", "cp
                "criteria", "bid_status"}
 
 
-def pit_sql(variant: str) -> str:
+def pit_sql(variant: str, start: str = "2022-01-01", end: str = "2026-11-01", table: str | None = None) -> str:
     """Point-in-time features for each target bid.
 
     A lot's outcomes enter history at its availability time `av` (never earlier than one second after its own
@@ -168,7 +168,7 @@ def pit_sql(variant: str) -> str:
     lot. Lots undecided in the snapshot never enter history or the market. Market statistics for year Y come from
     decided lots whose outcomes became available in year Y-1 (2020 onward)."""
     av = f"GREATEST({AVAIL[variant]}, DATEADD(second, 1, deadline))"
-    table = f"PROZORRO.DEV.MC_BIDV2_PIT_{variant.upper()}_{VERSION}"
+    table = table or f"PROZORRO.DEV.MC_BIDV2_PIT_{variant.upper()}_{VERSION}"
     return table, f"""
 CREATE TABLE IF NOT EXISTS {table} AS
 WITH h AS (SELECT tid, lot_id, edrpou, buyer_id AS b, cpv2, region, deadline, won, rejected, bid_status, {av} AS av
@@ -210,7 +210,7 @@ lotev AS (SELECT tid, lot_id, ANY_VALUE(cpv2) AS cpv2, ANY_VALUE(method) AS meth
 mk AS (SELECT cpv2, method, YEAR(av) + 1 AS y_apply, MEDIAN(win_ratio) AS mk_win_ratio, AVG(eval_n_bids) AS mk_bidders,
               COUNT(*) AS mk_lots
        FROM lotev WHERE decided = 1 GROUP BY 1, 2, 3),
-t AS (SELECT * FROM base WHERE deadline >= '2022-01-01' AND deadline < '2026-11-01')
+t AS (SELECT * FROM base WHERE deadline >= '{start}' AND deadline < '{end}')
 SELECT t.tid, t.tender_id, t.lot_id, t.bid_id, t.edrpou, t.method, t.criteria, t.buyer_id, t.region, t.buyer_kind, t.cpv, t.cpv2,
        t.deadline, YEAR(t.deadline) AS y, MONTH(t.deadline) AS m, t.published, t.auction_start, t.bid_date, t.budget,
        t.final_amount, t.initial_amount, t.final_amount / t.budget AS ratio_final, t.initial_amount / t.budget AS ratio_initial,

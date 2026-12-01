@@ -282,3 +282,32 @@ def save_experiment(root_dir: Path, exp_id: str, config: dict, preds: pd.DataFra
     for name, payload in (extra_files or {}).items():
         w.json(name, payload)
     return w.finish(config, results)
+
+
+def gates_v3(df: pd.DataFrame, p: np.ndarray, base: float, reps: int = 200, seed: int = 7) -> dict:
+    """B1 v3 section 2 and 7A. df needs won, lot, method, fb_bids, eval_cheapest (price-position baseline score)."""
+    y = df["won"].to_numpy().astype(int)
+    p = np.asarray(p, float)
+    lot = df["lot"].to_numpy()
+    base_score = df["eval_cheapest"].to_numpy().astype(float)
+    o = metrics(y, p, base)
+
+    def stats(w):
+        a, b = w_cal_line(y, p, w)
+        return {"pred_to_obs": w_pred_obs(y, p, w), "roc_auc": w_auc(y, p, w), "cal_slope": b, "cal_intercept": a,
+                "auc_minus_price_position": w_auc(y, p, w) - w_auc(y, base_score, w)}
+    ci = lot_bootstrap(lot, stats, reps=reps, seed=seed)
+    masks = {f"procedure {m}": (df["method"] == m).to_numpy() for m in df["method"].astype(str).unique()}
+    masks.update({"new supplier at buyer": (df["fb_bids"] == 0).to_numpy(), "returning supplier at buyer": (df["fb_bids"] > 0).to_numpy()})
+    sl = {}
+    for name, m in masks.items():
+        if m.sum() >= 1000 and 0 < y[m].mean() < 1:
+            sci = lot_bootstrap(lot[m], lambda w, m=m: {"po": w_pred_obs(y[m], p[m], w)}, reps=reps, seed=seed)["po"]
+            sl[name] = {"n": int(m.sum()), "pred_to_obs": float(p[m].mean() / y[m].mean()), "ci95": sci, "inside": 0.8 <= sci[0] and sci[1] <= 1.25}
+        else:
+            sl[name] = {"n": int(m.sum()), "note": "under 1,000 resolved bids: not validated"}
+    calibration = bool(0.9 <= ci["pred_to_obs"][0] and ci["pred_to_obs"][1] <= 1.1 and 0.8 <= o["cal_slope"] <= 1.2
+                       and abs(o["cal_intercept"]) <= 0.2 and all(v.get("inside", True) for v in sl.values()))
+    ranking = bool(o["roc_auc"] >= 0.70 and ci["auc_minus_price_position"][0] > 0)
+    return {"ranking": ranking, "calibration": calibration, "overall": o, "ci95": ci, "slices": sl,
+            "not_validated": [k for k, v in sl.items() if "note" in v]}
