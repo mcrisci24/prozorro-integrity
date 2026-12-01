@@ -124,9 +124,11 @@ def snapshot(run: str):
             primary, _ = M.load_run(run_dir, stage)
             col = F.price_column(stage)
             ok = SCOPE[stage](df) & df[col].notna() & (df[col] > 0.05) & (df[col] <= 1.2)
-            df[f"p_{stage}"] = np.nan
+            m1 = json.loads((run_dir / f"{stage}_baseline_M1.json").read_text(encoding="utf-8"))
+            df[f"p_{stage}"], df[f"p_base_{stage}"] = np.nan, np.nan
             if ok.any():
                 df.loc[ok, f"p_{stage}"] = M.predict(primary, df[ok])
+                df.loc[ok, f"p_base_{stage}"] = M.predict(m1, df[ok])
         df["snapshot_utc"] = pd.Timestamp.now(tz="UTC").isoformat()
         df["bundle_sha256"] = json.dumps(man["files_sha256"], sort_keys=True)
         df.to_parquet(out / f"snap_{stamp}.parquet", index=False)
@@ -180,7 +182,7 @@ def report(run: str):
         x = {"bids": int(len(s)), "lots": int(len(lots)), "resolved_lot_share": float(lots.mean()) if len(lots) else None,
              "resolved_bids": int(len(r)), "resolved_lots": int(r["lot"].nunique()), "enough_evidence": enough}
         if len(r) >= 1000:
-            x["gates"] = V.gates_v3(r, r[f"p_{stage}"].to_numpy(), float(r["won"].mean()))
+            x["gates"] = V.gates_v3(r, r[f"p_{stage}"].to_numpy(), float(r["won"].mean()), baseline_p=r[f"p_base_{stage}"].to_numpy())
         rep[stage] = x
     path = out / f"report_{today:%Y%m%d}.json"
     path.write_text(json.dumps(rep, indent=1, default=V._jsonable), encoding="utf-8")

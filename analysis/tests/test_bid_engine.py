@@ -550,11 +550,15 @@ def test_gates_v3_equivalence_rule():
     y = (rng.random(n) < p).astype(int)
     d = pd.DataFrame({"won": y, "lot": np.arange(n) // 2, "method": np.where(np.arange(n) % 2, "priceQuotation", "aboveThreshold"),
                       "fb_bids": np.arange(n) % 3, "eval_cheapest": (p > 0.5).astype(int)})
-    good = V.gates_v3(d, p, y.mean(), reps=40)
+    m1 = np.clip(p + rng.normal(0, 0.3, n), 0.01, 0.99)                # a weaker pre-bid baseline
+    with pytest.raises(ValueError):
+        V.gates_v3(d, p, y.mean(), reps=10)
+    good = V.gates_v3(d, p, y.mean(), reps=40, baseline_p=m1)
+    assert good["ranking"]
     assert good["calibration"] and good["ranking"] is not None
-    bad = V.gates_v3(d, np.clip(p * 1.3, 0, 0.99), y.mean(), reps=40)
+    bad = V.gates_v3(d, np.clip(p * 1.3, 0, 0.99), y.mean(), reps=40, baseline_p=m1)
     assert not bad["calibration"]
-    near = V.gates_v3(d, p * 0.96, y.mean(), reps=40)                 # 4% low in total: inside the +-10% band
+    near = V.gates_v3(d, p * 0.96, y.mean(), reps=40, baseline_p=m1)                 # 4% low in total: inside the +-10% band
     assert near["calibration"]
 
 

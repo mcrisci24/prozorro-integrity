@@ -149,7 +149,54 @@ def run_stage(stage, df, run_id, exp):
     return primary, alts, out
 
 
+def refreeze_with_baseline(parent: str):
+    """B1 v3.1 section 10: same model files (byte-identical), plus pre-bid M1 baselines fitted on the identical
+    production training rows; new freeze manifest. Never touches current.json."""
+    import shutil
+    cur_hash = sha(FORBIDDEN) if FORBIDDEN.exists() else None
+    src = FV.MODEL_ROOT / parent
+    pman = json.loads((src / "freeze_manifest.json").read_text(encoding="utf-8"))
+    for name, h in pman["files_sha256"].items():
+        assert sha(src / name) == h, f"{name} changed after the freeze"
+    run_id = f"{parent}_v31"
+    out_dir = FV.MODEL_ROOT / run_id
+    out_dir.mkdir(parents=True)
+    files = {}
+    for name in pman["files_sha256"]:
+        shutil.copyfile(src / name, out_dir / name)
+        files[name] = sha(out_dir / name)
+        assert files[name] == pman["files_sha256"][name]
+    FV.DATA = DATA
+    df, manifest = FV.load("actual")
+    df["tid"], df["lot_id"] = df["tid"].astype(str), df["lot_id"].astype(str)
+    late_prod = late_keys(PROD_CUT)
+    for stage in ("final", "initial"):
+        ok = FV.stage_ok(df, stage)
+        lot_u = np.random.default_rng(FV.SEED).random(int(df["lot"].max()) + 1)
+        trp, info = capped(df, window(df, ok, TRAIN_START[stage], PROD_CUT, late_prod), lot_u)
+        params = F.fit_params(trp, stage)
+        primary = json.loads((out_dir / f"{stage}_primary.json").read_text(encoding="utf-8"))
+        assert primary["params"] == json.loads(json.dumps(params, default=V._jsonable)), "production rows differ from the freeze"
+        m1, _ = FV.fit_model("M1", trp, params, stage)
+        m1.update(role="pre-bid price-only ranking baseline (B1 v3.1)", trained_rows=info)
+        name = f"{stage}_baseline_M1.json"
+        (out_dir / name).write_text(json.dumps(m1, default=V._jsonable), encoding="utf-8")
+        files[name] = sha(out_dir / name)
+    git = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, cwd=HERE).stdout.strip()
+    freeze = {"run": run_id, "parent": parent, "frozen_at_utc": pd.Timestamp.now(tz="UTC").isoformat(),
+              "protocol": "B1 v3.1 (docs/bid/B1_validation_protocol_v3.md section 10)", "protocol_sha256": sha(PROTOCOL_FILE),
+              "git_commit": git, "data": pman["data"], "sample_sha256": pman["sample_sha256"], "label_cutoff": PROD_CUT,
+              "files_sha256": files, "choices": pman["choices"],
+              "reason": "ranking baseline replaced by pre-bid M1 after the November retrospective check; model files unchanged",
+              "promotion": "none: current.json untouched; console stays relative only"}
+    (out_dir / "freeze_manifest.json").write_text(json.dumps(freeze, indent=1), encoding="utf-8")
+    assert (sha(FORBIDDEN) if FORBIDDEN.exists() else None) == cur_hash, "current.json changed: refusing"
+    FV.say(json.dumps({k: freeze[k] for k in ("run", "frozen_at_utc", "protocol_sha256", "git_commit")}, indent=1))
+
+
 def main():
+    if "--refreeze-baseline" in sys.argv:
+        return refreeze_with_baseline(sys.argv[sys.argv.index("--refreeze-baseline") + 1])
     cur_hash = sha(FORBIDDEN) if FORBIDDEN.exists() else None
     run_id = time.strftime("bid_v3_%Y%m%d_%H%M%S")
     FV.DATA = DATA

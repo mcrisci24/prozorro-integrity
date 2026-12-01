@@ -82,9 +82,11 @@ def main():
         r = {"scope": "price quotations" if stage == "final" else "auction procedures", "bids": int(len(d)),
              "lots": int(len(lots)), "unresolved_lots": int(lots.sum()), "resolved_lot_share": float(1 - lots.mean()) if len(lots) else None}
         if len(resolved) >= 1000:
-            r["resolved"] = V.gates_v3(resolved, resolved["p"].to_numpy(), base)
+            # as run on 2026-12-01 under B1 v3 (before v3.1): post-bid price position as the ranking comparator
+            r["resolved"] = V.gates_v3(resolved, resolved["p"].to_numpy(), base, baseline_p=resolved["eval_cheapest"].to_numpy())
             allloss = d.assign(won=np.where(d["outcome_pending"] == 1, 0, d["won"]))
-            r["all_loss_sensitivity"] = {k: v for k, v in V.gates_v3(allloss, allloss["p"].to_numpy(), base, reps=100).items()
+            r["all_loss_sensitivity"] = {k: v for k, v in V.gates_v3(allloss, allloss["p"].to_numpy(), base, reps=100,
+                                                                     baseline_p=allloss["eval_cheapest"].to_numpy()).items()
                                          if k in ("ranking", "calibration", "overall")}
             o = r["resolved"]["overall"]
             FV.say(f"{stage} ({r['scope']}): {len(resolved):,} resolved bids, {r['unresolved_lots']:,} unresolved lots; "

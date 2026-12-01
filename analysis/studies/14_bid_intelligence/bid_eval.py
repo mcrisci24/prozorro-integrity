@@ -284,18 +284,22 @@ def save_experiment(root_dir: Path, exp_id: str, config: dict, preds: pd.DataFra
     return w.finish(config, results)
 
 
-def gates_v3(df: pd.DataFrame, p: np.ndarray, base: float, reps: int = 200, seed: int = 7) -> dict:
-    """B1 v3 section 2 and 7A. df needs won, lot, method, fb_bids, eval_cheapest (price-position baseline score)."""
+def gates_v3(df: pd.DataFrame, p: np.ndarray, base: float, reps: int = 200, seed: int = 7, baseline_p=None) -> dict:
+    """B1 v3 section 2 and 7A (as revised in v3.1). df needs won, lot, method, fb_bids. Ranking compares with
+    `baseline_p`, the pre-bid price-only M1; the post-bid price position (eval_cheapest, if present) is context only."""
     y = df["won"].to_numpy().astype(int)
     p = np.asarray(p, float)
     lot = df["lot"].to_numpy()
-    base_score = df["eval_cheapest"].to_numpy().astype(float)
+    if baseline_p is None:
+        raise ValueError("B1 v3.1: ranking needs the pre-bid baseline (M1) scores")
+    base_score = np.asarray(baseline_p, float)
+    post = df["eval_cheapest"].to_numpy().astype(float) if "eval_cheapest" in df else None
     o = metrics(y, p, base)
 
     def stats(w):
         a, b = w_cal_line(y, p, w)
         return {"pred_to_obs": w_pred_obs(y, p, w), "roc_auc": w_auc(y, p, w), "cal_slope": b, "cal_intercept": a,
-                "auc_minus_price_position": w_auc(y, p, w) - w_auc(y, base_score, w)}
+                "auc_minus_baseline": w_auc(y, p, w) - w_auc(y, base_score, w)}
     ci = lot_bootstrap(lot, stats, reps=reps, seed=seed)
     masks = {f"procedure {m}": (df["method"] == m).to_numpy() for m in df["method"].astype(str).unique()}
     masks.update({"new supplier at buyer": (df["fb_bids"] == 0).to_numpy(), "returning supplier at buyer": (df["fb_bids"] > 0).to_numpy()})
@@ -308,6 +312,13 @@ def gates_v3(df: pd.DataFrame, p: np.ndarray, base: float, reps: int = 200, seed
             sl[name] = {"n": int(m.sum()), "note": "under 1,000 resolved bids: not validated"}
     calibration = bool(0.9 <= ci["pred_to_obs"][0] and ci["pred_to_obs"][1] <= 1.1 and 0.8 <= o["cal_slope"] <= 1.2
                        and abs(o["cal_intercept"]) <= 0.2 and all(v.get("inside", True) for v in sl.values()))
-    ranking = bool(o["roc_auc"] >= 0.70 and ci["auc_minus_price_position"][0] > 0)
-    return {"ranking": ranking, "calibration": calibration, "overall": o, "ci95": ci, "slices": sl,
+    ranking = bool(o["roc_auc"] >= 0.70 and ci["auc_minus_baseline"][0] > 0)
+    context = {"baseline_auc": float(roc_auc_score_safe(y, base_score)),
+               "postbid_price_position_auc": float(roc_auc_score_safe(y, post)) if post is not None else None}
+    return {"ranking": ranking, "calibration": calibration, "overall": o, "ci95": ci, "slices": sl, "context": context,
             "not_validated": [k for k, v in sl.items() if "note" in v]}
+
+
+def roc_auc_score_safe(y, s):
+    from sklearn.metrics import roc_auc_score
+    return roc_auc_score(y, s) if 0 < np.mean(y) < 1 else float("nan")
