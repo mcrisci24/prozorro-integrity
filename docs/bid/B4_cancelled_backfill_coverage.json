@@ -1,0 +1,931 @@
+{
+ "checked": "2026-12-01T09:37:36",
+ "census_rows": 21655,
+ "backfill_run": {
+  "pages": 2321,
+  "cancelled_listed": 21656,
+  "loaded": 21655,
+  "already_stored": 1,
+  "listed_but_not_fetchable": 0,
+  "stop_at": "2026-11-30T10:04:22.676335+02:00",
+  "seconds": 7515
+ },
+ "missing_before_backfill": 21655,
+ "restored": 21655,
+ "in_warehouse_now": 21655,
+ "gaps": 0,
+ "gap_ids": [],
+ "restored_that_were_stored_earlier_in_another_status": 1364,
+ "by_month_procedure": [
+  {
+   "month": "2018-02",
+   "method": "aboveThresholdEU",
+   "source": 1,
+   "in_warehouse": 1,
+   "stored_earlier_other": 1,
+   "gap": 0
+  },
+  {
+   "month": "2020-09",
+   "method": "belowThreshold",
+   "source": 1,
+   "in_warehouse": 1,
+   "stored_earlier_other": 1,
+   "gap": 0
+  },
+  {
+   "month": "2021-03",
+   "method": "belowThreshold",
+   "source": 1,
+   "in_warehouse": 1,
+   "stored_earlier_other": 1,
+   "gap": 0
+  },
+  {
+   "month": "2022-02",
+   "method": "belowThreshold",
+   "source": 1,
+   "in_warehouse": 1,
+   "stored_earlier_other": 1,
+   "gap": 0
+  },
+  {
+   "month": "2022-02",
+   "method": "priceQuotation",
+   "source": 3,
+   "in_warehouse": 3,
+   "stored_earlier_other": 3,
+   "gap": 0
+  },
+  {
+   "month": "2022-03",
+   "method": "belowThreshold",
+   "source": 3,
+   "in_warehouse": 3,
+   "stored_earlier_other": 3,
+   "gap": 0
+  },
+  {
+   "month": "2022-08",
+   "method": "belowThreshold",
+   "source": 1,
+   "in_warehouse": 1,
+   "stored_earlier_other": 1,
+   "gap": 0
+  },
+  {
+   "month": "2023-01",
+   "method": "aboveThreshold",
+   "source": 1,
+   "in_warehouse": 1,
+   "stored_earlier_other": 1,
+   "gap": 0
+  },
+  {
+   "month": "2023-09",
+   "method": "aboveThreshold",
+   "source": 1,
+   "in_warehouse": 1,
+   "stored_earlier_other": 1,
+   "gap": 0
+  },
+  {
+   "month": "2023-10",
+   "method": "priceQuotation",
+   "source": 1,
+   "in_warehouse": 1,
+   "stored_earlier_other": 1,
+   "gap": 0
+  },
+  {
+   "month": "2023-11",
+   "method": "aboveThreshold",
+   "source": 1,
+   "in_warehouse": 1,
+   "stored_earlier_other": 1,
+   "gap": 0
+  },
+  {
+   "month": "2023-11",
+   "method": "priceQuotation",
+   "source": 1,
+   "in_warehouse": 1,
+   "stored_earlier_other": 1,
+   "gap": 0
+  },
+  {
+   "month": "2023-12",
+   "method": "aboveThreshold",
+   "source": 3,
+   "in_warehouse": 3,
+   "stored_earlier_other": 3,
+   "gap": 0
+  },
+  {
+   "month": "2024-01",
+   "method": "aboveThreshold",
+   "source": 1,
+   "in_warehouse": 1,
+   "stored_earlier_other": 1,
+   "gap": 0
+  },
+  {
+   "month": "2024-02",
+   "method": "aboveThreshold",
+   "source": 1,
+   "in_warehouse": 1,
+   "stored_earlier_other": 1,
+   "gap": 0
+  },
+  {
+   "month": "2024-05",
+   "method": "priceQuotation",
+   "source": 1,
+   "in_warehouse": 1,
+   "stored_earlier_other": 1,
+   "gap": 0
+  },
+  {
+   "month": "2024-07",
+   "method": "belowThreshold",
+   "source": 1,
+   "in_warehouse": 1,
+   "stored_earlier_other": 1,
+   "gap": 0
+  },
+  {
+   "month": "2024-09",
+   "method": "aboveThreshold",
+   "source": 3,
+   "in_warehouse": 3,
+   "stored_earlier_other": 3,
+   "gap": 0
+  },
+  {
+   "month": "2024-12",
+   "method": "belowThreshold",
+   "source": 1,
+   "in_warehouse": 1,
+   "stored_earlier_other": 1,
+   "gap": 0
+  },
+  {
+   "month": "2025-02",
+   "method": "aboveThreshold",
+   "source": 1,
+   "in_warehouse": 1,
+   "stored_earlier_other": 1,
+   "gap": 0
+  },
+  {
+   "month": "2025-02",
+   "method": "belowThreshold",
+   "source": 2,
+   "in_warehouse": 2,
+   "stored_earlier_other": 2,
+   "gap": 0
+  },
+  {
+   "month": "2025-04",
+   "method": "aboveThreshold",
+   "source": 3,
+   "in_warehouse": 3,
+   "stored_earlier_other": 3,
+   "gap": 0
+  },
+  {
+   "month": "2025-04",
+   "method": "belowThreshold",
+   "source": 2,
+   "in_warehouse": 2,
+   "stored_earlier_other": 2,
+   "gap": 0
+  },
+  {
+   "month": "2025-04",
+   "method": "priceQuotation",
+   "source": 1,
+   "in_warehouse": 1,
+   "stored_earlier_other": 1,
+   "gap": 0
+  },
+  {
+   "month": "2025-05",
+   "method": "belowThreshold",
+   "source": 4,
+   "in_warehouse": 4,
+   "stored_earlier_other": 4,
+   "gap": 0
+  },
+  {
+   "month": "2025-06",
+   "method": "belowThreshold",
+   "source": 3,
+   "in_warehouse": 3,
+   "stored_earlier_other": 3,
+   "gap": 0
+  },
+  {
+   "month": "2025-06",
+   "method": "priceQuotation",
+   "source": 2,
+   "in_warehouse": 2,
+   "stored_earlier_other": 2,
+   "gap": 0
+  },
+  {
+   "month": "2025-07",
+   "method": "aboveThreshold",
+   "source": 1,
+   "in_warehouse": 1,
+   "stored_earlier_other": 1,
+   "gap": 0
+  },
+  {
+   "month": "2025-07",
+   "method": "belowThreshold",
+   "source": 1,
+   "in_warehouse": 1,
+   "stored_earlier_other": 1,
+   "gap": 0
+  },
+  {
+   "month": "2025-08",
+   "method": "belowThreshold",
+   "source": 1,
+   "in_warehouse": 1,
+   "stored_earlier_other": 1,
+   "gap": 0
+  },
+  {
+   "month": "2025-08",
+   "method": "priceQuotation",
+   "source": 1,
+   "in_warehouse": 1,
+   "stored_earlier_other": 1,
+   "gap": 0
+  },
+  {
+   "month": "2025-09",
+   "method": "aboveThreshold",
+   "source": 1,
+   "in_warehouse": 1,
+   "stored_earlier_other": 1,
+   "gap": 0
+  },
+  {
+   "month": "2025-09",
+   "method": "belowThreshold",
+   "source": 2,
+   "in_warehouse": 2,
+   "stored_earlier_other": 2,
+   "gap": 0
+  },
+  {
+   "month": "2025-09",
+   "method": "priceQuotation",
+   "source": 1,
+   "in_warehouse": 1,
+   "stored_earlier_other": 1,
+   "gap": 0
+  },
+  {
+   "month": "2025-10",
+   "method": "aboveThreshold",
+   "source": 3,
+   "in_warehouse": 3,
+   "stored_earlier_other": 3,
+   "gap": 0
+  },
+  {
+   "month": "2025-10",
+   "method": "belowThreshold",
+   "source": 1,
+   "in_warehouse": 1,
+   "stored_earlier_other": 1,
+   "gap": 0
+  },
+  {
+   "month": "2025-10",
+   "method": "priceQuotation",
+   "source": 1,
+   "in_warehouse": 1,
+   "stored_earlier_other": 1,
+   "gap": 0
+  },
+  {
+   "month": "2025-11",
+   "method": "aboveThreshold",
+   "source": 2,
+   "in_warehouse": 2,
+   "stored_earlier_other": 2,
+   "gap": 0
+  },
+  {
+   "month": "2025-11",
+   "method": "priceQuotation",
+   "source": 1,
+   "in_warehouse": 1,
+   "stored_earlier_other": 1,
+   "gap": 0
+  },
+  {
+   "month": "2025-12",
+   "method": "aboveThreshold",
+   "source": 11,
+   "in_warehouse": 11,
+   "stored_earlier_other": 11,
+   "gap": 0
+  },
+  {
+   "month": "2025-12",
+   "method": "belowThreshold",
+   "source": 2,
+   "in_warehouse": 2,
+   "stored_earlier_other": 2,
+   "gap": 0
+  },
+  {
+   "month": "2025-12",
+   "method": "esco",
+   "source": 3,
+   "in_warehouse": 3,
+   "stored_earlier_other": 3,
+   "gap": 0
+  },
+  {
+   "month": "2025-12",
+   "method": "priceQuotation",
+   "source": 5,
+   "in_warehouse": 5,
+   "stored_earlier_other": 5,
+   "gap": 0
+  },
+  {
+   "month": "2026-01",
+   "method": "aboveThreshold",
+   "source": 14,
+   "in_warehouse": 14,
+   "stored_earlier_other": 14,
+   "gap": 0
+  },
+  {
+   "month": "2026-01",
+   "method": "priceQuotation",
+   "source": 2,
+   "in_warehouse": 2,
+   "stored_earlier_other": 2,
+   "gap": 0
+  },
+  {
+   "month": "2026-02",
+   "method": "aboveThreshold",
+   "source": 19,
+   "in_warehouse": 19,
+   "stored_earlier_other": 18,
+   "gap": 0
+  },
+  {
+   "month": "2026-02",
+   "method": "belowThreshold",
+   "source": 3,
+   "in_warehouse": 3,
+   "stored_earlier_other": 3,
+   "gap": 0
+  },
+  {
+   "month": "2026-02",
+   "method": "priceQuotation",
+   "source": 2,
+   "in_warehouse": 2,
+   "stored_earlier_other": 2,
+   "gap": 0
+  },
+  {
+   "month": "2026-03",
+   "method": "aboveThreshold",
+   "source": 153,
+   "in_warehouse": 153,
+   "stored_earlier_other": 152,
+   "gap": 0
+  },
+  {
+   "month": "2026-03",
+   "method": "belowThreshold",
+   "source": 20,
+   "in_warehouse": 20,
+   "stored_earlier_other": 20,
+   "gap": 0
+  },
+  {
+   "month": "2026-03",
+   "method": "priceQuotation",
+   "source": 20,
+   "in_warehouse": 20,
+   "stored_earlier_other": 19,
+   "gap": 0
+  },
+  {
+   "month": "2026-03",
+   "method": "requestForProposal",
+   "source": 2,
+   "in_warehouse": 2,
+   "stored_earlier_other": 2,
+   "gap": 0
+  },
+  {
+   "month": "2026-04",
+   "method": "aboveThreshold",
+   "source": 736,
+   "in_warehouse": 736,
+   "stored_earlier_other": 610,
+   "gap": 0
+  },
+  {
+   "month": "2026-04",
+   "method": "aboveThresholdUA",
+   "source": 4,
+   "in_warehouse": 4,
+   "stored_earlier_other": 4,
+   "gap": 0
+  },
+  {
+   "month": "2026-04",
+   "method": "belowThreshold",
+   "source": 162,
+   "in_warehouse": 162,
+   "stored_earlier_other": 125,
+   "gap": 0
+  },
+  {
+   "month": "2026-04",
+   "method": "esco",
+   "source": 7,
+   "in_warehouse": 7,
+   "stored_earlier_other": 7,
+   "gap": 0
+  },
+  {
+   "month": "2026-04",
+   "method": "priceQuotation",
+   "source": 565,
+   "in_warehouse": 565,
+   "stored_earlier_other": 130,
+   "gap": 0
+  },
+  {
+   "month": "2026-04",
+   "method": "requestForProposal",
+   "source": 4,
+   "in_warehouse": 4,
+   "stored_earlier_other": 4,
+   "gap": 0
+  },
+  {
+   "month": "2026-05",
+   "method": "aboveThreshold",
+   "source": 952,
+   "in_warehouse": 952,
+   "stored_earlier_other": 37,
+   "gap": 0
+  },
+  {
+   "month": "2026-05",
+   "method": "aboveThresholdUA",
+   "source": 1,
+   "in_warehouse": 1,
+   "stored_earlier_other": 1,
+   "gap": 0
+  },
+  {
+   "month": "2026-05",
+   "method": "belowThreshold",
+   "source": 251,
+   "in_warehouse": 251,
+   "stored_earlier_other": 3,
+   "gap": 0
+  },
+  {
+   "month": "2026-05",
+   "method": "closeFrameworkAgreementSelectionUA",
+   "source": 1,
+   "in_warehouse": 1,
+   "stored_earlier_other": 0,
+   "gap": 0
+  },
+  {
+   "month": "2026-05",
+   "method": "esco",
+   "source": 1,
+   "in_warehouse": 1,
+   "stored_earlier_other": 0,
+   "gap": 0
+  },
+  {
+   "month": "2026-05",
+   "method": "priceQuotation",
+   "source": 1144,
+   "in_warehouse": 1144,
+   "stored_earlier_other": 0,
+   "gap": 0
+  },
+  {
+   "month": "2026-05",
+   "method": "requestForProposal",
+   "source": 8,
+   "in_warehouse": 8,
+   "stored_earlier_other": 1,
+   "gap": 0
+  },
+  {
+   "month": "2026-06",
+   "method": "aboveThreshold",
+   "source": 904,
+   "in_warehouse": 904,
+   "stored_earlier_other": 7,
+   "gap": 0
+  },
+  {
+   "month": "2026-06",
+   "method": "aboveThresholdEU",
+   "source": 1,
+   "in_warehouse": 1,
+   "stored_earlier_other": 0,
+   "gap": 0
+  },
+  {
+   "month": "2026-06",
+   "method": "aboveThresholdUA",
+   "source": 1,
+   "in_warehouse": 1,
+   "stored_earlier_other": 0,
+   "gap": 0
+  },
+  {
+   "month": "2026-06",
+   "method": "belowThreshold",
+   "source": 290,
+   "in_warehouse": 290,
+   "stored_earlier_other": 0,
+   "gap": 0
+  },
+  {
+   "month": "2026-06",
+   "method": "competitiveOrdering",
+   "source": 2,
+   "in_warehouse": 2,
+   "stored_earlier_other": 0,
+   "gap": 0
+  },
+  {
+   "month": "2026-06",
+   "method": "esco",
+   "source": 1,
+   "in_warehouse": 1,
+   "stored_earlier_other": 0,
+   "gap": 0
+  },
+  {
+   "month": "2026-06",
+   "method": "priceQuotation",
+   "source": 1085,
+   "in_warehouse": 1085,
+   "stored_earlier_other": 0,
+   "gap": 0
+  },
+  {
+   "month": "2026-06",
+   "method": "requestForProposal",
+   "source": 8,
+   "in_warehouse": 8,
+   "stored_earlier_other": 0,
+   "gap": 0
+  },
+  {
+   "month": "2026-07",
+   "method": "aboveThreshold",
+   "source": 1047,
+   "in_warehouse": 1047,
+   "stored_earlier_other": 6,
+   "gap": 0
+  },
+  {
+   "month": "2026-07",
+   "method": "aboveThresholdUA",
+   "source": 2,
+   "in_warehouse": 2,
+   "stored_earlier_other": 0,
+   "gap": 0
+  },
+  {
+   "month": "2026-07",
+   "method": "belowThreshold",
+   "source": 336,
+   "in_warehouse": 336,
+   "stored_earlier_other": 0,
+   "gap": 0
+  },
+  {
+   "month": "2026-07",
+   "method": "esco",
+   "source": 3,
+   "in_warehouse": 3,
+   "stored_earlier_other": 0,
+   "gap": 0
+  },
+  {
+   "month": "2026-07",
+   "method": "priceQuotation",
+   "source": 1568,
+   "in_warehouse": 1568,
+   "stored_earlier_other": 0,
+   "gap": 0
+  },
+  {
+   "month": "2026-07",
+   "method": "requestForProposal",
+   "source": 31,
+   "in_warehouse": 31,
+   "stored_earlier_other": 0,
+   "gap": 0
+  },
+  {
+   "month": "2026-08",
+   "method": "aboveThreshold",
+   "source": 1156,
+   "in_warehouse": 1156,
+   "stored_earlier_other": 2,
+   "gap": 0
+  },
+  {
+   "month": "2026-08",
+   "method": "aboveThresholdUA",
+   "source": 3,
+   "in_warehouse": 3,
+   "stored_earlier_other": 0,
+   "gap": 0
+  },
+  {
+   "month": "2026-08",
+   "method": "belowThreshold",
+   "source": 300,
+   "in_warehouse": 300,
+   "stored_earlier_other": 0,
+   "gap": 0
+  },
+  {
+   "month": "2026-08",
+   "method": "closeFrameworkAgreementSelectionUA",
+   "source": 2,
+   "in_warehouse": 2,
+   "stored_earlier_other": 0,
+   "gap": 0
+  },
+  {
+   "month": "2026-08",
+   "method": "esco",
+   "source": 4,
+   "in_warehouse": 4,
+   "stored_earlier_other": 0,
+   "gap": 0
+  },
+  {
+   "month": "2026-08",
+   "method": "priceQuotation",
+   "source": 1802,
+   "in_warehouse": 1802,
+   "stored_earlier_other": 0,
+   "gap": 0
+  },
+  {
+   "month": "2026-08",
+   "method": "requestForProposal",
+   "source": 21,
+   "in_warehouse": 21,
+   "stored_earlier_other": 0,
+   "gap": 0
+  },
+  {
+   "month": "2026-09",
+   "method": "aboveThreshold",
+   "source": 895,
+   "in_warehouse": 895,
+   "stored_earlier_other": 4,
+   "gap": 0
+  },
+  {
+   "month": "2026-09",
+   "method": "aboveThresholdUA",
+   "source": 13,
+   "in_warehouse": 13,
+   "stored_earlier_other": 0,
+   "gap": 0
+  },
+  {
+   "month": "2026-09",
+   "method": "belowThreshold",
+   "source": 320,
+   "in_warehouse": 320,
+   "stored_earlier_other": 1,
+   "gap": 0
+  },
+  {
+   "month": "2026-09",
+   "method": "priceQuotation",
+   "source": 1831,
+   "in_warehouse": 1831,
+   "stored_earlier_other": 1,
+   "gap": 0
+  },
+  {
+   "month": "2026-09",
+   "method": "requestForProposal",
+   "source": 25,
+   "in_warehouse": 25,
+   "stored_earlier_other": 1,
+   "gap": 0
+  },
+  {
+   "month": "2026-10",
+   "method": "aboveThreshold",
+   "source": 1064,
+   "in_warehouse": 1064,
+   "stored_earlier_other": 14,
+   "gap": 0
+  },
+  {
+   "month": "2026-10",
+   "method": "aboveThresholdUA",
+   "source": 5,
+   "in_warehouse": 5,
+   "stored_earlier_other": 0,
+   "gap": 0
+  },
+  {
+   "month": "2026-10",
+   "method": "belowThreshold",
+   "source": 291,
+   "in_warehouse": 291,
+   "stored_earlier_other": 0,
+   "gap": 0
+  },
+  {
+   "month": "2026-10",
+   "method": "esco",
+   "source": 1,
+   "in_warehouse": 1,
+   "stored_earlier_other": 0,
+   "gap": 0
+  },
+  {
+   "month": "2026-10",
+   "method": "priceQuotation",
+   "source": 1724,
+   "in_warehouse": 1724,
+   "stored_earlier_other": 1,
+   "gap": 0
+  },
+  {
+   "month": "2026-10",
+   "method": "requestForProposal",
+   "source": 16,
+   "in_warehouse": 16,
+   "stored_earlier_other": 0,
+   "gap": 0
+  },
+  {
+   "month": "2026-11",
+   "method": "aboveThreshold",
+   "source": 640,
+   "in_warehouse": 640,
+   "stored_earlier_other": 36,
+   "gap": 0
+  },
+  {
+   "month": "2026-11",
+   "method": "aboveThresholdUA",
+   "source": 8,
+   "in_warehouse": 8,
+   "stored_earlier_other": 0,
+   "gap": 0
+  },
+  {
+   "month": "2026-11",
+   "method": "belowThreshold",
+   "source": 211,
+   "in_warehouse": 211,
+   "stored_earlier_other": 16,
+   "gap": 0
+  },
+  {
+   "month": "2026-11",
+   "method": "priceQuotation",
+   "source": 1599,
+   "in_warehouse": 1599,
+   "stored_earlier_other": 36,
+   "gap": 0
+  },
+  {
+   "month": "2026-11",
+   "method": "requestForProposal",
+   "source": 6,
+   "in_warehouse": 6,
+   "stored_earlier_other": 2,
+   "gap": 0
+  },
+  {
+   "month": "2026-12",
+   "method": "aboveThreshold",
+   "source": 68,
+   "in_warehouse": 68,
+   "stored_earlier_other": 0,
+   "gap": 0
+  },
+  {
+   "month": "2026-12",
+   "method": "belowThreshold",
+   "source": 37,
+   "in_warehouse": 37,
+   "stored_earlier_other": 1,
+   "gap": 0
+  },
+  {
+   "month": "2026-12",
+   "method": "priceQuotation",
+   "source": 173,
+   "in_warehouse": 173,
+   "stored_earlier_other": 0,
+   "gap": 0
+  },
+  {
+   "month": "2026-12",
+   "method": "requestForProposal",
+   "source": 2,
+   "in_warehouse": 2,
+   "stored_earlier_other": 0,
+   "gap": 0
+  },
+  {
+   "month": "2027-01",
+   "method": "aboveThreshold",
+   "source": 2,
+   "in_warehouse": 2,
+   "stored_earlier_other": 0,
+   "gap": 0
+  },
+  {
+   "month": "2027-01",
+   "method": "priceQuotation",
+   "source": 1,
+   "in_warehouse": 1,
+   "stored_earlier_other": 0,
+   "gap": 0
+  },
+  {
+   "month": "2027-02",
+   "method": "priceQuotation",
+   "source": 1,
+   "in_warehouse": 1,
+   "stored_earlier_other": 0,
+   "gap": 0
+  },
+  {
+   "month": "2027-11",
+   "method": "priceQuotation",
+   "source": 1,
+   "in_warehouse": 1,
+   "stored_earlier_other": 0,
+   "gap": 0
+  },
+  {
+   "month": "2029-07",
+   "method": "priceQuotation",
+   "source": 1,
+   "in_warehouse": 1,
+   "stored_earlier_other": 0,
+   "gap": 0
+  }
+ ],
+ "queries": [
+  {
+   "step": "timeout",
+   "qid": "01c8c7ed-0104-3c63-001b-805b020a7a3a",
+   "seconds": 0.5
+  },
+  {
+   "step": "temp table",
+   "qid": "01c8c7ed-0104-45e0-001b-805b020af08a",
+   "seconds": 0.5
+  },
+  {
+   "step": "feed versions",
+   "qid": "01c8c7ed-0104-45bf-001b-805b020ae15a",
+   "seconds": 1.9
+  },
+  {
+   "step": "earlier BRONZE copies",
+   "qid": "01c8c7ed-0104-45e0-001b-805b020af08e",
+   "seconds": 1.7
+  }
+ ]
+}
