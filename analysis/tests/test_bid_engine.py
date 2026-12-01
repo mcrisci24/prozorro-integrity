@@ -88,7 +88,7 @@ def with_support(bundle, df):
     for key, g in df.assign(key=[E.support_key(r) for r in df[["cpv2", "method", "budget"]].to_dict("records")]).groupby("key"):
         sup[key] = {"n": 10_000, "q": np.percentile(g["ratio_final"], E.QUANTILES).tolist()}
     bundle["support"] = sup
-    bundle["gates"] = {"ranking": True, "calibration": True}
+    bundle["gates"] = {"ranking": True, "calibration": True, "recommendation": True}
     return bundle
 
 
@@ -499,3 +499,12 @@ def test_live_context_sql_survives_parameter_substitution():
     p = H.params("00012345", "02142359", "09", "priceQuotation", dt.datetime(2026, 12, 10))
     sql = H.SQL % {k: repr(str(v)) for k, v in p.items()}
     assert "LIKE 'active%'" in sql and "%(" not in sql
+
+
+def test_probabilities_release_does_not_release_prices(data):
+    """B1 v3 7: displaying probabilities (A) and recommending a price (B) have separate gates."""
+    df, params = data
+    b = with_support(logistic_from(df, params)[0], df)
+    b["gates"] = {"ranking": True, "calibration": True}            # A passed, B absent
+    res = E.recommend(b, pq_ctx(df), cost=pq_ctx(df)["budget"] * 0.6, alternatives=[b])
+    assert res["state"] == "explore" and "p" in res and "optimum" not in res

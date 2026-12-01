@@ -211,6 +211,8 @@ def recommend(bundle: dict, context: dict, cost: float | None = None, prep_cost:
         return dict(out, state="extrapolation")
     if cost is None:
         return dict(out, state="explore")
+    if not gates.get("recommendation", False):           # B1 v3 7B: price recommendations have their own release gate
+        return dict(out, state="explore", note="probabilities are released for this model; price recommendations are not")
     opt = optimize(grid, p, budget, cost, prep_cost, min_margin, min_p, allowed=sup["inside"], rev_factor=rf)
     out["expected_profit"] = opt.get("expected_profit")
     if opt["best"] is None:

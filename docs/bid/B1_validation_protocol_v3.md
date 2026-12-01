@@ -43,10 +43,23 @@ development evaluation is deadlines 2026-07-01 to 2026-10-31. Candidates, per st
 - **(c) full refit**: M3 (and M2 as the alternative) refit on training data through 2026-06-30 with B1 v2's features,
   settings and forward calibration (last quarter of the training window).
 
-Choice: lowest development-evaluation log loss; ties within 0.002 go to the simpler option (a, then b, then c). The
-chosen option is then rebuilt on all data through 2026-10-31 (for b: the map refit on 2026-01-01 to 2026-10-31; for c:
-the model refit through 2026-10-31). Development results are reported but are not release evidence: July-October 2026
-was scored once already (restored-period check).
+**Selection rule (locked).** Within each stage the six candidates are (a) frozen; (b) frozen + Platt; (b) frozen +
+isotonic; (c) refit + none; (c) refit + Platt; (c) refit + isotonic, in that order of simplicity. The choice is the
+lowest log loss on development evaluation (deadlines 2026-07-01 to 2026-10-31, lots resolved at the 2026-12-01
+snapshot); a candidate within 0.002 of the lowest that comes earlier in the order wins. No other metric is used to
+choose. The chosen option is then rebuilt with data through 2026-10-31 (for b: the map refit on frozen predictions for
+deadlines 2026-01-01 to 2026-10-31; for c: the model refit through 2026-10-31, with forward calibration of the chosen
+kind). Development results are reported but are not release evidence: July-October 2026 was scored once already
+(restored-period check).
+
+**Label availability (locked; audit `B6_availability_audit.json`).** A model fitted at a cutoff may learn only from
+lots whose outcome was public before it. The audit found later information: 5,273 of 1,735,953 decided lots with
+deadlines before 2026-07-01 (0.30%) had their award, disqualification or cancellation first published on or after
+2026-07-01. They are removed from development training and from the recalibration fit. The production rebuild uses
+cutoff 2026-11-01, so the frozen model knows nothing published in November: 5,413 of 1,915,203 decided lots (0.28%)
+are removed (lists in `data/gold/bid/v3/late_labels_<cutoff>.parquet`). History features already count only outcomes
+public before each target's deadline; a recount of 300 development targets from the bids table matched on every
+count. Lots unresolved at the snapshot are excluded from fitting and evaluation.
 
 ## 4. Freeze
 
@@ -97,11 +110,23 @@ files voids the prospective test.
 3. The per-query gates stay: historical support, stability across the alternative models within 2 points, no boundary
    optimum. Expected profit stays labeled simulated.
 
+## 7a. Order of steps (locked)
+
+1. Commit this protocol. 2. Run the development comparison and choose by the rule above. 3. Rebuild and freeze the
+chosen bundle (`freeze_manifest.json`). 4. Score November once (section 8). 5. If November prompts a change to the model
+or a rule, log the change and its reason in `CORRECTIONS.md`, rebuild, and freeze again; November then cannot be used
+as evidence for the revised bundle. 6. Start prospective scoring only for deadlines after the last freeze timestamp.
+
 ## 8. November 2026 (retrospective, secondary)
 
-November deadlines were never in a training set, an evaluation window or a prediction (every sample and window ended
-2026-10-31 23:59). Their only contact: the backfill census counted cancelled November tenders (2,464) for the coverage
-check, and the V20261130C bids table holds their records, unscored. November is therefore scored once with the frozen
+November deadlines were never in a training set, an evaluation window or a prediction: every sample and window ended
+2026-10-31 23:59, and the frozen bundle's training cutoff (2026-11-01) excludes outcomes published in November. Their
+only contacts: (1) the cancelled-tender backfill census (`B4_cancelled_backfill_coverage.json`) counted 2,464 in-scope
+tenders cancelled with November deadlines (price quotation 1,599; open tender under wartime rules 640; simplified
+procurement 211; open tender 8; other 6) to confirm coverage, counts only; (2) the V20261130C bids table holds their
+records, unscored; (3) the availability audit counted November lots unresolved at the snapshot: 3,316 of 47,021
+(7.1%). November is scored once, after the freeze: resolved lots only, unresolved lots reported, with the all-loss
+sensitivity of section 6. November is therefore scored once with the frozen
 model as a retrospective check, labeled as such, reported next to the prospective results and never used for release.
 
 ## 9. Changes logged
