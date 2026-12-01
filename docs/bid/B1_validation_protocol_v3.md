@@ -150,3 +150,53 @@ price-position AUC stays in the reports for context, never as a gate.
 **Re-freeze.** The model files are unchanged (byte-identical, same hashes); the M1 baselines are added and the bundle is
 frozen again with a new timestamp and this protocol's hash. November is not evidence for the revised rule and is not
 re-scored under it. Prospective eligibility starts after the new freeze timestamp. No other rule changed.
+
+## 11. Revision v3.2 (2026-12-01, after the freeze, before any prospective bid was saved or any outcome joined)
+
+The freeze manifest of `bid_v3_20261201_112946_v31` records the hash of this file as of section 10. This section is
+added afterwards. It changes no model, threshold or window, only how a saved prediction is classified by time. At the
+time of writing the prospective folder held no predictions (snapshots 202612011644 and 20261201193358 both found 0
+bids), so nothing here was chosen with knowledge of a prospective result. The text as frozen stays in git (commit
+7e3befb).
+
+**Three timing groups**, reported separately for price quotations (final stage) and auction procedures (initial
+stage) in every snapshot ledger entry, the first-batch report, alerts and every monitoring report.
+
+1. **pre_deadline**: the saved prediction time (`predicted_at_utc`, the clock time when the bid was scored, never
+   backdated, including catch-up runs) is before the bid deadline. It is also verified that every required input had
+   reached us by that time:
+   - the price being scored (`price_first_available_utc`: first feed fetch carrying that bid's final price for price
+     quotations or initial price for auctions);
+   - the history cutoff (`history_cutoff_utc`).
+2. **post_deadline_pre_decision**: saved at or after the deadline, with the same input check, and before the lot's first
+   recorded decision. An undecided lot has no decision yet.
+3. **after_decision_or_uncertain**: everything else. This covers:
+   - a prediction saved after the decision;
+   - a resolved lot with no decision timestamp;
+   - a decision time lost to a later cancellation;
+   - any missing timestamp or input-availability failure;
+   - files written before these fields existed.
+
+**Decision timestamp** (UTC): the earliest, over every fetched version of the tender, of:
+- an award made active or unsuccessful (its date);
+- a cancelled award's complaint-period start, which equals the decision date where both exist;
+- an active cancellation of the tender or the lot;
+- the tender turning unsuccessful.
+
+A pending award (the system queueing the cheapest bid at the deadline) is not a decision. A cancelled award that was
+never seen decided and has no complaint period sets `decision_date_lost`.
+
+**Counting.**
+- Release evidence (sections 6 and 7) uses resolved bids in groups 1 and 2 only. This makes section 5's "purity" rule
+  operational with recorded decision timestamps instead of the award state at snapshot time.
+- Group 3 is reported, never counted.
+- All minimums in section 6 apply to the counted set.
+
+**What groups 1 and 2 can show.**
+- From the Prozorro feed, group 1 is empty by construction: the feed stores tenders only after bidding closes (status
+  filter), Prozorro withholds bids from open tenders, and the history cutoff is the deadline. Section 5 already scores
+  bids after their deadline.
+- Evidence from group 2 therefore tests the frozen model out of time on pre-bid inputs. It does not show the product
+  working before a bid is submitted.
+- A claim about pre-bid use needs predictions captured before the deadline. They are not part of this protocol and
+  are not used for evaluation until a separate revision defines them (see `docs/bid/B9_console_capture_assessment.md`).

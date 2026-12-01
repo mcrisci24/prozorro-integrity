@@ -89,6 +89,7 @@ def zero_alerts(snap_ledger: list[dict], runs: int = ZERO_RUNS, grace_h: float =
     for g in ("price quotations", "auctions"):
         if all(e["groups"].get(g, {}).get("eligible_scored_and_undecided", 0) == 0 for e in tail):
             out.append({"group": g, "snapshots": [e["snapshot"] for e in tail],
+                        "pre_deadline_verified": [e["groups"].get(g, {}).get("pre_deadline_verified", 0) for e in tail],
                         "window_bids_last": tail[-1]["groups"].get(g, {}).get("window_window_bids"),
                         "missed_feed_too_late_last": tail[-1]["groups"].get(g, {}).get("missed_feed_too_late_decided_when_first_seen")})
     return out
@@ -119,17 +120,22 @@ def first_batch(out: Path, entry: dict):
     import pandas as pd
     d = pd.read_parquet(out / entry["file"])
     rep = {"snapshot": entry["snapshot"], "file": entry["file"], "frozen_bundle": entry["frozen_bundle"],
-           "bundle_sha256": d["bundle_sha256"].iloc[0], "groups": {}}
+           "bundle_sha256": d["bundle_sha256"].iloc[0],
+           "note": ("timing as saved; post_deadline_pre_decision is provisional until the weekly join checks each lot's "
+                    "decision timestamp (B1 v3.2 section 11). Nothing here counts toward release."), "groups": {}}
     for g, sel in P.GROUPS.items():
         stage = "final" if g == "price quotations" else "initial"
         s = d[sel(d)]
-        e = s[s[f"p_{stage}"].notna() & (s["prospective"] == 1)]
+        e = s[s[f"p_{stage}"].notna()]
         x = dict(entry["groups"].get(g, {}))
-        for col in ("predicted_at_utc", "inputs_first_available_utc", "deadline_utc"):
+        x["scored_before_deadline_verified"] = int((e["timing_at_scoring"] == P.TIMING[0]).sum())
+        x["scored_by_timing"] = {k: int((e["timing_at_scoring"] == k).sum()) for k in P.TIMING}
+        for col in ("predicted_at_utc", "inputs_first_available_utc", "price_first_available_utc", "deadline_utc"):
             v = e[col].dropna()
             x[col] = {"min": str(v.min()), "median": str(v.sort_values().iloc[len(v) // 2]), "max": str(v.max())} if len(v) else None
-        x["examples"] = e.sort_values("deadline_utc").head(5)[["tid", "lot_id", "bid_id", "deadline_utc", "inputs_first_available_utc",
-                                                               "predicted_at_utc", f"p_{stage}", "frozen_bundle"]].astype(str).to_dict("records")
+        x["examples"] = e.sort_values("deadline_utc").head(5)[["tid", "lot_id", "bid_id", "deadline_utc", "price_first_available_utc",
+                                                               "predicted_at_utc", "timing_at_scoring", f"p_{stage}",
+                                                               "frozen_bundle"]].astype(str).to_dict("records")
         rep["groups"][g] = x
     path.write_text(json.dumps(rep, indent=1, default=str), encoding="utf-8")
     say(f"first batch with eligible bids -> {path}")
@@ -151,10 +157,15 @@ def daily(out: Path, job_path: Path) -> int:
     append_jsonl(job_path, {"job": "daily", "at": dt.datetime.now().isoformat(timespec="seconds"), "result": "ok",
                             "refresh_finished": refresh["finished"], "snapshot": entry["snapshot"], "file": entry["file"],
                             "groups": {g: {k: v for k, v in x.items() if k in ("new_bids", "eligible_scored_and_undecided",
+                                       "pre_deadline_verified", "scored_by_timing",
                                        "missed_feed_too_late_decided_when_first_seen", "window_no_final_price",
                                        "window_final_price_out_of_range", "window_no_initial_price")} for g, x in entry["groups"].items()}})
     for g, x in entry["groups"].items():
-        say(f"  {g}: {x.get('new_bids', 0)} new, {x.get('eligible_scored_and_undecided', 0)} eligible, "
+        t = x.get("scored_by_timing", {})
+        say(f"  {g}: {x.get('new_bids', 0)} new; scored before the deadline (verified) {x.get('pre_deadline_verified', 0)}, "
+            f"after the deadline while undecided {t.get('post_deadline_pre_decision', 0)}, "
+            f"after a decision or uncertain {t.get('after_decision_or_uncertain', 0)}; "
+            f"{x.get('eligible_scored_and_undecided', 0)} eligible, "
             f"{x.get('missed_feed_too_late_decided_when_first_seen', 0)} missed (feed too late); window so far: "
             f"{x.get('window_window_bids', 0)} bids, {x.get('window_no_final_price', 0)} without a final price, "
             f"{x.get('window_final_price_out_of_range', 0)} out of range, {x.get('window_no_initial_price', 0)} without an initial price")
@@ -163,7 +174,8 @@ def daily(out: Path, job_path: Path) -> int:
     for a in zero_alerts(read_jsonl(out / "ledger.jsonl")):
         a["at"] = dt.datetime.now().isoformat(timespec="seconds")
         append_jsonl(out / "alerts.jsonl", a)
-        say(f"ALERT: {a['group']} had no eligible bids in snapshots {', '.join(a['snapshots'])}")
+        say(f"ALERT: {a['group']} had no eligible bids in snapshots {', '.join(a['snapshots'])} "
+            f"(scored before the deadline: {', '.join(str(n) for n in a['pre_deadline_verified'])})")
     return 0
 
 

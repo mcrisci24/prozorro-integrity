@@ -60,3 +60,55 @@ The first snapshot with eligible bids writes `first_batch.json` in `data/gold/bi
 - **Caveat** (`inspected`): eligibility (undecided when first seen) over-represents slower-deciding lots, most of all among price quotations. The decision report states its results as conditional on that.
 - **Production snapshot 20261201193358** (via the registered task): 0 bids. The last feed refresh (03:14 EST) predates the freeze. Repeated daily and weekly starts were no-ops.
 - **Tests:** 46 offline tests pass (`analysis/tests/test_bid_engine.py`).
+
+## Timing groups (B1 v3.2 section 11, added 2026-12-01)
+
+**In each prediction file:**
+- `predicted_at_utc` is the real scoring time, catch-up runs included.
+- `price_first_available_utc` is the first fetch carrying that bid's scored price.
+- `history_cutoff_utc` is the deadline.
+- `timing_at_scoring` is one of: `pre_deadline`, `post_deadline_pre_decision` (provisional), or
+  `after_decision_or_uncertain`.
+
+**In each ledger entry**, per procedure group:
+- `scored_by_timing`;
+- `pre_deadline_verified`.
+
+**Daily log lines** state all three counts. **Alerts** list the pre-deadline count of each snapshot.
+**`first_batch.json`** shows `scored_before_deadline_verified` and `scored_by_timing` per group.
+
+**Weekly join.** Each lot's first decision timestamp (UTC) is taken from every fetched version, along with its source
+(award, cancellation or tender unsuccessful) and `decision_date_lost`. The report then lists `timing_groups` per
+procedure, and the release counts use only `pre_deadline` and `post_deadline_pre_decision`.
+
+**From the feed, `pre_deadline` is 0 by construction:**
+- open tenders are never fetched;
+- Prozorro withholds bids until the deadline;
+- history is cut at the deadline.
+
+Console capture is assessed in `B9_console_capture_assessment.md`.
+
+### Dry run of the timing groups (2026-12-01, `inspected`, scratchpad output only)
+
+Pre-freeze window 2026-11-29 14:00 to 2026-12-01 21:53 Kyiv, scored up to 2 days late. The pipeline ran snapshot, then
+outcomes, then report.
+
+| | pre_deadline | post_deadline_pre_decision | after_decision_or_uncertain |
+|---|---|---|---|
+| Price quotations | 0 | 2,095 | 3,223 |
+| Auctions | 0 | 895 | 194 |
+
+**Input availability.** All 6,407 bids had a price-availability time, and none before its deadline. No prediction was
+saved before a deadline.
+
+**Decision timestamps.**
+- Lots: 3,222, of which 1,608 resolved.
+- No resolved lot lacked a decision time. Sources: award 1,612, cancellation 2; the remaining 1,608 lots have no
+  decision yet.
+- 13 lots had a decision date lost to a later award cancellation.
+- 6 unresolved lots already had a decision before scoring (a disqualification). Their 7 price-quotation bids moved
+  from group 2 to group 3.
+- Median deadline-to-first-decision time: 8.1 h.
+
+**Report.** Group-2 bids had no resolved outcomes yet, because the join ran minutes after scoring. The report shows 0
+counted resolved bids and "enough evidence: no". `current.json` was unchanged throughout.

@@ -668,3 +668,91 @@ def test_prospective_job_only_reads_current_json():
             assert ast.unparse(node.func) == "sha"
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name):
             assert node.func.value.id != "CURRENT"
+
+
+# ---- B1 v3.2: timing groups (scored before the deadline / after it but before the decision / after or uncertain) ----
+
+def _timing_rows():
+    import prospective_bid as PB
+    T = lambda s: pd.Timestamp(s, tz="UTC")   # noqa: E731
+    dl = T("2026-12-03 10:00")
+    rows = [  # name, predicted, price available, history cutoff, decision, resolved, lost
+        ("pre_ok", T("2026-12-03 08:00"), T("2026-12-03 07:00"), T("2026-12-03 07:00"), T("2026-12-04"), 1, 0),
+        ("pre_price_late", T("2026-12-03 08:00"), T("2026-12-03 10:30"), T("2026-12-03 07:00"), T("2026-12-04"), 1, 0),
+        ("pre_history_after", T("2026-12-03 08:00"), T("2026-12-03 07:00"), dl, T("2026-12-04"), 1, 0),
+        ("post_before_dec", T("2026-12-03 20:00"), T("2026-12-03 18:00"), dl, T("2026-12-04"), 1, 0),
+        ("post_undecided", T("2026-12-03 20:00"), T("2026-12-03 18:00"), dl, pd.NaT, 0, 0),
+        ("post_after_dec", T("2026-12-04 20:00"), T("2026-12-03 18:00"), dl, T("2026-12-04"), 1, 0),
+        ("resolved_no_date", T("2026-12-03 20:00"), T("2026-12-03 18:00"), dl, pd.NaT, 1, 0),
+        ("lost_date", T("2026-12-03 20:00"), T("2026-12-03 18:00"), dl, T("2026-12-05"), 1, 1),
+        ("no_price_time", T("2026-12-03 20:00"), pd.NaT, dl, T("2026-12-04"), 1, 0),
+    ]
+    d = pd.DataFrame(rows, columns=["name", "predicted_at_utc", "price_first_available_utc", "history_cutoff_utc",
+                                    "decision_utc", "resolved", "decision_date_lost"])
+    d["deadline_utc"] = dl
+    return PB, d
+
+
+def test_v32_timing_groups():
+    PB, d = _timing_rows()
+    got = dict(zip(d["name"], PB.timing_final(d)))
+    assert got == {"pre_ok": "pre_deadline", "pre_price_late": "after_decision_or_uncertain",
+                   "pre_history_after": "after_decision_or_uncertain", "post_before_dec": "post_deadline_pre_decision",
+                   "post_undecided": "post_deadline_pre_decision", "post_after_dec": "after_decision_or_uncertain",
+                   "resolved_no_date": "after_decision_or_uncertain", "lost_date": "after_decision_or_uncertain",
+                   "no_price_time": "after_decision_or_uncertain"}
+    # files saved before the timing columns existed can never be counted
+    assert set(PB.timing_final(d[["predicted_at_utc", "deadline_utc", "resolved"]])) == {"after_decision_or_uncertain"}
+
+
+def test_v32_timing_at_scoring_uses_undecided_flag():
+    PB, d = _timing_rows()
+    d["prospective"] = 1
+    d.loc[d["name"] == "post_before_dec", "prospective"] = 0
+    got = dict(zip(d["name"], PB.timing_at_scoring(d)))
+    assert got["pre_ok"] == "pre_deadline" and got["post_undecided"] == "post_deadline_pre_decision"
+    assert got["post_before_dec"] == "after_decision_or_uncertain" and got["pre_price_late"] == "after_decision_or_uncertain"
+
+
+def test_v32_prediction_time_is_the_actual_scoring_time():
+    import ast
+    src = (STUDY / "prospective_bid.py").read_text(encoding="utf-8")
+    snap = next(n for n in ast.parse(src).body if isinstance(n, ast.FunctionDef) and n.name == "snapshot")
+    sets = [n for n in ast.walk(snap) if isinstance(n, ast.Assign) and "predicted_at_utc" in ast.unparse(n.targets[0])]
+    assert len(sets) == 1 and ast.unparse(sets[0].value) == "pd.Timestamp.now(tz='UTC')"
+    assert "history_cutoff_utc" in ast.unparse(snap) and "price_first_available_utc" in ast.unparse(snap)
+
+
+def test_v32_report_counts_only_the_first_two_groups(tmp_path, monkeypatch):
+    PB, d = _timing_rows()
+    monkeypatch.setattr(PB, "ROOT", tmp_path)
+    out = tmp_path / "r"
+    out.mkdir()
+    n = len(d)
+    snap = d.drop(columns=["decision_utc", "resolved", "decision_date_lost"]).assign(
+        tid=[f"t{i}" for i in range(n)], lot_id="__single", bid_id=[f"b{i}" for i in range(n)], method="priceQuotation",
+        p_final=0.4, p_base_final=0.4, p_initial=np.nan, p_base_initial=np.nan, eval_cheapest_final=0, eval_cheapest_initial=0,
+        prospective=1, fb_bids=0)
+    snap.to_parquet(out / "snap_20261203200000.parquet", index=False)
+    oc = d[["decision_utc", "resolved", "decision_date_lost"]].assign(
+        tid=snap["tid"], lot_id="__single", bid_id=snap["bid_id"], won=[1, 0, 0, 1, 0, 0, 1, 0, 0], decision_source="award")
+    oc.to_parquet(out / "outcomes_20261207050000.parquet", index=False)
+    PB.report("r")
+    rep = json.loads(next(out.glob("report_*.json")).read_text(encoding="utf-8"))
+    t = rep["timing_groups"]["price quotations"]
+    assert t["pre_deadline"]["bids"] == 1 and t["post_deadline_pre_decision"]["bids"] == 2
+    assert t["after_decision_or_uncertain"]["bids"] == 6
+    assert rep["counted_toward_release"] == ["pre_deadline", "post_deadline_pre_decision"]
+    assert rep["final"]["bids"] == 3 and rep["final"]["resolved_bids"] == 2 and not rep["final"]["enough_evidence"]
+
+
+def test_v32_alert_and_first_batch_show_pre_deadline_counts():
+    import prospective_job as J
+    led = [{"snapshot": s, "frozen_kyiv": "2026-12-01 18:44:22", "through_kyiv": th,
+            "groups": {"price quotations": {"eligible_scored_and_undecided": 0, "pre_deadline_verified": 0},
+                       "auctions": {"eligible_scored_and_undecided": 5, "pre_deadline_verified": 0}}}
+           for s, th in (("s1", "2026-12-02 20:00:00"), ("s2", "2026-12-03 11:00:00"))]
+    a = J.zero_alerts(led)
+    assert len(a) == 1 and a[0]["group"] == "price quotations" and a[0]["pre_deadline_verified"] == [0, 0]
+    src = (STUDY / "prospective_job.py").read_text(encoding="utf-8")
+    assert '"scored_before_deadline_verified"' in src and "scored before the deadline" in src
