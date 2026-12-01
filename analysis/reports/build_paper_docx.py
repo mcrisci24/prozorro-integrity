@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 
 from docx import Document
-from docx.enum.section import WD_ORIENT  # noqa: F401
+from docx.enum.section import WD_ORIENT, WD_SECTION
 from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.oxml import OxmlElement
@@ -138,31 +138,43 @@ def build(src: Path) -> Path:
         bare = s.startswith("|") and i + 1 < len(lines) and re.match(r"^\|[\s:|-]+\|$", lines[i + 1].strip())
         if captioned or bare:
             flush()
-            if captioned:
-                c = doc.add_paragraph(); c.paragraph_format.keep_with_next = True; c.paragraph_format.line_spacing = 1.0
-                lab, _, rest = s.partition(". ")
-                r = c.add_run(lab + ". "); r.bold = True
-                add_runs(c, rest)
-                i += 2
+            cap_line = s if captioned else None
+            i += 2 if captioned else 0
             rows = []
             while i < len(lines) and lines[i].strip().startswith("|"):
                 if not re.match(r"^\|[\s:|-]+\|$", lines[i].strip()):
                     rows.append(cells(lines[i]))
                 i += 1
             ncol = len(rows[0])
+            wide = ncol >= 8                       # too many columns for portrait: give the table a landscape page
+            if wide:
+                prev = doc.sections[-1]
+                sec = doc.add_section(WD_SECTION.NEW_PAGE)
+                sec.orientation = WD_ORIENT.LANDSCAPE
+                sec.page_width, sec.page_height = prev.page_height, prev.page_width
+            if cap_line:
+                c = doc.add_paragraph(); c.paragraph_format.keep_with_next = True; c.paragraph_format.line_spacing = 1.0
+                lab, _, rest = cap_line.partition(". ")
+                r = c.add_run(lab + ". "); r.bold = True
+                add_runs(c, rest)
             tab = doc.add_table(rows=len(rows), cols=ncol)
             tab.alignment = WD_TABLE_ALIGNMENT.CENTER
             tab.autofit = False
-            total = 6.5
+            total = 9.0 if wide else 6.5
             # width follows content: the longest cell in each column, capped so no column swallows the page
             def _w(ci):
                 vals = [r[ci] if ci < len(r) else "" for r in rows]
                 rng = re.compile(r"^[−\-+]?[\d.,]+ to [−\-+]?[\d.,]+$")              # "20.4 to 27.0" stays on one line
                 token = max((len(v) if rng.match(v) else max((len(t) for t in v.split()), default=1)
-                             for v in vals[1:]), default=1)                          # a number must not break
-                return max(token + 6, min(max(len(v) for v in vals), 40)) + 2
+                             for v in vals), default=1)                              # neither a number nor a header word breaks
+                return max(token + 4, min(max(len(v) for v in vals), 40)) + 2
             weight = [_w(ci) for ci in range(ncol)]
             widths = [total * wgt / sum(weight) for wgt in weight]
+            floor = 0.45                          # inches: room for "R10" or "C31" plus cell margins
+            short = [w < floor for w in widths]
+            spare = total - floor * sum(short)
+            rest = sum(w for w, s_ in zip(widths, short) if not s_)
+            widths = [floor if s_ else w * spare / rest for w, s_ in zip(widths, short)]
             grid = tab._tbl.tblGrid.findall(qn("w:gridCol"))
             for ci, wdt in enumerate(widths):
                 grid[ci].set(qn("w:w"), str(int(wdt * 1440)))      # Word lays out from the grid, in twentieths of a point
@@ -183,7 +195,13 @@ def build(src: Path) -> Path:
                 n = doc.add_paragraph(); n.paragraph_format.line_spacing = 1.0
                 add_runs(n, lines[i].strip(), size=9)
                 i += 1
-            doc.add_paragraph()
+            if wide:                              # back to portrait for the text that follows
+                land = doc.sections[-1]
+                sec = doc.add_section(WD_SECTION.NEW_PAGE)
+                sec.orientation = WD_ORIENT.PORTRAIT
+                sec.page_width, sec.page_height = land.page_height, land.page_width
+            else:
+                doc.add_paragraph()
             continue
         m = re.match(r"^(\d+)\. (.*)", s)
         if s.startswith("- ") or m:
