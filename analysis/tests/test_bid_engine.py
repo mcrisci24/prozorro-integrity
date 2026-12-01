@@ -568,3 +568,103 @@ def test_prospective_snapshot_reads_the_feed_only_after_the_bids_build():
     assert "BRONZE_RAW_TENDERS" not in sql and "FETCHED_AT > '2026-12-01 10:00:00'" in sql and sql.startswith("CREATE TABLE IF NOT EXISTS")
     assert PB.BIDS_C.endswith("V20261130C") and PB.BIDS_C in PB.union_source("X") and PB.WINDOW_END == "2027-02-01" and str(PB.DECISION_DATE) == "2027-04-01"
     assert "UNION ALL" in PB.union_source("PROZORRO.DEV.INC")
+
+
+# ---- scheduled prospective job (retry safety, feed gate, alerts) ----
+
+def test_prospective_job_waits_for_todays_successful_feed_refresh():
+    import datetime as dt
+    import prospective_job as J
+    today = dt.date(2026, 12, 2)
+    ok = {"mode": "feed", "started": "2026-12-02T03:00:03", "status": "ok", "finished": "2026-12-02T03:14:00"}
+    assert J.feed_ready(today, ok, False)[0]
+    assert not J.feed_ready(today, ok, True)[0]                                   # refresh still running
+    assert not J.feed_ready(today, dict(ok, started="2026-12-01T03:00:03"), False)[0]   # yesterday's refresh
+    assert not J.feed_ready(today, dict(ok, status="failed"), False)[0]
+    assert not J.feed_ready(today, None, False)[0]
+
+
+def test_prospective_job_last_feed_refresh_ignores_other_modes(tmp_path):
+    import prospective_job as J
+    p = tmp_path / "refresh_log.jsonl"
+    p.write_text("\n".join(json.dumps(x) for x in (
+        {"mode": "feed", "started": "2026-12-01T03:00:03", "status": "ok", "finished": "a"},
+        {"mode": "backfill_cancelled", "started": "2026-12-01T11:00:00", "status": "ok", "finished": "b"})), encoding="utf-8")
+    assert J.last_feed_refresh(p)["finished"] == "a"
+
+
+def test_prospective_job_consumes_each_refresh_once():
+    import prospective_job as J
+    log = [{"job": "daily", "result": "deferred"}, {"job": "daily", "result": "ok", "refresh_finished": "2026-12-02T03:14:00"}]
+    assert J.consumed(log, "2026-12-02T03:14:00")
+    assert not J.consumed(log, "2026-12-03T03:12:00")
+    assert not J.consumed([{"job": "daily", "result": "failed", "refresh_finished": "2026-12-03T03:12:00"}], "2026-12-03T03:12:00")
+
+
+def test_prospective_job_zero_eligible_alert_after_grace():
+    import prospective_job as J
+    def e(stamp, through, pq, au):
+        return {"snapshot": stamp, "frozen_kyiv": "2026-12-01 18:44:22", "through_kyiv": through,
+                "groups": {"price quotations": {"eligible_scored_and_undecided": pq}, "auctions": {"eligible_scored_and_undecided": au}}}
+    led = [{"snapshot": "old"},                                   # first snapshot, before the groups were recorded
+           e("s0", "2026-12-01 20:00:00", 0, 0),                  # inside the grace period: not judged
+           e("s1", "2026-12-02 20:00:00", 500, 0), e("s2", "2026-12-03 11:00:00", 450, 0)]
+    alerts = J.zero_alerts(led)
+    assert [a["group"] for a in alerts] == ["auctions"] and alerts[0]["snapshots"] == ["s1", "s2"]
+    assert J.zero_alerts(led[:3]) == []                           # one judged snapshot is not yet repeated
+    assert J.zero_alerts(led[:-1] + [e("s2", "2026-12-03 11:00:00", 450, 3)]) == []
+
+
+def test_prospective_job_lock_excludes_a_second_run(tmp_path):
+    import prospective_job as J
+    with J.Lock(tmp_path / "job.lock"):
+        with pytest.raises(RuntimeError):
+            with J.Lock(tmp_path / "job.lock"):
+                pass
+    assert not (tmp_path / "job.lock").exists()
+
+
+def test_prospective_job_weekly_runs_once_per_week(tmp_path, monkeypatch):
+    import datetime as dt
+    import prospective_job as J
+    monkeypatch.setattr(J, "FEED_STATE", tmp_path)
+    called = []
+    monkeypatch.setattr(J.P, "outcomes", lambda run: called.append("o"))
+    monkeypatch.setattr(J.P, "report", lambda run: called.append("r"))
+    (tmp_path / "snap_20261202040000.parquet").write_bytes(b"")
+    job = tmp_path / "job_log.jsonl"
+    assert J.weekly(tmp_path, job) == 0 and called == ["o", "r"]
+    assert J.weekly(tmp_path, job) == J.ALREADY and called == ["o", "r"]   # a repeated start the same week does nothing
+    old = {"job": "weekly", "at": (dt.datetime.now() - dt.timedelta(days=8)).isoformat(timespec="seconds"), "result": "ok"}
+    job.write_text(json.dumps(old) + "\n", encoding="utf-8")
+    assert J.weekly(tmp_path, job) == 0 and called == ["o", "r", "o", "r"]
+
+
+def test_prospective_snapshot_never_overwrites_a_saved_prediction():
+    import ast
+    src = (STUDY / "prospective_bid.py").read_text(encoding="utf-8")
+    tree = ast.parse(src)
+    fn = {n.name: n for n in tree.body if isinstance(n, ast.FunctionDef)}
+    for name in ("snapshot", "outcomes"):
+        body = ast.unparse(fn[name])
+        assert '%Y%m%d%H%M%S' in body                                  # second-resolution stamp
+        assert "if target.exists():" in body and "raise SystemExit" in body
+        assert "os.replace(tmp, target)" in body and ".parquet.part" in body   # written whole, then renamed
+        assert "to_parquet(out /" not in body and "to_parquet(target" not in body
+    snap = ast.unparse(fn["snapshot"])
+    assert "isin(seen)" in snap and 'glob(\'snap_*.parquet\')' in snap    # bids already saved are skipped
+    for col in ("predicted_at_utc", "inputs_first_available_utc", "deadline_utc", "frozen_bundle", "bundle_sha256"):
+        assert f"df['{col}']" in snap
+
+
+def test_prospective_job_only_reads_current_json():
+    import ast
+    src = (STUDY / "prospective_job.py").read_text(encoding="utf-8")
+    tree = ast.parse(src)
+    uses = [n for n in ast.walk(tree) if isinstance(n, ast.Name) and n.id == "CURRENT"]
+    assert len(uses) == 3                                          # the definition and two sha() reads
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and any(isinstance(a, ast.Name) and a.id == "CURRENT" for a in node.args):
+            assert ast.unparse(node.func) == "sha"
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name):
+            assert node.func.value.id != "CURRENT"

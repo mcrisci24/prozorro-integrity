@@ -91,35 +91,77 @@ def build_incremental(cur, log, stamp: str) -> str:
     return inc
 
 
-def snapshot(run: str):
+GROUPS = {"price quotations": lambda d: d["method"] == "priceQuotation",
+          "auctions": lambda d: d["method"].isin(F.AUCTION_METHODS)}
+PACIFIC = ZoneInfo("America/Los_Angeles")   # MC_FEED_TENDERS.FETCHED_AT is the Snowflake session's wall time (US Pacific)
+
+
+def _utc(series, zone):
+    s = pd.to_datetime(series)
+    return s.dt.tz_localize(zone, ambiguous="NaT", nonexistent="shift_forward").dt.tz_convert("UTC")
+
+
+def missed_counts(cur, log, inc, start_kyiv, end_kyiv) -> dict:
+    """Window bids (in scope, single-lot, UAH, budget > 0, active or disqualified) that could not be scored, by reason."""
+    m = ", ".join(f"'{x}'" for x in F.METHODS)
+    rows = run_q(cur, log, "missed bids", f"""
+        SELECT IFF(method = 'priceQuotation', 'price quotations', 'auctions') AS g, COUNT(*) AS bids,
+               COUNT_IF(final_amount IS NULL) AS no_final_price,
+               COUNT_IF(final_amount IS NOT NULL AND NOT (final_amount / budget > 0.05 AND final_amount / budget <= 1.2)) AS final_out_of_range,
+               COUNT_IF(method <> 'priceQuotation' AND initial_amount IS NULL) AS no_initial_price
+        FROM {union_source(inc)}
+        WHERE deadline >= '{start_kyiv}' AND deadline < '{end_kyiv}' AND method IN ({m}) AND n_lots <= 1
+          AND COALESCE(budget_currency, 'UAH') = 'UAH' AND COALESCE(bid_currency, 'UAH') = 'UAH' AND budget > 0
+          AND bid_status IN ('active', 'unsuccessful')
+        GROUP BY 1""", fetch=True)
+    return {g: {"window_bids": int(b), "no_final_price": int(nf), "final_price_out_of_range": int(fo), "no_initial_price": int(ni)}
+            for g, b, nf, fo, ni in rows}
+
+
+def snapshot(run: str) -> dict:
     run_dir = FV.MODEL_ROOT / run
     man = verify_freeze(run_dir)
     out = ROOT / run
     out.mkdir(parents=True, exist_ok=True)
     frozen_kyiv = pd.Timestamp(man["frozen_at_utc"]).tz_convert(KYIV).tz_localize(None)
     now_kyiv = pd.Timestamp.now(tz=KYIV).tz_localize(None)
-    stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%d%H%M")
+    end_kyiv = min(now_kyiv, pd.Timestamp(WINDOW_END))
+    stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%d%H%M%S")
+    target = out / f"snap_{stamp}.parquet"
+    if target.exists():
+        raise SystemExit(f"{target.name} exists: refusing to overwrite an earlier snapshot")
     con, log = connect(), []
     cur = con.cursor()
     inc = build_incremental(cur, log, stamp)
     pit_table = f"PROZORRO.DEV.MC_BIDV2_PIT_PROSP_{stamp}"
-    _, sql = B.pit_sql("actual", str(frozen_kyiv)[:19], str(min(now_kyiv, pd.Timestamp(WINDOW_END)))[:19], pit_table)
+    _, sql = B.pit_sql("actual", str(frozen_kyiv)[:19], str(end_kyiv)[:19], pit_table)
     sql = sql.replace(B.BIDS, union_source(inc))
     run_q(cur, log, "point-in-time targets", sql)
-    cur.execute(f"SELECT {B.PIT_COLUMNS} FROM {pit_table}")
+    cols = ", ".join(f"p.{c.strip()}" for c in B.PIT_COLUMNS.split(","))
+    # inputs first available: the first feed fetch (the feed keeps every fetched version) whose tender carried bids;
+    # the history features were public before the deadline, so the bid record is the last input to arrive
+    cur.execute(f"""SELECT {cols}, f.first_fetched FROM {pit_table} p
+                    LEFT JOIN (SELECT ID, MIN(FETCHED_AT) AS first_fetched FROM PROZORRO.DEV.MC_FEED_TENDERS
+                               WHERE ID IN (SELECT tid FROM {pit_table}) AND ARRAY_SIZE(DATA:bids) > 0 GROUP BY 1) f
+                      ON f.ID = p.tid""")
     df = cur.fetch_pandas_all()
     log.append({"step": "pull", "qid": cur.sfqid, "rows": len(df)})
+    missed = missed_counts(cur, log, inc, str(frozen_kyiv)[:19], str(end_kyiv)[:19])
     con.close()
     df.columns = [c.lower() for c in df.columns]
+    for c in ("tid", "lot_id", "bid_id", "edrpou", "buyer_id", "method", "cpv2", "region", "buyer_kind"):
+        df[c] = df[c].astype(str)
     seen = set()
     for f in out.glob("snap_*.parquet"):
         seen |= set(pd.read_parquet(f, columns=["tid", "lot_id", "bid_id"]).itertuples(index=False, name=None))
-    for c in ("tid", "lot_id", "bid_id", "edrpou", "buyer_id", "method", "cpv2", "region", "buyer_kind"):
-        df[c] = df[c].astype(str)
+    already = pd.Series(list(zip(df["tid"], df["lot_id"], df["bid_id"])), index=df.index).isin(seen) if len(df) else pd.Series(dtype=bool)
+    df = df[~already].drop_duplicates(["tid", "lot_id", "bid_id"]) if len(df) else df
+    groups = {}
     if len(df):
-        df = df[~pd.Series(list(zip(df["tid"], df["lot_id"], df["bid_id"])), index=df.index).isin(seen)]
         lot_rej = df.groupby(["tid", "lot_id"])["rejected"].transform("max")
         df["prospective"] = ((df["outcome_pending"] == 1) & (lot_rej == 0)).astype(int)   # undecided when first seen
+        df["deadline_utc"] = _utc(df["deadline"], KYIV)
+        df["inputs_first_available_utc"] = _utc(df["first_fetched"], PACIFIC)
         for stage in ("final", "initial"):
             primary, _ = M.load_run(run_dir, stage)
             col = F.price_column(stage)
@@ -129,15 +171,35 @@ def snapshot(run: str):
             if ok.any():
                 df.loc[ok, f"p_{stage}"] = M.predict(primary, df[ok])
                 df.loc[ok, f"p_base_{stage}"] = M.predict(m1, df[ok])
-        df["snapshot_utc"] = pd.Timestamp.now(tz="UTC").isoformat()
+        df["predicted_at_utc"] = pd.Timestamp.now(tz="UTC")
+        df["frozen_bundle"] = run
         df["bundle_sha256"] = json.dumps(man["files_sha256"], sort_keys=True)
-        df.to_parquet(out / f"snap_{stamp}.parquet", index=False)
-    entry = {"snapshot": stamp, "frozen_kyiv": str(frozen_kyiv), "through_kyiv": str(now_kyiv), "incremental": inc,
-             "pit_table": pit_table, "new_bids": int(len(df)), "prospective_bids": int(df["prospective"].sum()) if len(df) else 0,
+        tmp = target.with_suffix(".parquet.part")
+        df.to_parquet(tmp, index=False)
+        if target.exists():
+            tmp.unlink()
+            raise SystemExit(f"{target.name} appeared during the run: refusing to overwrite")
+        os.replace(tmp, target)
+    for g, sel in GROUPS.items():
+        d = df[sel(df)] if len(df) else df
+        stage = "final" if g == "price quotations" else "initial"
+        x = {"new_bids": int(len(d)), "scored": int(d[f"p_{stage}"].notna().sum()) if len(d) else 0,
+             "prospective_undecided_when_first_seen": int(d["prospective"].sum()) if len(d) else 0,
+             "eligible_scored_and_undecided": int((d[f"p_{stage}"].notna() & (d["prospective"] == 1)).sum()) if len(d) else 0,
+             "missed_feed_too_late_decided_when_first_seen": int((d["prospective"] == 0).sum()) if len(d) else 0,
+             **{f"window_{k}": v for k, v in missed.get(g, {}).items()}}
+        if len(d):
+            x["hours_deadline_to_inputs_available_median"] = float(((d["inputs_first_available_utc"] - d["deadline_utc"]).dt.total_seconds() / 3600).median())
+            x["hours_inputs_available_to_prediction_median"] = float(((d["predicted_at_utc"] - d["inputs_first_available_utc"]).dt.total_seconds() / 3600).median())
+        groups[g] = x
+    entry = {"snapshot": stamp, "frozen_bundle": run, "frozen_kyiv": str(frozen_kyiv), "through_kyiv": str(end_kyiv),
+             "incremental": inc, "pit_table": pit_table, "file": target.name if len(df) else None,
+             "new_bids": int(len(df)), "skipped_already_saved": int(already.sum()) if len(already) else 0, "groups": groups,
              "queries": log}
     with (out / "ledger.jsonl").open("a", encoding="utf-8") as fh:
-        fh.write(json.dumps(entry) + "\n")
-    FV.say(json.dumps({k: v for k, v in entry.items() if k != "queries"}))
+        fh.write(json.dumps(entry, default=str) + "\n")
+    FV.say(json.dumps({k: v for k, v in entry.items() if k != "queries"}, default=str))
+    return entry
 
 
 def outcomes(run: str):
@@ -145,7 +207,12 @@ def outcomes(run: str):
     snaps = sorted(out.glob("snap_*.parquet"))
     if not snaps:
         raise SystemExit("no predictions saved yet")
-    stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%d%H%M")
+    man = verify_freeze(FV.MODEL_ROOT / run)
+    frozen_kyiv = str(pd.Timestamp(man["frozen_at_utc"]).tz_convert(KYIV).tz_localize(None))[:19]
+    stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%d%H%M%S")
+    target = out / f"outcomes_{stamp}.parquet"
+    if target.exists():
+        raise SystemExit(f"{target.name} exists: refusing to overwrite")
     con, log = connect(), []
     cur = con.cursor()
     inc = build_incremental(cur, log, stamp)
@@ -153,12 +220,17 @@ def outcomes(run: str):
         SELECT tid, lot_id, bid_id, won, rejected, lot_awarded, tender_status, lot_status,
                IFF(lot_awarded = 0 AND tender_status LIKE 'active%' AND COALESCE(lot_status, 'active') = 'active', 0, 1) AS resolved
         FROM {union_source(inc)}
-        WHERE deadline >= (SELECT MIN(deadline) FROM {inc})""", fetch=True)
+        WHERE deadline > '{frozen_kyiv}' AND deadline < '{WINDOW_END}'""", fetch=True)
     con.close()
     o = pd.DataFrame(rows, columns=["tid", "lot_id", "bid_id", "won", "rejected", "lot_awarded", "tender_status", "lot_status", "resolved"])
     o["checked_utc"] = pd.Timestamp.now(tz="UTC").isoformat()
-    o.to_parquet(out / f"outcomes_{stamp}.parquet", index=False)
-    FV.say(f"outcomes for {len(o):,} bids ({int(o['resolved'].sum()):,} resolved) -> outcomes_{stamp}.parquet")
+    tmp = target.with_suffix(".parquet.part")
+    o.to_parquet(tmp, index=False)
+    os.replace(tmp, target)
+    with (out / "outcomes_ledger.jsonl").open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps({"outcomes": stamp, "file": target.name, "bids": len(o), "resolved": int(o["resolved"].sum()),
+                             "incremental": inc, "queries": log}) + "\n")
+    FV.say(f"outcomes for {len(o):,} bids ({int(o['resolved'].sum()):,} resolved) -> {target.name}")
 
 
 def report(run: str):
@@ -184,7 +256,7 @@ def report(run: str):
         if len(r) >= 1000:
             x["gates"] = V.gates_v3(r, r[f"p_{stage}"].to_numpy(), float(r["won"].mean()), baseline_p=r[f"p_base_{stage}"].to_numpy())
         rep[stage] = x
-    path = out / f"report_{today:%Y%m%d}.json"
+    path = out / f"report_{dt.datetime.now(dt.timezone.utc):%Y%m%d%H%M%S}.json"
     path.write_text(json.dumps(rep, indent=1, default=V._jsonable), encoding="utf-8")
     FV.say(json.dumps({k: (v if not isinstance(v, dict) else {kk: vv for kk, vv in v.items() if kk != "gates"}) for k, v in rep.items()}, default=str))
 
