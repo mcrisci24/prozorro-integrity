@@ -98,7 +98,7 @@ def snapshot(run: str):
     out.mkdir(parents=True, exist_ok=True)
     frozen_kyiv = pd.Timestamp(man["frozen_at_utc"]).tz_convert(KYIV).tz_localize(None)
     now_kyiv = pd.Timestamp.now(tz=KYIV).tz_localize(None)
-    stamp = dt.datetime.utcnow().strftime("%Y%m%d%H%M")
+    stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%d%H%M")
     con, log = connect(), []
     cur = con.cursor()
     inc = build_incremental(cur, log, stamp)
@@ -145,7 +145,7 @@ def outcomes(run: str):
     snaps = sorted(out.glob("snap_*.parquet"))
     if not snaps:
         raise SystemExit("no predictions saved yet")
-    stamp = dt.datetime.utcnow().strftime("%Y%m%d%H%M")
+    stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%d%H%M")
     con, log = connect(), []
     cur = con.cursor()
     inc = build_incremental(cur, log, stamp)
