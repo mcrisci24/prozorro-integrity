@@ -17,7 +17,7 @@ import datetime as dt
 import re
 import time
 
-BIDS = "PROZORRO.DEV.MC_BIDV2_BIDS_V20261130B"
+BIDS = "PROZORRO.DEV.MC_BIDV2_BIDS_V20261130C"     # after the cancelled-tender backfill (2026-12-01)
 METHODS = ("priceQuotation", "aboveThreshold", "belowThreshold", "aboveThresholdUA", "aboveThresholdEU")
 NUMERIC = ("f_bids", "f_wins", "f_rejected", "fb_bids", "fb_wins", "fb_rejected", "fb_days_since", "fc_bids", "fc_wins",
            "fc_rejected", "fr_bids", "fr_wins", "fr_rejected", "b_lots", "b_mean_bidders", "b_award_rate",
