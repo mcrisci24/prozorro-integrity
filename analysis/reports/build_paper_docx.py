@@ -103,7 +103,7 @@ def build(src: Path) -> Path:
     indented = meta.get("paragraphs", "").lower() == "indented"   # APA body text: 0.5 in first-line indent, no space between
 
     def flush():
-        nonlocal buf
+        nonlocal buf, section
         if buf:
             p = doc.add_paragraph()
             add_runs(p, " ".join(x.strip() for x in buf))
@@ -112,8 +112,13 @@ def build(src: Path) -> Path:
                 p.paragraph_format.line_spacing = 1.15
             elif indented:
                 p.paragraph_format.space_after = Pt(0)
-                if not (section.lower() == "abstract" and not buf[0].startswith("**Keywords")):   # the abstract itself is flush left
+                keywords = buf[0].startswith("**Keywords")
+                if not (section.lower() == "abstract" and not keywords):   # the abstract itself is flush left
                     p.paragraph_format.first_line_indent = Inches(0.5)
+                if section.lower() == "abstract" and keywords:
+                    # journal style: the text may begin after the keywords with no heading, so the abstract ends here
+                    p.paragraph_format.space_after = Pt(18)
+                    section = ""
             buf = []
 
     while i < len(lines):
@@ -134,7 +139,7 @@ def build(src: Path) -> Path:
             m = re.match(r"!\[(.*)\]\((.*)\)", s)
             cap, path = m.group(1), m.group(2)
             pic = doc.add_paragraph(); pic.alignment = WD_ALIGN_PARAGRAPH.CENTER
-            pic.add_run().add_picture(str(src.parent / path), width=Inches(6.3))
+            pic.add_run().add_picture(str(src.parent / path), width=Inches(float(meta.get("figure_width", 6.3))))
             c = doc.add_paragraph(); c.paragraph_format.line_spacing = 1.0
             lab, _, rest = cap.partition(". ")
             r = c.add_run(lab + ". "); r.bold = True; r.font.size = Pt(10)
@@ -188,9 +193,14 @@ def build(src: Path) -> Path:
                 for cell in tab.columns[ci].cells:
                     cell.width = Inches(wdt)
             for ri, row in enumerate(rows):
+                trpr = tab.rows[ri]._tr.get_or_add_trPr()
+                trpr.append(OxmlElement("w:cantSplit"))          # a row never breaks across pages
+                if ri == 0:
+                    trpr.append(OxmlElement("w:tblHeader"))      # the header repeats if the table runs onto a new page
                 for ci in range(ncol):
                     cell = tab.cell(ri, ci)
                     p = cell.paragraphs[0]; p.paragraph_format.line_spacing = 1.0; p.paragraph_format.space_after = Pt(0)
+                    p.paragraph_format.keep_with_next = ri < len(rows) - 1   # a table that fits on a page stays on one page
                     add_runs(p, row[ci] if ci < len(row) else "", size=9, bold=(ri == 0))
                     val = row[ci] if ci < len(row) else ""
                     if ci > 0 and ri > 0 and re.match(r"^[−\-+]?\d[\d.,%]*( \([\d.,% ]+\))?$", val):
