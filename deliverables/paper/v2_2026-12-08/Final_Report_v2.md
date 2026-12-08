@@ -2,6 +2,7 @@
 title: "Who Steers Public Money, and How: Buyer Favoritism and Staged Competition in Ukraine's Public Procurement"
 authors: "Mark Crisci, Matthew R. MacFarlane and Yu-Hsin Yeh"
 status: "Final project report, 8 December 2026"
+paragraphs: "indented"
 ---
 
 # Abstract

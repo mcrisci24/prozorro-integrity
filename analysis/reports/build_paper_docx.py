@@ -99,7 +99,8 @@ def build(src: Path) -> Path:
             p = doc.add_paragraph(); add_runs(p, meta[key], italic=italic); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
 
     lines = text.splitlines()
-    i, in_refs, buf = 0, False, []
+    i, in_refs, buf, section = 0, False, [], ""
+    indented = meta.get("paragraphs", "").lower() == "indented"   # APA body text: 0.5 in first-line indent, no space between
 
     def flush():
         nonlocal buf
@@ -109,6 +110,10 @@ def build(src: Path) -> Path:
             if in_refs:
                 p.paragraph_format.left_indent = Inches(0.5); p.paragraph_format.first_line_indent = Inches(-0.5)
                 p.paragraph_format.line_spacing = 1.15
+            elif indented:
+                p.paragraph_format.space_after = Pt(0)
+                if not (section.lower() == "abstract" and not buf[0].startswith("**Keywords")):   # the abstract itself is flush left
+                    p.paragraph_format.first_line_indent = Inches(0.5)
             buf = []
 
     while i < len(lines):
@@ -122,6 +127,7 @@ def build(src: Path) -> Path:
             title = s[2:] if lvl == 1 else s[3:]
             doc.add_heading(title, level=lvl)
             in_refs = title.strip().lower() == "references"
+            section = title.strip()
             i += 1; continue
         if s.startswith("!["):
             flush()
