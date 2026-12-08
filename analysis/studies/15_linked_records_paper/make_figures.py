@@ -76,6 +76,8 @@ def fig2(out):
         for i, (lab, gk) in enumerate(rows[::-1]):
             d = g[gk]
             k, n = d[key], d["n"]
+            if key == "k_same" and SAME is not None:      # v2: same decision on the normalized key
+                k = SAME[{"any_registry_or_contact": "any_link"}.get(gk, gk)]["same_decision_normalized"]
             lo, hi = wilson(k, n)
             ax.plot([100 * lo, 100 * hi], [i, i], color="black", linewidth=1)
             ax.plot(100 * k / n, i, "o", color="black" if gk != "no_link" else "white", markeredgecolor="black", markersize=5)
@@ -85,6 +87,24 @@ def fig2(out):
     axes[0].set_yticks(range(len(rows)))
     axes[0].set_yticklabels([r[0] for r in rows[::-1]])
     save(fig, out, "figure2_linked_rivals")
+
+
+def fig4(out):
+    """Excess spending concentration above regional peers, by buyer group (the buyer-side study's reported values)."""
+    groups = [("Central ministries", 365), ("Municipal enterprises, hospitals", 1181),
+              ("City councils, municipal departments", 1228)]   # labels as on the presentation
+    fig, ax = plt.subplots(figsize=(6.2, 2.4))
+    for i, (lab, v) in enumerate(groups):
+        ax.barh(i, v, color="0.55", edgecolor="black", height=0.55)
+        ax.text(v + 25, i, f"+{v:,}", va="center", fontsize=9)
+    ax.set_yticks(range(len(groups)))
+    ax.set_yticklabels([g[0] for g in groups])
+    ax.set_xlim(0, 1450)
+    ax.set_xlabel("Excess HHI above regional peers in the same sector (points)")
+    save(fig, out, "figure4_buyer_concentration")
+
+
+SAME = None
 
 
 def fig3(out):
@@ -121,7 +141,10 @@ def fig3(out):
 if __name__ == "__main__":
     out = Path(sys.argv[1])
     out.mkdir(parents=True, exist_ok=True)
+    if "--normalized-key" in sys.argv:                 # v2 onward: same-decision counts on the corrected key
+        SAME = json.load(open(P / "same_decision_key.json", encoding="utf-8"))["groups"]
     fig1(out)
     fig2(out)
     fig3(out)
+    fig4(out)
     print("figures ->", out)

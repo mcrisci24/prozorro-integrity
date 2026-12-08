@@ -45,6 +45,16 @@ def main():
     cur = con.cursor()
     cur.execute("ALTER SESSION SET STATEMENT_TIMEOUT_IN_SECONDS = 900")
     out = {}
+    overlap = f"""
+WITH d AS (SELECT DISTINCT TRIM(code) AS code, {KEY} AS k FROM {AMCU}),
+j AS (SELECT DISTINCT p.firm_a, p.firm_b FROM {PL} p JOIN d da ON da.code = p.firm_a JOIN d db ON db.code = p.firm_b AND db.k = da.k)
+SELECT p.l_owner, p.l_signatory, p.l_mixed, p.l_parent, p.l_contact, COUNT(*) AS n, COUNT_IF(p.both_named = 1) AS both_named,
+       COUNT_IF(j.firm_a IS NOT NULL) AS same_decision
+FROM {PL} p LEFT JOIN j ON j.firm_a = p.firm_a AND j.firm_b = p.firm_b
+WHERE {ANY.replace('p.', 'p.')} GROUP BY 1, 2, 3, 4, 5 ORDER BY n DESC"""
+    cur.execute(overlap)
+    cols = [c[0].lower() for c in cur.description]
+    out["overlap_normalized"] = {"rows": [dict(zip(cols, r)) for r in cur.fetchall()], "qid": cur.sfqid}
     for name, sql in (("same_decision_pairs", SQL), ("all_contact_pairs", ALL_CONTACT)):
         t = time.time()
         cur.execute(sql)
