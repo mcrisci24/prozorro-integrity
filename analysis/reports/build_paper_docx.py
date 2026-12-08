@@ -164,10 +164,11 @@ def build(src: Path) -> Path:
             # width follows content: the longest cell in each column, capped so no column swallows the page
             def _w(ci):
                 vals = [r[ci] if ci < len(r) else "" for r in rows]
-                rng = re.compile(r"^[−\-+]?[\d.,]+ to [−\-+]?[\d.,]+$")              # "20.4 to 27.0" stays on one line
+                rng = re.compile(r"^[−\-+]?[\d.,]+ (to|/) [−\-+]?[\d.,]+$")          # "20.4 to 27.0", "33,572 / 32,922" stay on one line
                 token = max((len(v) if rng.match(v) else max((len(t) for t in v.split()), default=1)
                              for v in vals), default=1)                              # neither a number nor a header word breaks
-                return max(token + 4, min(max(len(v) for v in vals), 40)) + 2
+                body = vals[1:] or vals                                              # a long header wraps; it should not widen a numeric column
+                return max(token + 4, min(max(len(v) for v in body), 40)) + 2
             weight = [_w(ci) for ci in range(ncol)]
             widths = [total * wgt / sum(weight) for wgt in weight]
             floor = 0.45                          # inches: room for "R10" or "C31" plus cell margins
@@ -191,10 +192,12 @@ def build(src: Path) -> Path:
                     border(cell, top=8 if ri == 0 else None, bottom=8 if ri in (0, len(rows) - 1) else None)
             while i < len(lines) and not lines[i].strip():
                 i += 1
-            if i < len(lines) and lines[i].strip().startswith("Notes:"):
+            while i < len(lines) and lines[i].strip().startswith(("Notes:", "Source:")):   # every note line, not only the first
                 n = doc.add_paragraph(); n.paragraph_format.line_spacing = 1.0
                 add_runs(n, lines[i].strip(), size=9)
                 i += 1
+                while i < len(lines) and not lines[i].strip():
+                    i += 1
             if wide:                              # back to portrait for the text that follows
                 land = doc.sections[-1]
                 sec = doc.add_section(WD_SECTION.NEW_PAGE)
