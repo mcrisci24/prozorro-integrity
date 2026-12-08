@@ -16,13 +16,13 @@ When a Ukrainian hospital, school or military unit buys something through Prozor
 
 This report asks one question: is Ukraine's public procurement as competitive as it looks once the bid sheet is linked to the records that show who is behind it? Competition can fail in two places, and we study both. On the buyer's side, a buyer can treat bids differently depending on who submitted them, or channel its money to a favored supplier, so that price decides less than the rules say it should. On the bidders' side, bidders can be connected, so that a lot that appears to have three competitors has one interest behind several bids.
 
-We first establish that price usually decides. Most awards go to the cheapest bid (Section 5), so Prozorro works mostly like an auction, and departures from price are what need explaining. We then show in two ways that buyers favor firms they know. In close wartime contests between a buyer's incumbent and an outsider, the narrowly cheapest outsider was disqualified 35.1% of the time, against 14.6% for an incumbent, or 2.4 times as often (Section 6). MacFarlane (2026a) first estimated this comparison. We rebuilt it from independent code and data, which gives 36.4% against 14.8%, and we report both. Across the whole buyer, local buyers concentrate their spending on one supplier far beyond their regional peers, and favored suppliers draw more direct awards (Yeh, 2026; Section 7). Where the state auditor examined tenders won by a favored supplier, it more often found that the winner should not have won.
+We first establish that price usually decides. Most awards go to the cheapest bid (Section 5), so Prozorro works mostly like an auction, and departures from price are what need explaining. We then show in two ways that buyers favor firms they know. In close wartime contests between a buyer's incumbent and an outsider, the narrowly cheapest outsider was disqualified 35.1% of the time, against 14.6% for an incumbent, or 2.4 times as often (Section 6). We estimated this comparison twice, the second time from independently built data and code, which gives 36.4% against 14.8%, and we report both. Across the whole buyer, local buyers concentrate their spending on one supplier far beyond their regional peers, and favored suppliers draw more direct awards (Section 7). Where the state auditor examined tenders won by a favored supplier, it more often found that the winner should not have won.
 
 We then show that some competition is staged. When two firms that keep bidding against each other share a registered owner, the Antimonopoly Committee later named both firms in bid-rigging decisions 8.4 times as often as other recurring rivals (10.1% against 1.2%). When owners, signatories and bid contacts are separated, rivals linked by an owner or a contact are named together in the same decision at about 27 times the rate of other recurring rivals (Section 8). The rest of the report covers the models we built to run these checks at scale and how each performed on data it never saw (Section 9), who would use each check (Section 10), and what we would recommend to the regulators (Section 11).
 
 These results carry different evidentiary weight. The outsider gap is a measured difference in how an award decision treats two kinds of firm. It is not a measure of bribery, and some of it may reflect a buyer's legitimate caution about a supplier it does not know. The concentration results describe where money goes, not why. The linked-rival result ties rivals to the regulator's own findings of collusion, but it inherits whatever the regulator chose to investigate. Section 14 sets out what the records let us say about corruption and where that inference ends.
 
-The report brings together the work of three people. MacFarlane designed the close-contest study of outsiders and built the firm-level screening pipeline. Yeh carried out the buyer-side study of concentration and favored vendors. Crisci built the record linkage, audited and independently rebuilt both studies, and carried out the linked-rival analysis and the models. Where a result is reported from a teammate's study rather than reproduced here, the text says so, and Appendix C lists the source of each result.
+Not every result was checked twice. Where a result comes from a single analysis that we did not re-run or recheck, the text says so, and Appendix C gives the status of each result.
 
 # 2. How a Prozorro tender works
 
@@ -72,7 +72,7 @@ All data are public. We read Prozorro's records through a Snowflake warehouse bu
 
 We built the bid table from the raw tender documents rather than from a derived lot table, because we need each bid's own award decisions. It holds every bid in the competitive procedures in tenders created from 1 January 2020, which comes to 6,154,661 bids in 2,744,877 tenders published up to 26 November 2026. For each bid it records the final price after any auction, the sealed price before the auction where the platform publishes it (from 2025), the bid's status, and whether the buyer issued it an active (winning) or unsuccessful (rejected) award decision, with dates.
 
-Whether a firm is a buyer's incumbent depends on every earlier award, including direct contracts that have no bids. We take award histories from the tender table, which covers every procedure: 28,753,062 tenders, 27,028,363 of them with a winner and an award date, from February 2015 to 17 April 2026. For tenders after April 2026 we add the competitive awards recorded in the bid table. The buyer-side concentration study in Section 7 works from the same award records, which in its own count come to 27.75 million awards and 208,287 buyer-years (Yeh, 2026).
+Whether a firm is a buyer's incumbent depends on every earlier award, including direct contracts that have no bids. We take award histories from the tender table, which covers every procedure: 28,753,062 tenders, 27,028,363 of them with a winner and an award date, from February 2015 to 17 April 2026. For tenders after April 2026 we add the competitive awards recorded in the bid table. The buyer-side concentration analysis in Section 7 works from the same award records, which it counts as 27.75 million awards and 208,287 buyer-years.
 
 ## 4.3 Company register and bid contacts
 
@@ -115,11 +115,11 @@ The gap between newcomers and familiar firms in Table 2 is descriptive. It mixes
 
 We study lots of open tenders and simplified procurements that award on price alone, in hryvnia, with a positive budget, that have at least two bids that reached evaluation and at least one award decision by the buyer, and that have one bid per firm. A contest is the two lowest final bids in such a lot, from two different firms, with no tie at first or second place and a gap of at most 0.5 log points (about 65%). A firm is the buyer's incumbent if it received at least one award from this buyer, by any procedure, before the tender was published, and an outsider otherwise. We keep mixed contests, in which exactly one of the two lowest bidders is an incumbent.
 
-The running variable is x = log(incumbent's price / outsider's price), so the outsider's bid is the cheaper of the two when x is positive and the incumbent's when x is negative. The outcome is whether the buyer disqualified the cheapest bid, that is, gave it an unsuccessful award decision. We fit local linear regressions on each side of x = 0 with a triangular kernel and a bandwidth of 0.031 log points (about 3.1%). That is the bandwidth the original analysis chose by a mean-squared-error criterion. We keep it so the two estimates are comparable, and we also report bandwidths from 1% to 10%. The reported rates are the two fitted intercepts at x = 0, and the gap is their difference, computed before rounding. Standard errors are clustered by buyer, and a buyer that appears on both sides contributes to the covariance of the two intercepts. Our intervals are conventional. We do not apply the bias correction of Calonico, Cattaneo and Titiunik (2014); the stability of the estimate across bandwidths is our check on smoothing bias.
+The running variable is x = log(incumbent's price / outsider's price), so the outsider's bid is the cheaper of the two when x is positive and the incumbent's when x is negative. The outcome is whether the buyer disqualified the cheapest bid, that is, gave it an unsuccessful award decision. We fit local linear regressions on each side of x = 0 with a triangular kernel and a bandwidth of 0.031 log points (about 3.1%). That is the bandwidth our first estimate chose by a mean-squared-error criterion. We keep it so the two estimates are comparable, and we also report bandwidths from 1% to 10%. The reported rates are the two fitted intercepts at x = 0, and the gap is their difference, computed before rounding. Standard errors are clustered by buyer, and a buyer that appears on both sides contributes to the covariance of the two intercepts. Our intervals are conventional. We do not apply the bias correction of Calonico, Cattaneo and Titiunik (2014); the stability of the estimate across bandwidths is our check on smoothing bias.
 
 Every lot in the sample has one incumbent and one outsider among its two cheapest bids. Near x = 0 their prices are almost identical, and which of the two ends up cheaper by a fraction of a percent says little about either firm or the lot. Comparing the fitted disqualification rate just right of zero with the rate just left of it therefore compares the buyer's treatment of an outsider's cheapest bid with its treatment of an incumbent's, in otherwise similar contests. The comparison does not tell us whether a disqualified bid deserved it, and it is not a randomized experiment in who is an outsider. Section 6.4 addresses what the gap can and cannot be attributed to.
 
-The main sample is the period of Resolution No. 1178, tenders published from 19 October 2022 to 31 December 2025, which is also the original study's main sample. We also report tenders published before the full-scale invasion (19 April 2020, the start of the amended procedures in the original study's period definitions, to 23 February 2022), the months between the invasion and the resolution, and tenders published from 1 January to 30 September 2026, which the original estimate could not have seen. Table 3 shows how the sample is built.
+The main sample is the period of Resolution No. 1178, tenders published from 19 October 2022 to 31 December 2025, which is also the main sample of our first estimate. We also report tenders published before the full-scale invasion (19 April 2020, the start of the amended procedures in the first estimate's period definitions, to 23 February 2022), the months between the invasion and the resolution, and tenders published from 1 January to 30 September 2026, which the first estimate held out. Table 3 shows how the sample is built.
 
 Table 3. Sample construction, lots by period
 
@@ -137,11 +137,11 @@ Table 3. Sample construction, lots by period
 
 Notes: Lots of open tenders (aboveThreshold, aboveThresholdUA, aboveThresholdEU) and simplified procurements (belowThreshold) that award on price alone, in hryvnia, with a positive budget, by tender publication date. Evaluated bids have status active or unsuccessful. Source: authors' calculations from Prozorro records.
 
-Our main sample of 122,321 contests is smaller than the original study's 125,817. The main reason is that the original sample included lots where the buyer had not yet made any award decision, counting the cheapest bid in them as not disqualified. Without our award-decision filter the rebuild finds 126,418 mixed contests in the same period, 601 (0.5%) more than the original. The filter removes 4,081 contests and the one-bid-per-firm rule removes 16. The remaining difference comes from how the two builds date the period, the original's exclusion flags, the source of award histories and the extract date.
+The rebuild's main sample of 122,321 contests is smaller than the first estimate's 125,817. The main reason is that the first sample included lots where the buyer had not yet made any award decision, counting the cheapest bid in them as not disqualified. Without our award-decision filter the rebuild finds 126,418 mixed contests in the same period, 601 (0.5%) more than the first estimate. The filter removes 4,081 contests and the one-bid-per-firm rule removes 16. The remaining difference comes from how the two builds date the period, the first build's exclusion flags, the source of award histories and the extract date.
 
 ## 6.2 Results
 
-MacFarlane (2026a) found that a narrowly cheapest incumbent is disqualified 14.6% of the time and a narrowly cheapest outsider 35.1%, which is 2.4 times the incumbent rate. The gap is 20.4 percentage points (95% CI 18.9 to 21.6) across 125,817 contests under the wartime rules. That interval is robust bias-corrected (Calonico, Cattaneo and Titiunik, 2014); the conventional interval around 20.4 is 19.1 to 21.8. The study reports writing down its prediction for 2026 before parsing any 2026 tender, and finds 18.7 points (16.1 to 20.7) in January to September 2026.
+Our first estimate found that a narrowly cheapest incumbent is disqualified 14.6% of the time and a narrowly cheapest outsider 35.1%, which is 2.4 times the incumbent rate. The gap is 20.4 percentage points (95% CI 18.9 to 21.6) across 125,817 contests under the wartime rules. That interval is robust bias-corrected (Calonico, Cattaneo and Titiunik, 2014); the conventional interval around 20.4 is 19.1 to 21.8. Before parsing any 2026 tender we wrote down a prediction for 2026, and the first estimate then gave 18.7 points (16.1 to 20.7) for January to September 2026.
 
 Figure 1 shows our independent rebuild on 122,321 contests in the same period. When the incumbent's bid is narrowly cheaper, just left of zero, the fitted rate at which buyers disqualify the cheapest bid is 14.8%. When the outsider's bid is narrowly cheaper, it is 36.4%. The gap is 21.5 percentage points (95% CI 20.5 to 22.6), estimated from 66,494 contests at 10,527 buyers within the bandwidth (Table 4), and the two estimates agree within their intervals. The raw shares within the bandwidth are 15.2% (5,097 of 33,572) and 39.1% (12,871 of 32,922). The fitted outsider rate is lower than the raw share because disqualification rises with the size of the outsider's price advantage, and the fitted rate is the rate at a tie.
 
@@ -161,35 +161,35 @@ Table 4. Disqualification of the cheapest bid in close contests, Resolution 1178
 | Difference in raw means within 1% | 14.8 | 37.5 | 22.7 | 21.7 to 23.6 | 25,804 / 25,295 |
 | Cheapest bid lost the lot, bandwidth 3.1% | 14.9 | 36.4 | 21.6 | 20.5 to 22.6 | 33,572 / 32,922 |
 | Runner-up awarded the lot, bandwidth 3.1% | 6.5 | 25.2 | 18.7 | 17.8 to 19.6 | 33,572 / 32,922 |
-| Original study (MacFarlane, 2026a), bandwidth 3.1% | 14.6 | 35.1 | 20.4 | 18.9 to 21.6 | 34,020 / 34,150 |
+| First estimate, bandwidth 3.1% | 14.6 | 35.1 | 20.4 | 18.9 to 21.6 | 34,020 / 34,150 |
 
-Notes: Mixed contests in tenders published 19 October 2022 to 31 December 2025 (Table 3). Local linear regression on each side of a zero price gap, triangular kernel; the rates are the two fitted intercepts and the difference is computed before rounding. Standard errors clustered by buyer (10,527 buyers at the main bandwidth). The last row is the original study's estimate, made with different code from a separately built copy of the same public records, on 125,817 contests. Its outsider rate is the incumbent rate plus the estimated jump, and its interval is the robust bias-corrected one, centered on 20.2 (conventional interval 19.1 to 21.8). It is reported as published, not reproduced from its own inputs.
+Notes: Mixed contests in tenders published 19 October 2022 to 31 December 2025 (Table 3). Local linear regression on each side of a zero price gap, triangular kernel; the rates are the two fitted intercepts and the difference is computed before rounding. Standard errors clustered by buyer (10,527 buyers at the main bandwidth). The last row is our first estimate, made with different code from a separately built copy of the same public records, on 125,817 contests. Its outsider rate is the incumbent rate plus the estimated jump, and its interval is the robust bias-corrected one, centered on 20.2 (conventional interval 19.1 to 21.8). It was not re-run from its own inputs for this report.
 
-Source: authors' calculations from Prozorro records; last row from MacFarlane (2026a).
+Source: authors' calculations from Prozorro records.
 
 ## 6.3 How the gap varies
 
 The gap is stable across years: 23.7 points in the last months of 2022, 21.7 in 2023, 20.6 in 2024 and 21.7 in 2025 (Appendix Table B1). It is 22.5 points in open tenders and 15.7 points (12.7 to 18.6) in simplified procurements. It is largest when the two firms were the only bidders (26.7 points), and smaller with three or four bids (16.8) and five or more (13.6). With more bidders the buyer has more people watching its decision, more of whom can complain, and a rejection passes the lot to someone other than the incumbent more often. We cannot tell these explanations apart.
 
-In 2026 tenders, which the original analysis had not seen, the original study reports 18.7 points (16.1 to 20.7) for January to September 2026 and our rebuild gives 19.2 points (17.1 to 21.2). Before the full-scale invasion the gap is larger, 27.3 points, but in those years firms sorted around the price tie in a way that undermines the design. In the original study, incumbents won 72% of these near-ties in open tenders before Resolution 1178, which is itself a warning sign. We treat the pre-invasion number as descriptive only.
+In 2026 tenders, which the first estimate held out, it gives 18.7 points (16.1 to 20.7) for January to September 2026, and the rebuild gives 19.2 points (17.1 to 21.2). Before the full-scale invasion the gap is larger, 27.3 points, but in those years firms sorted around the price tie in a way that undermines the design. In the first analysis, incumbents won 72% of these near-ties in open tenders before Resolution 1178, which is itself a warning sign. We treat the pre-invasion number as descriptive only.
 
 ## 6.4 What could explain the gap
 
-The obvious explanation is that firms new to a buyer submit worse bids, because they are more likely to get the paperwork wrong or because they are weaker firms. We test it three ways. First, we compare the same firm with itself. Within 1% of the tie the simple gap is 22.7 points. With fixed effects for the firm that holds the cheapest bid it is 16.0 points (15.0 to 17.0), estimated from 34,290 contests involving 3,698 firms seen both as an incumbent and as an outsider. Fixed differences between firms account for about 30% of the gap, and the remaining 16 points arise within firms, from the firm's relationship with the buyer. The original study's within-firm estimate was 14.4 points. Second, if inexperience were the cause, experienced outsiders should be spared. They are not. Outsiders with no earlier award anywhere face a gap of 23.0 points (18.0 to 28.1), and outsiders with a hundred or more earlier awards from other buyers face 21.3 points (20.1 to 22.6). Third, in contests between two outsiders, one experienced (ten or more earlier awards) and one not (at most two), the inexperienced firm's cheapest bid is disqualified only 2.4 points more often (−0.9 to 5.7). General inexperience produces a small gap at most. Being unknown to this buyer produces a large one.
+The obvious explanation is that firms new to a buyer submit worse bids, because they are more likely to get the paperwork wrong or because they are weaker firms. We test it three ways. First, we compare the same firm with itself. Within 1% of the tie the simple gap is 22.7 points. With fixed effects for the firm that holds the cheapest bid it is 16.0 points (15.0 to 17.0), estimated from 34,290 contests involving 3,698 firms seen both as an incumbent and as an outsider. Fixed differences between firms account for about 30% of the gap, and the remaining 16 points arise within firms, from the firm's relationship with the buyer. The first analysis put the within-firm gap at 14.4 points. Second, if inexperience were the cause, experienced outsiders should be spared. They are not. Outsiders with no earlier award anywhere face a gap of 23.0 points (18.0 to 28.1), and outsiders with a hundred or more earlier awards from other buyers face 21.3 points (20.1 to 22.6). Third, in contests between two outsiders, one experienced (ten or more earlier awards) and one not (at most two), the inexperienced firm's cheapest bid is disqualified only 2.4 points more often (−0.9 to 5.7). General inexperience produces a small gap at most. Being unknown to this buyer produces a large one.
 
 A second concern is that firms manipulate which side of the tie they land on. Final prices come out of a live auction, and a firm that expects to be rejected might bid differently from one that expects to win. If firms sorted around the tie, the comparison would be contaminated. We have not run the formal density test of McCrary (2008), but a simple count shows no bunching: there are 20,229 contests within half a percent on the incumbent's side and 20,152 on the outsider's. False cutoffs at ±4% and ±6% of the price gap show no jumps, with estimates between −1.9 and +0.4 points and all intervals covering zero. When the running variable is the sealed bids submitted before the auction, which firms set without seeing their rivals, the gap is 14.8 points (10.9 to 18.7) for 2025 tenders, where sealed prices are published, and 10.3 points (6.5 to 14.1) in 2026. The sealed-bid gaps are smaller. Part of the difference is that the sealed ranking does not always survive the auction, which dilutes the comparison, and we do not separate that from any sorting in final prices.
 
 A third concern is that some buyers reject more bids of every kind, so that the gap reflects where outsiders bid. With buyer fixed effects within 1% of the tie the gap is 21.8 points (20.8 to 22.8), so it arises within buyers.
 
-Finally, the rejections might have been justified, and nothing in our data says whether a disqualification was legally right. The original study looked at the complaints rejected bidders file with the AMCU. Narrowly cheapest outsiders complained more often, with the complaint rate jumping from 1.7% to 5.7%, but the AMCU upheld complaints from outsiders and incumbents at similar rates: 42.8% for incumbents, with a difference of +3.3 points (standard error 3.3) for outsiders. A high upheld rate for both groups says many contested disqualifications were wrong. A similar rate means the complaint record does not show outsiders' rejections to be more often wrong than incumbents'.
+Finally, the rejections might have been justified, and nothing in our data says whether a disqualification was legally right. Our first analysis looked at the complaints that rejected bidders file with the AMCU. Narrowly cheapest outsiders complained more often, with the complaint rate jumping from 1.7% to 5.7%, but the AMCU upheld complaints from outsiders and incumbents at similar rates: 42.8% for incumbents, with a difference of +3.3 points (standard error 3.3) for outsiders. A high upheld rate for both groups says many contested disqualifications were wrong. A similar rate means the complaint record does not show outsiders' rejections to be more often wrong than incumbents'.
 
-## 6.5 Mechanisms and costs reported by the original study
+## 6.5 Where the gap arises and what it costs
 
-MacFarlane (2026a) went further into where and how the gap arises and what it costs. We have not reproduced these results and report them as the study gives them in Table 5.
+Our first analysis also looked at where and how the gap arises and what it costs (Table 5). These results come from that analysis alone; the rebuild did not re-estimate them.
 
-Table 5. Where the outsider gap arises and what it costs, as reported by MacFarlane (2026a)
+Table 5. Where the outsider gap arises and what it costs (first analysis)
 
-| Question | Result as reported |
+| Question | Result |
 |---|---|
 | Where | 17.0 of the 20.4 points come from the buyer rejecting the bid at qualification, before any contract is drafted. Counting every missed 24-hour correction as the outsider's own fault, 11.5 points remain. Outsiders asked to correct a document are rejected afterwards about twice as often as incumbents (36.6% against 16.2%) |
 | Who | With firm fixed effects the same company is penalized 14.4 points at buyers where it is new. Outsiders with more than a hundred prior contracts elsewhere face the same gap (20.9 points) |
@@ -202,7 +202,7 @@ Table 5. Where the outsider gap arises and what it costs, as reported by MacFarl
 | Runner-up awarded | 6.4% → 24.1% (+17.6 points) |
 | Allowing for sorting | In the cleanest period, allowing for bidders sorting around the cutoff, the estimate stays between 16.9 and 21.8 points |
 
-Notes: Results as reported by the original study, not reproduced here. Our rebuild reproduces the within-firm direction (16.0 points) and the experience result (Section 6.4).
+Notes: From the first analysis, not re-estimated in the rebuild. The rebuild reproduces the within-firm direction (16.0 points) and the experience result (Section 6.4).
 
 Read together, these results describe an outsider penalty: formal requirements enforced more strictly against firms the buyer does not know, rather than contracts steered to one favorite.
 
@@ -214,37 +214,37 @@ It does not show that the buyer was paid to reject the outsider. A buyer that ha
 
 # 7. Buyers favor firms they know: concentration and favored suppliers
 
-Section 6 looked at one decision. This section, built on Yeh's (2026) buyer-side study, looks at where each buyer's money goes over years and asks which buyers steer it and through which channels. Yeh's figures are reported from the study. Where we checked them against the same award records on 17 November 2026, the check is reported beside them.
+Section 6 looked at one decision. This section looks at where each buyer's money goes over years and asks which buyers steer it and through which channels. The concentration figures come from our buyer-side analysis and were not rechecked. For the three channels and the two example buyers, a recheck against the same award records on 17 November 2026 is reported beside each first result.
 
 ## 7.1 Measuring concentration
 
 The Herfindahl-Hirschman Index measures how concentrated a buyer's spending is among its suppliers. It takes each supplier's share of the buyer's money, squares it, and adds the squares, so a buyer that gives 50% to one firm, 30% to another and 20% to a third has an HHI of 2,500 + 900 + 400 = 3,800. A hundred equal suppliers give 100, and a single supplier gives 10,000. US merger guidance treated markets above 2,500 as highly concentrated (U.S. Department of Justice and Federal Trade Commission, 2010), and the 2023 guidelines lowered that line to 1,800 (U.S. Department of Justice and Federal Trade Commission, 2023).
 
-In Yeh's study the median buyer has an HHI of 2,067, and 39.5% of buyer-years exceed 2,500. The median top supplier takes 35.0% of a buyer's spending, and more than a quarter of buyers give more than half to one firm. The study covers 208,287 buyer-years with at least five awards from 2018 to 2025, measures spending in December 2021 hryvnia, and excludes defense buyers, a masked supplier code and implausible amounts. Two points of definition matter. The study's chart gives 211,129 buyer-years and starts in 2017, a discrepancy that remains to be reconciled. And our own measure over contested lots only is much lower: the median buyer's top supplier wins 11.5% of its contested lots (10,096 buyers with at least 20). Concentration over all spending, including direct awards, is a different quantity from concentration among competitive lots.
+In the buyer-side analysis the median buyer has an HHI of 2,067, and 39.5% of buyer-years exceed 2,500. The median top supplier takes 35.0% of a buyer's spending, and more than a quarter of buyers give more than half to one firm. The analysis covers 208,287 buyer-years with at least five awards from 2018 to 2025, measures spending in December 2021 hryvnia, and excludes defense buyers, a masked supplier code and implausible amounts. Two points of definition matter. One of its charts gives 211,129 buyer-years and starts in 2017, a discrepancy we have not yet reconciled. A second measure, over contested lots only, is much lower: the median buyer's top supplier wins 11.5% of its contested lots (10,096 buyers with at least 20). Concentration over all spending, including direct awards, is a different quantity from concentration among competitive lots.
 
 Concentration alone is not a red flag. A hospital buys gas from the only pipeline, and a buyer that purchases a few times a year looks concentrated by chance.
 
 ## 7.2 Separating favoritism from natural concentration
 
-Yeh's study therefore compares each buyer with its peers. The null hypothesis is that a buyer spreads its money like the average of its regional peers in the same sector, and the alternative is that it channels money to one vendor far beyond normal peer supply. The study first sets a peer baseline from neighboring buyers in the same sector, then adjusts for volume to remove the distortion from buyers that purchase only a few times a year. The concentration left over is the excess favoritism gap. It persists over time: odd and even months give a split-half correlation of 0.48. A vendor counts as favored when it captures at least five times its peer market share, with false-discovery control.
+We therefore compare each buyer with its peers. The null hypothesis is that a buyer spreads its money like the average of its regional peers in the same sector, and the alternative is that it channels money to one vendor far beyond normal peer supply. We first set a peer baseline from neighboring buyers in the same sector, then adjust for volume to remove the distortion from buyers that purchase only a few times a year. The concentration left over is the excess favoritism gap. It persists over time: odd and even months give a split-half correlation of 0.48. A vendor counts as favored when it captures at least five times its peer market share, with false-discovery control.
 
-Local buyers steer more money to one supplier (Figure 4). City councils and municipal departments, which the study calls local authorities, show an excess HHI of 1,228 points above their peers, 3.4 times the excess of central ministries (365). Municipal enterprises and hospitals, which the study calls general public bodies, are close behind at 1,181, or 3.2 times. One plausible reason is that central ministries face more media scrutiny, but the study does not test it.
+Local buyers steer more money to one supplier (Figure 4). City councils and municipal departments (local authorities) show an excess HHI of 1,228 points above their peers, 3.4 times the excess of central ministries (365). Municipal enterprises and hospitals (general public bodies) are close behind at 1,181, or 3.2 times. One plausible reason is that central ministries face more media scrutiny, but we have not tested it.
 
-![Figure 4. Local buyers steer more money to one supplier than their regional peers do. Excess HHI above regional peers in the same sector, by buyer group. Values as reported by Yeh (2026); not reproduced in this report.](figures/figure4_buyer_concentration.png)
+![Figure 4. Local buyers steer more money to one supplier than their regional peers do. Excess HHI above regional peers in the same sector, by buyer group. Values from the buyer-side analysis; not rechecked.](figures/figure4_buyer_concentration.png)
 
 ## 7.3 How buyers steer money to a favorite
 
-The study compares favored vendors with ordinary winners on three possible channels. Table 6 shows each result as reported and what our check found.
+We compared favored vendors with ordinary winners on three possible channels. Table 6 shows the first result for each channel and what the recheck found.
 
-Table 6. Three channels of favoritism: results reported by Yeh (2026) and our checks
+Table 6. Three channels of favoritism: first results and rechecks
 
-| Channel | Reported result | Reported verdict | What our check found (17 Nov 2026) |
+| Channel | First result | First verdict | Recheck (17 Nov 2026) |
 |---|---|---|---|
-| Disqualifying a cheaper rival in an open auction | Favored 10.35% vs ordinary 12.24% (0.85x) | Rejected | Not detected on our own favored set either: the cheapest bid lost on 25.8% of favored wins against 24.5% (observed over expected 1.24, CI 0.98 to 1.49). On a first-pass rebuild of the study's list, favored winners won 24.17% vs 11.87% when a cheaper rival bid (1.70x within bidder count and period), which a per-win rate can hide |
+| Disqualifying a cheaper rival in an open auction | Favored 10.35% vs ordinary 12.24% (0.85x) | Rejected | Not detected on the second favored set (Section 7.4) either: the cheapest bid lost on 25.8% of favored wins against 24.5% (observed over expected 1.24, CI 0.98 to 1.49). On a first-pass rebuild of the first favored list, favored winners won 24.17% vs 11.87% when a cheaper rival bid (1.70x within bidder count and period), which a per-win rate can hide |
 | Direct award above 200,000 UAH, no tender | Favored 38.73% vs ordinary 26.16% (1.48x) | Confirmed | Gap reproduced at 1.49x on a rebuilt list. It shrinks to 1.22x within the same buyer and 1.08x within buyer, product division and period, and reverses to 0.86x when utilities are included (first pass). Most of the gap is between buyers |
 | A losing rival that shares an owner with the winner | 0.1099% vs 0.0635%, about 0.110% vs 0.064% (1.73x, CI 1.03 to 2.91) | Confirmed | Holds in direction: 1.55x (1.41 to 1.72) within period on a rebuilt list. Rare (0.2% to 0.4% of favored lots) and mostly before the invasion; 0 of 3,032 wartime lots on our list. The interval treats lots as independent, but most linked lots sit in two tenders |
 
-Notes: Reported results are transcribed from Yeh (2026). Our checks were run on 17 November 2026 against the same award records; "first pass" marks checks whose verifying pass did not run.
+Notes: First results are from the buyer-side analysis. The rechecks were run on 17 November 2026 against the same award records; "first pass" marks rechecks whose verifying pass did not run.
 
 Taken together, the three channels say three things. Favored vendors do not gain by having their cheaper rivals disqualified, which fits the outsider result in Section 6: disqualification hits unknown firms in general, not the rivals of one favorite. Favored vendors do get more large contracts without a tender, but mostly at buyers that use direct awards a lot, not within buyers. And staged rivals exist but are rare in this setting. Section 8 measures staged competition directly.
 
@@ -258,11 +258,11 @@ The pattern also holds for individual procurement officers. For 161 officer-supp
 
 ## 7.5 Two buyers worth an audit
 
-Yeh's study named two buyers as examples. We checked both against the records. Both are leads for an auditor, not findings.
+The buyer-side analysis flagged two buyers as examples, and we checked both against the records. Both are leads for an auditor, not findings.
 
-The first is a direct-award bypass at the education department of Marhanets city council (code 02142359, Dnipropetrovsk region). The study named it as the Mykolaiv city education department (392.3 million real hryvnia, 82.0% direct), but the code belongs to Marhanets. Direct and negotiated awards make up 84.7% of its 419.6 million hryvnia of contract spending in 2018 to 2025. A single direct contract of 233.2 million hryvnia in December 2023 to repair Lyceum No. 11 is 55.6% of everything it spent. The contractor, the construction firm BK Profizhytlobud (code 42459279), received another 190.1 million hryvnia in emergency direct contracts from the town's water utility that year. DASU found, and had corrected, a pricing violation in the lyceum contract, but no violation in the grounds for buying directly. Wartime rules allowed emergency works to be bought directly, so the contracts may be lawful.
+The first is a direct-award bypass at the education department of Marhanets city council (code 02142359, Dnipropetrovsk region). The first pass labeled it the Mykolaiv city education department (392.3 million real hryvnia, 82.0% direct), but the code belongs to Marhanets. Direct and negotiated awards make up 84.7% of its 419.6 million hryvnia of contract spending in 2018 to 2025. A single direct contract of 233.2 million hryvnia in December 2023 to repair Lyceum No. 11 is 55.6% of everything it spent. The contractor, the construction firm BK Profizhytlobud (code 42459279), received another 190.1 million hryvnia in emergency direct contracts from the town's water utility that year. DASU found, and had corrected, a pricing violation in the lyceum contract, but no violation in the grounds for buying directly. Wartime rules allowed emergency works to be bought directly, so the contracts may be lawful.
 
-The second is a case of staged rivals at the village council of Oliivka, Zhytomyr district (code 04348409). One pair of firms, VKF Urartu and PP Yevrobud-9, share an authorized signatory and met on 7 of the council's 90 contested lots in 2020 to 2021, about 24 times the national rate on contested lots. The study had reported 5.77% of "duels", about 100 times the 0.06% baseline. The pair is not local to Oliivka: it bid together on 61 lots at 17 buyers, 16 of them in Zhytomyr region. And 92% of the council's procedures in 2018 to 2025 were direct or negotiated rather than open tenders, as first reported.
+The second is a case of staged rivals at the village council of Oliivka, Zhytomyr district (code 04348409). One pair of firms, VKF Urartu and PP Yevrobud-9, share an authorized signatory and met on 7 of the council's 90 contested lots in 2020 to 2021, about 24 times the national rate on contested lots. The first pass had put this at 5.77% of "duels", about 100 times the 0.06% baseline. The pair is not local to Oliivka: it bid together on 61 lots at 17 buyers, 16 of them in Zhytomyr region. And 92% of the council's procedures in 2018 to 2025 were direct or negotiated rather than open tenders, as first reported.
 
 # 8. Some competition is staged: linked rivals
 
@@ -342,11 +342,11 @@ Table 8. Models and screens, each tested on data it did not see
 | Reading DASU's audit conclusions and assigning violation codes | Text turned into numbers by TF-IDF over words, word pairs and 3 to 5 letter fragments, then one logistic regression per code (18 codes) | Trained on 9,264 conclusions before 1 Oct 2023, tested on 2,038 after | ROC AUC 0.987; at a 0.5 threshold it finds 85.6% of violations, 82.1% of its codes are right, false alarms 1.6%, F1 0.838 |
 | Who wins a lot | Logistic regression on price position, track record with the buyer, firm size and number of bidders | Trained on pre-war bids, tested on 817,284 wartime bids | ROC AUC 0.841; price position alone 0.795 (uses information known only after bidding) |
 | Who the AMCU sanctions next (firms in recurring pairs) | Logistic regression on pair features; a firm's score is its highest pair score | Firm-partitioned 60/20/20 split, 3,956 test firms, base rate 17.6% | ROC AUC 0.752; of the top 10% flagged, 48.5% were later sanctioned (192 of 396), 2.8 times the base rate |
-| Firm-level screen for future AMCU findings (MacFarlane, 2026b) | Ensemble of tree and graph models | Fit on 2018 to 2020 origins, tested at the 31 Dec 2022 origin, 60,993 firms, base rate 2.89% | Average precision 0.101 (0.090 to 0.115), 3.5 times the base rate; activity counts alone 2.4 times |
+| Firm-level screen for future AMCU findings (project screening pipeline) | Ensemble of tree and graph models | Fit on 2018 to 2020 origins, tested at the 31 Dec 2022 origin, 60,993 firms, base rate 2.89% | Average precision 0.101 (0.090 to 0.115), 3.5 times the base rate; activity counts alone 2.4 times |
 | Company review score, first version | Rule-based score from ten signals | Signals before 2023, 46,562 firms | Failed: ROC AUC 0.558, below firm size alone (0.634) |
 | Detecting surprise awards that DASU later found unlawful | The winner model used as a detector | DASU award findings | Failed: ROC AUC 0.467. For unlawful rejection the simple rule "the cheapest bid lost" carries the signal (recall 99.0%, 2.0 times) |
 
-Notes: Authors' calculations (November 2026), except the firm-level screen, which is reported from MacFarlane (2026b). Our audit reproduced that screen's population to within 5 firms (60,998 against 60,993) and confirmed that every reported metric is arithmetically consistent with its counts (756 identities checked, no failures).
+Notes: Authors' calculations (November 2026). The firm-level screen's results come from the screening pipeline's own report and were audited rather than re-run: the audit reproduced its population to within 5 firms (60,998 against 60,993) and confirmed that every reported metric is arithmetically consistent with its counts (756 identities checked, no failures).
 
 In October 2024 DASU stopped attaching violation codes to its conclusions. The coder in the first row has since assigned a code to 9,726 of the 10,736 conclusions that had none. The winner model explains awards. It is not a pre-bid tool, because whether a bid ended up lowest is known only after bidding. The AMCU forecast mostly tracks firm size, so it is a triage tool rather than a detector.
 
@@ -377,9 +377,9 @@ Two changes to what is published would make these checks sharper. A reason code 
 
 # 12. Robustness
 
-The estimate of the buyer's decision holds across bandwidths from 1% to 10% (21.1 to 22.8 points), in a simple difference of means within 1% (22.7), and for the outcome "the cheapest bid lost" (21.6) as well as "was disqualified" (21.5). It holds within firms (16.0) and within buyers (21.8), in every year from 2022 to 2025 (20.6 to 23.7), in 2026 tenders published after the original estimate (19.2), and with sealed pre-auction bids as the running variable (14.8). False cutoffs show no jumps, and contests balance on either side of zero. Figure 3 shows these estimates together.
+The estimate of the buyer's decision holds across bandwidths from 1% to 10% (21.1 to 22.8 points), in a simple difference of means within 1% (22.7), and for the outcome "the cheapest bid lost" (21.6) as well as "was disqualified" (21.5). It holds within firms (16.0) and within buyers (21.8), in every year from 2022 to 2025 (20.6 to 23.7), in 2026 tenders held out of the first estimate (19.2), and with sealed pre-auction bids as the running variable (14.8). False cutoffs show no jumps, and contests balance on either side of zero. Figure 3 shows these estimates together.
 
-![Figure 3. The outsider penalty across specifications. Difference in the fitted share of close contests in which the buyer disqualified the cheapest bid, outsider minus incumbent, with 95% intervals clustered by buyer. Main estimate: local linear, triangular kernel, 3.1-point bandwidth, tenders published 19 October 2022 to 31 December 2025, unless the label says otherwise. Fixed-effects rows compare contests within 1% of the tie. The placebo rows use either a contest between an experienced and an inexperienced outsider, or a false cutoff on one side of the tie. The dotted line marks the original study's estimate of 20.4 points.](figures/figure3_robustness.png)
+![Figure 3. The outsider penalty across specifications. Difference in the fitted share of close contests in which the buyer disqualified the cheapest bid, outsider minus incumbent, with 95% intervals clustered by buyer. Main estimate: local linear, triangular kernel, 3.1-point bandwidth, tenders published 19 October 2022 to 31 December 2025, unless the label says otherwise. Fixed-effects rows compare contests within 1% of the tie. The placebo rows use either a contest between an experienced and an inexperienced outsider, or a false cutoff on one side of the tie. The dotted line marks our first estimate of 20.4 points.](figures/figure3_robustness.png)
 
 The direct-award channel is the least robust result in the report. Its gap falls from 1.49 times across buyers to 1.08 times within buyer, product division and period, and reverses when utilities are included (Table 6).
 
@@ -393,9 +393,9 @@ Second, the company register gives names, not people. The ten-company cap trades
 
 Third, enforcement selects what it can prove. The AMCU register is the outcome on the bidder side and the source of the screen's labels, and it reflects where the regulator looked and what it could prove. Its enforcement fell to 199 decisions in 2022, against 662 in 2021. It records firms and decisions but not tenders, so we can say that two linked firms were held liable in the same decision, not that the decision concerned the lots on which we saw them meet.
 
-Fourth, the close-contest design has its own limits. Award history starts in February 2015, so a firm's first award from a buyer before then is invisible, and some firms we call outsiders had history with the buyer. That misclassification would bias the gap toward zero. The gap measures differential treatment, not differential error, and the complaint evidence on whether rejections were right is the original study's and is not reproduced here. The estimate describes lots where an incumbent and an outsider were nearly tied. It does not describe lots where one firm was far cheaper, or lots with no outsider at all. Before 2022 the design is weaker because of sorting around the tie, and the pre-invasion estimate is descriptive.
+Fourth, the close-contest design has its own limits. Award history starts in February 2015, so a firm's first award from a buyer before then is invisible, and some firms we call outsiders had history with the buyer. That misclassification would bias the gap toward zero. The gap measures differential treatment, not differential error, and the complaint evidence on whether rejections were right comes from the first analysis and was not re-estimated in the rebuild. The estimate describes lots where an incumbent and an outsider were nearly tied. It does not describe lots where one firm was far cheaper, or lots with no outsider at all. Before 2022 the design is weaker because of sorting around the tie, and the pre-invasion estimate is descriptive.
 
-Finally, some results are reported rather than reproduced. The buyer-side study's concentration figures and buyer-group results were not rechecked, its buyer-year count and start year need reconciling, and its real-terms values use a price deflator that is not in our warehouse. The outsider mechanisms in Table 5 and the firm-level screen in Table 8 are reported from the original studies and were audited, not re-run.
+Finally, not every result was checked twice. The buyer-side concentration figures and buyer-group results were not rechecked, the buyer-year count and start year need reconciling, and the real-terms values use a price deflator that is not in our warehouse. The outsider mechanisms in Table 5 come from the first analysis alone, and the firm-level screen in Table 8 was audited rather than re-run.
 
 # 14. What the records tell us about corruption in Ukrainian procurement
 
@@ -419,7 +419,7 @@ All inputs are public: Prozorro's records (Prozorro, 2026), the company register
 
 # Author contributions
 
-Matthew R. MacFarlane built the Prozorro warehouse and the cartel-screening pipeline, and designed and estimated the original close-contest study of outsiders. Yu-Hsin Yeh carried out the buyer-side study of spending concentration and favored vendors, including the three channels and the two cases. Mark Crisci rebuilt the AMCU register and the company-register ownership data, audited the screening pipeline, checked the buyer-side study, built the independent close-contest rebuild, the linked-rival analysis and the models in Section 9, and wrote this report. All three presented the findings together.
+Matthew R. MacFarlane built the Prozorro warehouse and the cartel-screening pipeline, and designed the close-contest study of outsiders and made its first estimate. Yu-Hsin Yeh carried out the buyer-side study of spending concentration and favored vendors, including the three channels and the two cases. Mark Crisci rebuilt the AMCU register and the company-register ownership data, audited the screening pipeline, checked the buyer-side study, built the independent close-contest rebuild, the linked-rival analysis and the models in Section 9, and wrote this report. All three presented the findings together.
 
 # References
 
@@ -453,10 +453,6 @@ Law of Ukraine No. 922-VIII "On Public Procurement" of 25 December 2015 (as amen
 
 Law of Ukraine No. 2210-III "On Protection of Economic Competition" of 11 January 2001 (as amended).
 
-MacFarlane, M. R. (2026a). *The outsider penalty* [Unpublished manuscript, earlier titled *Winning by Favour*; estimates from the run of 27 September 2026].
-
-MacFarlane, M. R. (2026b). *Cartel-screening pipeline: Results report* [Unpublished project report].
-
 McCrary, J. (2008). Manipulation of the running variable in the regression discontinuity design: A density test. *Journal of Econometrics, 142*(2), 698–714.
 
 Ministry of Justice of Ukraine. (2026). [Unified State Register of Legal Entities, Individual Entrepreneurs and Public Organizations: founders, beneficial owners and signatories, snapshot of 29 September 2026] [Data set]. Open data portal of Ukraine.
@@ -479,8 +475,6 @@ U.S. Department of Justice and Federal Trade Commission. (2023). *Merger guideli
 
 Wachs, J., & Kertész, J. (2019). A network approach to cartel detection in public auction markets. *Scientific Reports, 9*, 10818. https://doi.org/10.1038/s41598-019-47198-1
 
-Yeh, Y.-H. (2026). *Detecting buyer favoritism in public procurement: Empirical audit of 27.75 million awards and 208k buyer-years in Ukraine (2018–2025)* [Unpublished manuscript].
-
 # Appendix A. Definitions and reproduction
 
 Two warehouse tables were built for this report, both versioned in the project's development schema; nothing shared was modified. MC_PAPER_CONTESTS_V20261201 holds one row per lot with the two lowest bids, incumbency, experience and outcomes. MC_PAPER_PAIR_LINKS_V20261201 holds one row per recurring pair with its link types and AMCU outcomes (150,994 rows, one per pair). Table A1 lists the inputs and code behind each result. The scripts are in the project repository under analysis/studies/15_linked_records_paper, and their outputs under data/gold/paper.
@@ -496,7 +490,7 @@ Table A1. Inputs and code behind each table and figure
 | Section 8.3 and Table B2 | link_timing.py | MC_PAPER_PAIR_LINKS_V20261201; MC_BID_CONTACTS_V20261106 |
 | Raw rates, contest counts, decision checklist | reconcile.py | MC_PAPER_CONTESTS_V20261201; MC_PAPER_PAIR_LINKS_V20261201 |
 | Table 2 and Section 7.4 | earlier project analyses | Lot-bid table MC_LOT_BIDS_V20261105 |
-| Figures 1 to 4 | make_figures.py | Outputs of the scripts above; Figure 4 from Yeh (2026) |
+| Figures 1 to 4 | make_figures.py | Outputs of the scripts above; Figure 4 from the buyer-side analysis |
 
 Sections 5, 7.4, 8.2 (the wider set of contact-linked pairs), 8.4, 9 and 10 draw on our earlier analyses of the same records, whose code and write-ups are in the same repository.
 
@@ -556,22 +550,23 @@ Table B2. How the link types overlap among the 501 linked pairs
 
 Notes: Each row is one combination of link types. "Other combinations" groups twelve rarer combinations. Same decision on the corrected key (number and date). Source: authors' calculations.
 
-# Appendix C. Sources of each result
+# Appendix C. Status of each result
 
-Table C1. Who carried out each part of the work, and whether this report reproduces it
+Table C1. Where each result comes from, and whether it was checked twice
 
-| Part of the report | Carried out by | Source | Status in this report |
-|---|---|---|---|
-| Record linkage and the warehouse tables for this report | Crisci | This report (Appendix A) | Reproduced |
-| Prozorro warehouse and bulk extract | MacFarlane | Project warehouse | Used as input |
-| Close-contest study of outsiders: original estimate and mechanisms | MacFarlane | MacFarlane (2026a) | Reported (Tables 4 and 5) |
-| Close-contest rebuild | Crisci | This report | Reproduced (Section 6) |
-| Price and familiarity; winner model | Crisci | Earlier project analyses, November 2026 | Reproduced (Sections 5 and 9) |
-| Buyer concentration, favored vendors, three channels, two cases | Yeh | Yeh (2026) | Reported, partly checked (Section 7) |
-| Check of the buyer-side study and the two cases | Crisci | Checks of 17 November 2026 | Reproduced or first pass, as marked (Table 6, Section 7.5) |
-| Favored suppliers, DASU findings and procurement officers | Crisci | Earlier project analyses, 5 to 7 November 2026 | Reproduced (Section 7.4) |
-| Linked rivals by link type, timing and decisions | Crisci | This report | Reproduced (Section 8) |
-| Shared owners among co-bidders, contacts, regions, industries, courts | Crisci | Earlier project analyses | Reproduced (Section 8) |
-| DASU coder, AMCU forecast, review score, surprise-award detector | Crisci | Earlier project analyses | Reproduced (Section 9) |
-| Firm-level cartel screen | MacFarlane | MacFarlane (2026b) | Reported and audited (Section 9) |
-| Practical uses | Crisci | Earlier project analysis, 30 November 2026 | Reproduced (Section 10) |
+| Part of the report | Analysis | Status in this report |
+|---|---|---|
+| Record linkage and the warehouse tables for this report | This report (Appendix A) | Reproduced |
+| Prozorro warehouse and bulk extract | Project warehouse | Used as input |
+| Outsider gap, first estimate | First analysis (27 September 2026) | Not re-run; agrees with the rebuild within its interval (Table 4) |
+| Outsider gap, mechanisms and costs | First analysis | Not re-estimated (Table 5) |
+| Outsider gap, rebuild | This report | Reproduced (Section 6) |
+| Price and familiarity; winner model | Earlier analyses, November 2026 | Reproduced (Sections 5 and 9) |
+| Buyer concentration and buyer groups | Buyer-side analysis | Not rechecked (Sections 7.1 and 7.2) |
+| Three channels and two example buyers | Buyer-side analysis, rechecked 17 November 2026 | Rechecked or first pass, as marked (Table 6, Section 7.5) |
+| Favored suppliers, DASU findings and procurement officers | Earlier analyses, 5 to 7 November 2026 | Reproduced (Section 7.4) |
+| Linked rivals by link type, timing and decisions | This report | Reproduced (Section 8) |
+| Shared owners among co-bidders, contacts, regions, industries, courts | Earlier analyses | Reproduced (Section 8) |
+| DASU coder, AMCU forecast, review score, surprise-award detector | Earlier analyses | Reproduced (Section 9) |
+| Firm-level cartel screen | Project screening pipeline | Audited, not re-run (Section 9) |
+| Practical uses | Earlier analysis, 30 November 2026 | Reproduced (Section 10) |
