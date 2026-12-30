@@ -136,3 +136,7 @@ Tested in the browser:
   0.758, so as a tool it would mostly point at big firms. Its useful part, the tie signal, is
   already in the review flag.
 - **The winner model** is explanatory (part A).
+
+## Correction, 24 November 2026
+
+This write-up is kept as published. Its figures are corrected as follows: the queue's headline "99% of DASU unlawful-rejection findings had this sign (2.0x)" is recall, which is partly mechanical. The product now leads with precision: 6.4% of concluded audits with the sign found an unlawful rejection (295 of 4,604), against 0.07% without (3 of 4,518), 2020-24 audits. Full history: `docs/CORRECTIONS.md`.
