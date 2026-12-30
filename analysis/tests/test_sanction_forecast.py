@@ -275,3 +275,93 @@ def test_scoring_population_drops_outcome_columns():
     import inspect
     src = inspect.getsource(PR.population)
     assert 'drop(columns=["next_dd", "next_dk", "next_seen", "next_seen_src"])' in src   # outcomes are never inputs
+
+
+# ------------------------------------------------------------------ scheduled job: idempotency, retries, overrides
+import json  # noqa: E402
+import datetime as _dt  # noqa: E402
+import monthly as MJ  # noqa: E402
+
+
+class _FakeConn:
+    def cursor(self):
+        return None
+
+    def close(self):
+        pass
+
+
+def _fake_sources(monkeypatch):
+    fr = {"bids": "2026-11-03", "contacts": "2026-11-03", "officers": "2026-11-03", "dasu": "2026-05-18",
+          "register_snapshot": "2026-09-28"}
+    monkeypatch.setattr(PR, "connect", lambda: _FakeConn())
+    monkeypatch.setattr(PR, "freshness", lambda cur: fr)
+
+
+def test_existing_snapshot_is_never_rewritten(tmp_path, monkeypatch):
+    _fake_sources(monkeypatch)
+    snap = tmp_path / "2026-11-01"
+    snap.mkdir()
+    (snap / "manifest.json").write_text("{}", encoding="utf-8")
+    (snap / "scores.parquet").write_bytes(b"original")
+
+    def must_not_fit(*a, **k):
+        raise AssertionError("an existing snapshot must not be refitted")
+    monkeypatch.setattr(PR, "fit_frozen", must_not_fit)
+    r = PR.score(snaps_dir=tmp_path, write_api=False)
+    assert r["status"] == "exists"
+    assert (snap / "scores.parquet").read_bytes() == b"original"
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["2026-11-01"]
+
+
+def test_partial_snapshot_from_a_crash_is_moved_aside(tmp_path, monkeypatch):
+    _fake_sources(monkeypatch)
+    snap = tmp_path / "2026-11-01"
+    snap.mkdir()
+    (snap / "scores.parquet").write_bytes(b"partial")         # no manifest: the run died before finishing
+
+    class Stop(Exception):
+        pass
+
+    def stop(*a, **k):
+        raise Stop
+    monkeypatch.setattr(PR, "fit_frozen", stop)
+    with pytest.raises(Stop):
+        PR.score(snaps_dir=tmp_path, write_api=False)
+    names = [p.name for p in tmp_path.iterdir()]
+    assert "2026-11-01" not in names                           # the next run starts clean
+    kept = [n for n in names if n.startswith("2026-11-01_incomplete_")]
+    assert len(kept) == 1 and (tmp_path / kept[0] / "scores.parquet").read_bytes() == b"partial"
+
+
+def test_month_is_complete_only_with_a_snapshot_for_its_first_day():
+    assert MJ.outcome(_dt.date(2026, 12, 1), _dt.date(2026, 12, 5)) == "complete"
+    assert MJ.outcome(_dt.date(2026, 11, 1), _dt.date(2026, 12, 5)) == "behind"   # stale data: retry, no marker
+
+
+def test_failure_cap_counts_only_scheduled_failures(tmp_path):
+    log = tmp_path / "runs.jsonl"
+    rows = [{"started": "2026-12-05T07:00:01", "status": "error: OperationalError"},
+            {"started": "2026-12-05T08:00:01", "status": "error: x", "manual_overrides": ["test_dir"]},
+            {"started": "2026-12-05T09:00:01", "status": "error: x", "dry_run": True},
+            {"started": "2026-12-05T10:00:01", "status": "deferred: a Prozorro refresh holds its lock"},
+            {"started": "2026-11-12T10:00:01", "status": "error: last month"}]
+    log.write_text("\n".join(json.dumps(r) for r in rows) + "\nnot json\n", encoding="utf-8")
+    assert MJ.failures_this_month("2026-12", log) == 1
+
+
+def test_classification_rule():
+    assert MJ.classify("2026-12-01", "2026-12-05T07:00:00", "2026-11-24")["class"] == "prospective"
+    assert MJ.classify("2026-11-01", "2026-11-24T19:37:16", "2026-11-24")["class"] == "reconstructed as-of"  # before freeze
+    assert MJ.classify("2026-12-01", "2027-01-15T07:00:00", "2026-11-24")["class"] == "reconstructed as-of"  # generated late
+
+
+def test_scheduled_task_runs_without_manual_overrides():
+    ps1 = (HERE / "ops" / "register_monthly_task.ps1").read_text(encoding="utf-8")
+    args = re.search(r'^\$args_\s*=\s*"(.+)"\s*$', ps1, re.M).group(1)
+    for flag in ("--allow-concurrent-refresh", "--test-dir", "--dry-run"):
+        assert flag not in args
+    for setting in ("<MultipleInstancesPolicy>IgnoreNew<", "<StartWhenAvailable>true<", "<Interval>PT1H</Interval><Duration>PT12H<",
+                    "<ExecutionTimeLimit>PT3H<", "<DisallowStartIfOnBatteries>false<"):
+        assert setting in ps1, setting
+    assert "password" not in ps1.lower() and "SNOWFLAKE_PASSWORD" not in ps1

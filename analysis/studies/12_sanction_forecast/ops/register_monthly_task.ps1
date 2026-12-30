@@ -1,9 +1,12 @@
 # Registers \Integrity\Sanction forecast monthly (run as Mark, no administrator rights needed).
 #   powershell -NoProfile -ExecutionPolicy Bypass -File analysis\studies\12_sanction_forecast\ops\register_monthly_task.ps1
-# Monthly on day 5 at 07:00. A missed start runs when the computer is next on (StartWhenAvailable); a second start
-# while one runs is ignored (IgnoreNew); a deferral (exit 3, a Prozorro refresh still running) or a failure is retried
-# hourly up to 12 times; the run is stopped after 3 hours. No credentials appear here: the job reads Snowflake
-# credentials from %USERPROFILE%\.snowflake\connections.toml through the connector.
+# Days 5-12 of every month, hourly from 07:00 to 19:00 (Repetition PT1H for PT12H). Task Scheduler does NOT treat a
+# non-zero exit code as a failure, so RestartOnFailure never retries a deferral (tested 24 Nov 2026, F9 section 1);
+# the hourly repetition is the retry. Every start after the month's snapshot is done exits at once (monthly marker in
+# data\state). A missed start runs when the computer is next on (StartWhenAvailable); a start while one runs is
+# ignored (IgnoreNew); a run is stopped after 3 hours; RestartOnFailure covers launch failures only. The job runs on
+# battery power. No manual override flags here, and no credentials: the job reads Snowflake credentials from
+# %USERPROFILE%\.snowflake\connections.toml through the connector.
 $repo   = "C:\Users\markc\Downloads\ukraine"
 $python = "C:\Users\markc\AppData\Local\Programs\Python\Python312\python.exe"
 $job    = "analysis\studies\12_sanction_forecast\monthly.py"
@@ -19,10 +22,11 @@ $xml = @"
   <RegistrationInfo><Description>Integrity Console: monthly sanction-forecast snapshot and monitoring (docs/forecast/F9).</Description></RegistrationInfo>
   <Triggers>
     <CalendarTrigger>
+      <Repetition><Interval>PT1H</Interval><Duration>PT12H</Duration><StopAtDurationEnd>false</StopAtDurationEnd></Repetition>
       <StartBoundary>2026-12-05T07:00:00</StartBoundary>
       <Enabled>true</Enabled>
       <ScheduleByMonth>
-        <DaysOfMonth><Day>5</Day></DaysOfMonth>
+        <DaysOfMonth><Day>5</Day><Day>6</Day><Day>7</Day><Day>8</Day><Day>9</Day><Day>10</Day><Day>11</Day><Day>12</Day></DaysOfMonth>
         <Months><January/><February/><March/><April/><May/><June/><July/><August/><September/><October/><November/><December/></Months>
       </ScheduleByMonth>
     </CalendarTrigger>
@@ -35,7 +39,7 @@ $xml = @"
     <StartWhenAvailable>true</StartWhenAvailable>
     <RunOnlyIfNetworkAvailable>true</RunOnlyIfNetworkAvailable>
     <ExecutionTimeLimit>PT3H</ExecutionTimeLimit>
-    <RestartOnFailure><Interval>PT1H</Interval><Count>12</Count></RestartOnFailure>
+    <RestartOnFailure><Interval>PT15M</Interval><Count>3</Count></RestartOnFailure>
     <Enabled>true</Enabled>
   </Settings>
   <Actions Context="Author">

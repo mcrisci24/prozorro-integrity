@@ -142,17 +142,25 @@ def commit_hash() -> dict:
     return {"commit": run("rev-parse", "--short", "HEAD"), "dirty": bool(run("status", "--porcelain", "analysis/studies/12_sanction_forecast"))}
 
 
-def score(today: pd.Timestamp | None = None) -> dict:
+def score(today: pd.Timestamp | None = None, snaps_dir: _Path | None = None, write_api: bool = True) -> dict:
+    """One immutable snapshot at the latest supported prediction date. `snaps_dir` / `write_api=False` are for
+    manual tests: the snapshot goes to a scratch folder and the files the API reads are left alone."""
+    import datetime as _dt
+    generated_at = _dt.datetime.now().isoformat(timespec="seconds")
     today = today or pd.Timestamp(date.today())
-    cfg = json.loads((OUT / "frozen_config.json").read_text(encoding="utf-8"))
+    snaps_dir = snaps_dir or SNAPS
+    cfg_text = (OUT / "frozen_config.json").read_text(encoding="utf-8")
+    cfg = json.loads(cfg_text)
     conn = connect()
     cur = conn.cursor()
     fr = freshness(cur)
     pred = prediction_date(fr)
-    snap = SNAPS / str(pred.date())
+    snap = snaps_dir / str(pred.date())
     if (snap / "manifest.json").exists():
         conn.close()
         return {"status": "exists", "snapshot": str(snap), "note": "snapshots are immutable; nothing rewritten"}
+    if snap.exists():                                    # a crashed run left a partial folder: keep it, start clean
+        snap.rename(snap.with_name(f"{snap.name}_incomplete_{generated_at.replace(':', '')}"))
     predict, model, info, h0 = fit_frozen(cfg, pred)
     pop = population(cur, pred)
     conn.close()
@@ -190,14 +198,17 @@ def score(today: pd.Timestamp | None = None) -> dict:
     sc.to_parquet(snap / "scores.parquet", index=False)
     # drift: production inputs against the last training date (weighted)
     drift = weighted_drift(Xp, info["panel"])
-    manifest = {"prediction_date": str(pred.date()), "horizon_ends": ends, "built": str(today.date()), "config": cfg,
+    manifest = {"prediction_date": str(pred.date()), "generated_at": generated_at, "horizon_ends": ends, "built": str(today.date()),
+                "config": cfg, "config_sha256": hashlib.sha256(cfg_text.encode()).hexdigest()[:16],
+                "model_version": f"pf-{pred.date()}-{cfg['experiment']}", "source_cutoffs": fr,
                 "model": info, "freshness": fr, "freshness_state": freshness_state(fr, pred, today),
                 "population": int(len(sc)), "insufficient_data": int(sc.insufficient_data.sum()),
                 "mean_probability": {str(h): float(sc[f"p{h}"].mean()) for h in S.HORIZONS},
                 "drift_std_diff_vs_last_training_date": drift, "code": commit_hash(), "queries": LOG,
                 "sha256": hashlib.sha256((snap / "scores.parquet").read_bytes()).hexdigest()[:16]}
     (snap / "manifest.json").write_text(json.dumps(manifest, indent=1, default=str, ensure_ascii=False), encoding="utf-8")
-    api_files(sc, manifest, model, h0, cfg)
+    if write_api:
+        api_files(sc, manifest, model, h0, cfg)
     return {"status": "written", "snapshot": str(snap), "population": len(sc), "prediction_date": str(pred.date())}
 
 
@@ -244,13 +255,14 @@ def api_files(sc, manifest, model, h0, cfg):
     prev.write_text(json.dumps(status, indent=1, default=str), encoding="utf-8")
 
 
-def monitor() -> dict:
+def monitor(snaps_dir: _Path | None = None) -> dict:
     """Every snapshot window that has matured: discrimination and calibration against the register as it is now."""
+    snaps_dir = snaps_dir or SNAPS
     pit = pd.read_parquet(GOLD.parent / "silver" / "amcu_point_in_time.parquet")
     last = pd.Timestamp(json.loads((OUT / "amcu_point_in_time.json").read_text(encoding="utf-8"))["cadence"]["last_snapshot"])
     first = pit[pit.first_seen <= last].groupby("code").apply(lambda g: g[["dd", "first_seen"]].to_dict("records"))
     out = {}
-    for d in sorted(SNAPS.glob("*/manifest.json")):
+    for d in sorted(snaps_dir.glob("*/manifest.json")):
         man = json.loads(d.read_text(encoding="utf-8"))
         pred = pd.Timestamp(man["prediction_date"])
         sc = pd.read_parquet(d.parent / "scores.parquet")
@@ -264,7 +276,7 @@ def monitor() -> dict:
             res[h] = {"state": "evaluated", **{k: v for k, v in S.horizon_metrics(sc[f"p{h}"].to_numpy(), y, np.ones(len(y))).items()
                                                if k != "deciles"}}
         out[man["prediction_date"]] = res
-    (SNAPS / "monitoring.json").write_text(json.dumps(out, indent=1, default=float), encoding="utf-8")
+    (snaps_dir / "monitoring.json").write_text(json.dumps(out, indent=1, default=float), encoding="utf-8")
     return out
 
 

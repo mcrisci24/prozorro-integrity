@@ -185,8 +185,13 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--eval", choices=["sample", "full"], default="sample",
                     help="evaluate on the weighted point-in-time sample, or on the full eligible population of each test date")
+    ap.add_argument("--out", default=None,
+                    help="result file name (default experiments.json / experiments_fullpop.json); a rerun names a new file "
+                         "so historical results are never overwritten")
     a = ap.parse_args()
-    out_name = "experiments.json" if a.eval == "sample" else "experiments_fullpop.json"
+    out_name = a.out or ("experiments.json" if a.eval == "sample" else "experiments_fullpop.json")
+    if a.out is None and (OUT / out_name).exists():
+        raise SystemExit(f"{out_name} exists; pass --out <new name> (historical results are not overwritten)")
     t0 = time.time()
     meta = json.loads(sorted(OUT.glob("panel_pit_*.json"))[-1].read_text(encoding="utf-8"))
     df = PP.tidy(pd.read_parquet(OUT / meta["path"]))
